@@ -21,7 +21,7 @@ h2{font-size:clamp(40px,6.2vw,92px)}a{color:inherit}button,input,textarea{font:i
 .knop:active{transform:scale(.96)}@media(hover:hover){.knop:hover{background:#000}}
 #lucht{position:fixed;inset:0;z-index:0;background:#2a78cc url(img/luchtkaart.jpg) 50% 100%/cover}
 #lucht canvas{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .9s}#lucht canvas.aan{opacity:1}
-#lucht img{display:none}
+#lucht>img{display:none}
 #laad{position:absolute;left:50%;bottom:9vh;width:min(260px,60vw);height:4px;margin-left:calc(min(260px,60vw)/-2);border-radius:2px;background:rgba(255,255,255,.35);overflow:hidden;transition:opacity .5s}#laad i{display:block;height:100%;background:#fff;transform:scaleX(0);transform-origin:0 50%;transition:transform .35s}#laad.af{opacity:0}
 main,footer{position:relative;z-index:1}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -29,6 +29,7 @@ main,footer{position:relative;z-index:1}
 </head>
 <body>
 <style>
+#aan{position:fixed;z-index:11;top:14px;right:var(--g);min-height:46px;padding:0 20px;border:0;border-radius:23px;background:#fff;color:#062a5e;font-weight:680;font-size:16px;cursor:pointer;box-shadow:0 10px 30px rgba(3,24,60,.3)}@media(min-width:761px){#aan{top:78px}}
 .skip{position:fixed;left:16px;top:-90px;z-index:30;background:var(--grafiet);padding:14px 20px}.skip:focus{top:16px}
 #kop{position:fixed;z-index:10;inset:0 0 auto;display:flex;justify-content:space-between;align-items:center;padding:16px var(--g);pointer-events:none}#kop>*{pointer-events:auto}
 .logo{font:820 21px/44px Anybody,"Arial Black",sans-serif;font-stretch:125%;letter-spacing:-.02em;text-decoration:none;transition:opacity .25s}
@@ -37,7 +38,7 @@ nav{display:flex;gap:4px;align-items:center}nav a{display:flex;align-items:cente
 @media(max-width:760px){#kop{position:absolute}nav{position:fixed;left:50%;bottom:max(12px,env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--grafiet);border-radius:28px;padding:5px;gap:0;width:max-content;max-width:calc(100vw - 20px);box-shadow:0 10px 34px rgba(3,24,60,.35)}nav a{padding:0 11px;font-size:15px}nav a:last-child{background:var(--blauw);padding:0 15px}}
 </style>
 <a class="skip" href="#inhoud">Naar de inhoud</a>
-<header id="kop"><a class="logo" href="#top">JH Studio</a><nav aria-label="Hoofdmenu"><a href="#web">Diensten</a><a href="#werkwijze">Werkwijze</a><a href="#contact">Contact</a></nav></header>
+<header id="kop"><a class="logo" href="#top">JH Studio</a><nav aria-label="Hoofdmenu"><a href="#web">Diensten</a><a href="#werkwijze">Werkwijze</a><a href="#contact">Contact</a></nav><button id="aan" type="button" hidden>Zet beweging aan</button></header>
 <div id="lucht" aria-hidden="true"><img src="img/laptop.webp" alt="" loading="lazy"><canvas id="beeld"></canvas><div id="laad"><i></i></div></div>
 
 <main id="inhoud">
@@ -133,7 +134,7 @@ footer{background:rgba(6,42,94,.985);padding:26px var(--g);display:flex;flex-wra
 #kijk{border:0;padding:0;margin:0;width:100vw;height:100vh;height:100dvh;max-width:none;max-height:none;background:var(--nacht);color:#fff;overflow:hidden}#kijk[open]{display:flex;flex-direction:column}#kijk::backdrop{background:#062a5e}
 #kijk header{display:flex;align-items:center;gap:12px;padding:8px max(12px,2vw);flex:none}#kijk header b{flex:1;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#kijk header button{min-height:44px;border:0;border-radius:22px;padding:0 18px;background:var(--blauw);font-weight:650;cursor:pointer}#kijk header button:last-child{background:#fff;color:#062a5e}
 #kijk .vak{flex:1;display:grid;place-items:center;overflow:hidden}#kijk iframe{border:0;width:100%;height:100%;background:#fff;display:block}#kijk.tl iframe{width:390px;height:min(100% - 24px,844px);border-radius:26px;box-shadow:0 0 0 10px #1b1d21}@media(max-width:760px){#maat{display:none}}
-.plat #lucht img{display:block;position:absolute;right:3vw;bottom:9vh;width:min(54vw,880px)}@media(max-width:760px){.plat #lucht img{width:94vw;right:3vw;bottom:100px}}
+.plat #lucht::after{content:"";position:absolute;inset:0;background:linear-gradient(rgba(10,58,140,.82),rgba(10,58,140,.55))}.plat #lucht img{display:block;position:absolute;right:3vw;bottom:9vh;width:min(54vw,880px)}@media(max-width:760px){.plat #lucht img{width:94vw;right:3vw;bottom:100px}}
 </style>
 <section id="contact"><form id="form" novalidate>
 <h2>Zet je idee op het scherm</h2><p>Typ mee en kijk naar de laptop. Daar zie je je site ontstaan.</p>
@@ -153,6 +154,6 @@ footer{background:rgba(6,42,94,.985);padding:26px var(--g);display:flex;flex-wra
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
-<script src="laptop.js"></script><script src="voorbeelden/koptelefoon.js"></script><script src="app.js"></script>
+<script src="laptop.js?v=2"></script><script src="voorbeelden/koptelefoon.js?v=2"></script><script src="app.js?v=2"></script>
 </body>
 </html>
