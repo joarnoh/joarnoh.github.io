@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="nl"><head><meta charset="utf-8"><title>Ritme festival</title>
+<meta name="claude:search" content="Example site for a made-up dance festival called Ritme. Big type stretches, bounces and wipes across the screen on the beat in red, pink and dark maroon.">
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#ff4326">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Instrument+Sans:wght@400..700&display=swap">
+<style>
+:root{--r:#ff4326;--p:#ffb4d6;--m:#3b0716;--w:#fff4ec;--b:#2f49ff}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:var(--m);color:var(--w);font:500 18px/1.45 "Instrument Sans",sans-serif;overflow-x:clip}h1,h2,h3,p,ul{margin:0;padding:0}
+h1,h2,h3,.g{font-family:"Dela Gothic One",Impact,sans-serif;font-weight:400;line-height:.9;letter-spacing:-.02em}
+a,button{font:inherit;color:inherit;touch-action:manipulation}:focus-visible{outline:4px solid var(--b);outline-offset:3px}
+#toneel{position:relative;height:100vh;height:100svh;overflow:hidden;background:var(--r);contain:strict;container-type:size}
+#toneel header{position:absolute;inset:0 0 auto;z-index:9;display:flex;justify-content:space-between;align-items:center;padding:20px 3cqw;font-weight:600}
+#toneel header a{text-decoration:none;min-height:44px;display:flex;align-items:center}#toneel header a{background:var(--m);color:var(--w);padding:0 20px}
+.sc{position:absolute;inset:0;overflow:hidden}
+#s1{display:flex;align-items:flex-end;justify-content:center;color:var(--m)}#s1 span{font:400 26.4cqw/.74 "Dela Gothic One";transform-origin:50% 100%;display:block;padding-bottom:.045em}
+#s2{background:var(--p);display:grid;place-items:center}#s2 i{position:absolute;left:50%;top:50%;border-radius:50%;width:120cqmax;height:120cqmax;margin:-60cqmax 0 0 -60cqmax}#s2 b{position:relative;font:400 min(14cqw,34cqh)/.9 "Dela Gothic One";color:var(--w);text-align:center}
+#s3{background:var(--m);display:flex;align-items:flex-end;gap:1cqw;padding:0 1cqw}#s3 u{flex:1;background:var(--r);transform-origin:50% 100%;height:100%;text-decoration:none}#s3 u:nth-child(3n){background:var(--p)}#s3 u:nth-child(4n){background:var(--w)}#s3 b{position:absolute;inset:0;display:grid;place-items:center;font:400 min(17cqw,42cqh)/.88 "Dela Gothic One";color:var(--w);text-align:center;}#s3 b span{background:var(--m);padding:.02em .16em .10em;display:block;width:max-content;margin:0 auto}
+#s4{background:var(--b);color:var(--w)}#s4 .d{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:space-evenly}#s4 .d span{font:400 min(38cqw,64cqh)/.76 "Dela Gothic One";transform-origin:50% 100%;padding-bottom:.05em}#s4 .bal{position:absolute;width:15cqmin;height:15cqmin;border-radius:50%;background:var(--p);left:0;top:0}#s4 p{position:absolute;right:3cqw;top:14cqh;font:400 min(5cqw,9cqh)/1 "Dela Gothic One";text-align:right}
+.band{background:var(--p);color:var(--m);overflow:hidden;white-space:nowrap;padding:22px 0;font:400 clamp(30px,5vw,70px)/1 "Dela Gothic One"}.band div{display:inline-block;will-change:transform}.band span{padding-right:.7em}
+#pr{padding:12vh 3vw}#pr h2{font-size:clamp(48px,11vw,190px);margin-bottom:6vh}#pr li{list-style:none;border-top:3px solid var(--w);display:grid;grid-template-columns:7em minmax(0,1fr) auto;gap:20px;align-items:center;padding:22px 0;position:relative;overflow:hidden;isolation:isolate}#pr li::before{content:"";position:absolute;inset:0;background:var(--r);transform:scaleY(0);transform-origin:50% 100%;transition:transform .35s cubic-bezier(.2,.9,.2,1);z-index:-1}#pr li:hover::before,#pr li:focus-within::before{transform:none}#pr h3{font-size:clamp(26px,5vw,76px)}
+#kaart{background:var(--r);color:var(--m);padding:12vh 3vw;display:flex;flex-wrap:wrap;gap:30px 6vw;align-items:end;justify-content:space-between}#kaart h2{font-size:clamp(48px,10vw,170px)}#kaart button{background:var(--m);color:var(--w);border:0;padding:0 40px;min-height:72px;font:400 26px "Dela Gothic One";cursor:pointer}#kaart button:active{transform:scale(.94)}footer{padding:26px 3vw;font-size:15px}
+@media(max-width:760px){#toneel header a:nth-child(2){display:none}#pr li{grid-template-columns:4.6em minmax(0,1fr)}#pr li span:last-child{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<section id="toneel"><header><a class="g" href="#toneel">Ritme</a><a href="#pr">Programma</a><a href="#kaart">Kaarten</a></header>
+ <div class="sc" id="s1" role="heading" aria-level="1" aria-label="Ritme"></div><div class="sc" id="s2" aria-hidden="true"></div><div class="sc" id="s3" aria-hidden="true"></div><div class="sc" id="s4" aria-hidden="true"></div></section>
+<div class="band" aria-hidden="true"><div></div></div>
+<section id="pr"><h2>Op het ritme van</h2><ul></ul></section>
+<section id="kaart"><h2>Dans je mee?</h2><button type="button">Bestel een kaart</button></section><footer>Ritme is een verzonnen festival. Deze site is een voorbeeld van JH Studio.</footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<script>
+{const $=s=>document.querySelector(s),stil=matchMedia('(prefers-reduced-motion:reduce)').matches,B=.5;
+$('#s1').innerHTML=[...'RITME'].map(l=>`<span aria-hidden="true">${l}</span>`).join('');
+$('#s2').innerHTML=Array.from({length:9},(_,i)=>`<i style="background:${['var(--r)','var(--p)','var(--m)'][i%3]}"></i>`).join('')+'<b>Hoor<br>je dat?</b>';
+$('#s3').innerHTML=Array.from({length:14},()=>'<u></u>').join('')+'<b><div><span>Bas in</span><span>je borst</span></div></b>';
+$('#s4').innerHTML='<p>dagen<br>dansen</p><div class="d"><span>1</span><span>2</span><span>3</span></div><div class="bal"></div>';
+$('.band div').innerHTML=Array(6).fill('<span>drie dagen</span><span>drie nachten</span><span>geen stilte</span>').join('');
+$('#pr ul').innerHTML=[['Vrijdag','Trommelwoud','19.00'],['Vrijdag','De Klapmachine','22.30'],['Zaterdag','Voetenwerk voor beginners','14.00'],['Zaterdag','Nachtbus 33','23.00'],['Zondag','Koor van Duizend','16.00']].map(([d,n,t])=>`<li><span>${d}</span><h3>${n}</h3><span>${t}</span></li>`).join('');
+const H=()=>$('#toneel').offsetHeight,W=()=>$('#toneel').offsetWidth;
+function bouw(){const L=[...document.querySelectorAll('#s1 span')],I=[...document.querySelectorAll('#s2 i')],U=[...document.querySelectorAll('#s3 u')],D=[...document.querySelectorAll('#s4 .d span')],t=gsap.timeline({repeat:-1});
+ /* 1: letters vallen en veren op de tel */
+ gsap.set('#s2',{clipPath:'circle(0% at 50% 50%)'});gsap.set('#s3',{clipPath:'inset(100% 0% 0% 0%)'});gsap.set('#s4',{clipPath:'inset(0% 100% 0% 0%)'});
+ L.forEach((l,i)=>{t.fromTo(l,{y:-H()*1.1,scaleY:1.35,scaleX:.86},{y:0,duration:.34,ease:'power3.in'},i*.085).to(l,{scaleY:.46,scaleX:1.12,duration:.07,ease:'power2.out'},i*.085+.34).to(l,{scaleY:1,scaleX:1,duration:.62,ease:'elastic.out(1.1,.38)'},i*.085+.41)});
+ [2,3].forEach(b=>L.forEach((l,i)=>{const h=(i+b)%2?.38:1.42;t.to(l,{scaleY:h,scaleX:h<1?1.08:.95,duration:.12,ease:'power3.out'},b*B).to(l,{scaleY:1,scaleX:1,duration:.34,ease:'elastic.out(1,.5)'},b*B+.13)}));
+ /* 2: ringen */
+ t.to('#s2',{clipPath:'circle(75% at 50% 50%)',duration:.42,ease:'power4.inOut'},4*B-.2);
+ I.forEach((c,i)=>{const s0=1-i*.11;t.fromTo(c,{scale:0},{scale:s0,duration:.5,ease:'back.out(1.5)'},4*B+i*.03);[5,6,7].forEach(b=>t.to(c,{scale:s0*(1+.16*((i%2)?1:-1)*(b%2?1:-1)),duration:.14,ease:'power3.out'},b*B).to(c,{scale:s0,duration:.34,ease:'power2.out'},b*B+.14))});
+ t.fromTo('#s2 b',{scale:0,rotation:-24},{scale:1,rotation:-6,duration:.5,ease:'back.out(2)'},4*B+.1);[5,6,7].forEach(b=>t.to('#s2 b',{scale:1.13,rotation:b%2?5:-6,duration:.1,ease:'power3.out'},b*B).to('#s2 b',{scale:1,duration:.32,ease:'power2.out'},b*B+.1));
+ /* 3: balken */
+ t.to('#s3',{clipPath:'inset(0% 0% 0% 0%)',duration:.36,ease:'power4.inOut'},8*B-.18);
+ for(let b=16;b<24;b++)U.forEach((u,i)=>{const h=.16+.78*Math.abs(Math.sin(i*1.7+b*2.13))*(b%2?.8:1);t.to(u,{scaleY:h,duration:.1,ease:'power3.out'},b*B/2).to(u,{scaleY:h*.62,duration:.15,ease:'power1.in'},b*B/2+.1)});
+ t.fromTo('#s3 b',{yPercent:60,opacity:0},{yPercent:0,opacity:1,duration:.3,ease:'power4.out'},8*B+.06);
+ /* 4: stuiterende bal */
+ t.to('#s4',{clipPath:'inset(0% 0% 0% 0%)',duration:.36,ease:'power4.inOut'},12*B-.18);
+ const bal='#s4 .bal',bd=()=>$(bal).offsetWidth;D.forEach((d,i)=>{const x=()=>d.offsetLeft+d.offsetWidth/2-bd()/2,y=()=>H()-d.offsetHeight*.93-bd(),a=12*B+.16+i*B;t.fromTo(d,{y:()=>H()},{y:0,duration:.34,ease:'back.out(1.4)'},12*B+i*.06);
+  if(!i)t.fromTo(bal,{x:()=>-bd()*1.5,y:()=>H()*.2,scaleX:1,scaleY:1},{x:x,duration:.34,ease:'none'},a-.0).to(bal,{y:y,duration:.34,ease:'power2.in'},a);
+  else{const s=a-B+.42;t.to(bal,{x:x,duration:.42,ease:'none'},s).to(bal,{y:()=>H()*.05,duration:.21,ease:'power2.out'},s).to(bal,{y:y,duration:.21,ease:'power2.in'},s+.21)}
+  const h=i?a-B+.84:a+.34;t.to(bal,{scaleY:.6,scaleX:1.3,duration:.05},h-.02).to(bal,{scaleY:1,scaleX:1,duration:.12},h+.05).to(d,{scaleY:.6,scaleX:1.12,duration:.07,ease:'power2.out'},h).to(d,{scaleY:1,scaleX:1,duration:.5,ease:'elastic.out(1.1,.4)'},h+.07)});
+ t.to(bal,{x:()=>W()/2-bd()/2,y:()=>H()/2-bd()/2,duration:.24,ease:'power2.out'},7.36).to(bal,{scale:26,duration:.34,ease:'power3.in'},7.6).set({}, {}, 8);t.set(bal,{backgroundColor:'#ff4326'},7.6);
+ return t}
+let tl;const start=()=>{tl?.kill();gsap.set('#toneel *',{clearProps:'transform,clipPath,opacity'});$('#s4 .bal').style.backgroundColor='';{const e=$('#s1');gsap.set(e,{scaleY:Math.max(1,H()*.80/(e.firstChild.offsetHeight*.98)),transformOrigin:'50% 100%'})}if(stil){gsap.set(['#s2','#s3','#s4'],{display:'none'});return}tl=bouw();if(new URLSearchParams(location.search).has('film'))tl.pause(0)};
+document.fonts.load('40px "Dela Gothic One"').then(()=>{start();window.zoek=t=>tl.time(t);window.klaar=1});let w=innerWidth;addEventListener('resize',()=>{if(innerWidth!==w){w=innerWidth;start()}});
+if(!stil){gsap.registerPlugin(ScrollTrigger);gsap.to('.band div',{xPercent:-50,duration:22,ease:'none',repeat:-1});gsap.from('#pr li',{xPercent:i=>i%2?40:-40,duration:.8,ease:'power4.out',stagger:.07,scrollTrigger:{trigger:'#pr ul',start:'top 85%'}});gsap.fromTo('#kaart h2',{scaleY:.3},{scaleY:1,transformOrigin:'50% 100%',ease:'none',scrollTrigger:{trigger:'#kaart',start:'top bottom',end:'top 30%',scrub:.3}});new IntersectionObserver(e=>e[0].isIntersecting?tl?.play():tl?.pause()).observe($('#toneel'))}
+$('#kaart button').onclick=e=>{e.target.textContent='Voorbeeld, nog niet te koop';stil||gsap.fromTo(e.target,{rotation:-5},{rotation:0,duration:.7,ease:'elastic.out(1.4,.3)'})}}
+</script></body></html>
