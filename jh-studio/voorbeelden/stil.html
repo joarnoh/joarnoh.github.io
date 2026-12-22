@@ -32,13 +32,13 @@ header b{font:800 24px Syne,sans-serif;letter-spacing:-.04em}header nav{display:
 <section id="feit"><h2>Gemaakt om te repareren, niet om te vervangen</h2><dl><dt>Losse kussens</dt><dd>Klik ze eraf, was ze en klik ze weer vast.</dd></dl><dl><dt>Eén schroef</dt><dd>Daarachter zitten de accu en de print.</dd></dl><dl><dt>Vier kleuren</dt><dd>De schaal is te wisselen, dus je zit nooit vast aan je keuze.</dd></dl><small>Stil is een verzonnen product. Deze site is een voorbeeld van JH Studio.</small></section>
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script><script src="koptelefoon.js"></script>
 <script>
-{const $=s=>document.querySelector(s),T=THREE,root=document.documentElement,q=new URLSearchParams(location.search),stil=matchMedia('(prefers-reduced-motion:reduce)').matches;
+{const $=s=>document.querySelector(s),T=window.THREE,root=document.documentElement,q=new URLSearchParams(location.search),stil=(()=>{let k=null;try{k=localStorage.getItem('jh-still')}catch{}return k===null?matchMedia('(prefers-reduced-motion:reduce)').matches:k==='1'})();
 const K={klei:['#e8b39a','#f3cdb9','#c4502e'],mos:['#b4bb95','#c9cfae','#4d5a34'],nacht:['#a9b4c9','#c3ccdd','#20242d'],krijt:['#cfcac1','#e0dcd4','#efece6']};
 $('.kl').insertAdjacentHTML('beforeend',Object.keys(K).map(k=>`<button type="button" data-k="${k}" aria-label="${k}" style="--c:${K[k][2]}"></button>`).join(''));
-const kop=maakKoptelefoon(T);let wek=1;
-const kies=k=>{root.style.setProperty('--bg',K[k][0]);root.style.setProperty('--kaart',K[k][1]);kop.kleur(k);wek=60;document.querySelectorAll('.kl button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===k))};
+const kop=T?maakKoptelefoon(T):null;let wek=1,gekozen='klei';
+const kies=k=>{root.style.setProperty('--bg',K[k][0]);root.style.setProperty('--kaart',K[k][1]);kop?.kleur(k);gekozen=k;wek=60;document.querySelectorAll('.kl button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===k))};
 $('.kl').onclick=e=>{const b=e.target.closest('button');b&&kies(b.dataset.k)};kies('klei');
-let R;try{R=new T.WebGLRenderer({canvas:$('#doek'),antialias:true,alpha:true})}catch{}
+let R;if(T&&!q.has('film'))try{R=new T.WebGLRenderer({canvas:$('#doek'),antialias:true,alpha:true})}catch{}
 if(R){R.toneMapping=T.ACESFilmicToneMapping;R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;
 const sc=new T.Scene(),cam=new T.PerspectiveCamera(26,1,1,300),l=new T.DirectionalLight(0xffffff,2);sc.environment=studioLicht(T,R);l.position.set(-14,24,20);l.castShadow=true;l.shadow.mapSize.set(1024,1024);Object.assign(l.shadow.camera,{left:-20,right:20,top:20,bottom:-20});l.shadow.bias=-.0008;l.shadow.normalBias=.05;sc.add(l,kop.groep);
 const NAAM=[['Buitenschaal',9.4],['Print en accu',7],['Behuizing',3.9],['Luidspreker',.9],['Gaas',-1.9],['Oorkussen',-4.4]],lb=NAAM.map(([n])=>{const e=document.createElement('span');e.className='lb';e.textContent=n;e.style.setProperty('--l',[30,82,134][NAAM.findIndex(q=>q[0]===n)%3]*(innerWidth<760?.72:1)+'px');$('#open>div').append(e);return e});
@@ -49,5 +49,11 @@ const v=new T.Vector3();let lt=0,t=0;(function f(now){requestAnimationFrame(f);c
  const doel=Math.min(1,p*2.2)*(1-Math.max(0,p-.86)/.14);op+=(doel-op)*(stil?1:1-Math.exp(-dt*7));tx+=(mx-tx)*.06;ty+=(my-ty)*.06;if(pak===null){vd*=.94;dr+=vd*dt;dr*=.985}
  kop.open(op);kop.tik(dt);kop.groep.rotation.y=-.62+Math.sin(t*.4)*.22*(1-op)+tx*.5+dr+op*.5;kop.groep.rotation.x=.06+ty*.2;const sm=W<760;kop.groep.position.x=sm?0:op*3.2;kop.groep.position.y=(sm?1.6:.2)+Math.sin(t*.8)*.15-op*.6;
  const z=(sm?100:62)+op*(sm?95:16);cam.position.set(0,2,z);cam.lookAt(0,.4,0);R.render(sc,cam);
- lb.forEach((e,i)=>{v.set(8.55+NAAM[i][1]*.62*op*1,-3.75-5.4,0).applyMatrix4(kop.groep.matrixWorld).project(cam);e.style.transform=`translate(${((v.x*.5+.5)*W).toFixed(1)}px,${((-v.y*.5+.5)*H+[34,86,138][i%3]*(sm?.72:1)).toFixed(1)}px) translateX(-50%)`;e.style.opacity=Math.max(0,op*4-3)})})(0)}}
+ lb.forEach((e,i)=>{v.set(8.55+NAAM[i][1]*.62*op*1,-3.75-5.4,0).applyMatrix4(kop.groep.matrixWorld).project(cam);e.style.transform=`translate(${((v.x*.5+.5)*W).toFixed(1)}px,${((-v.y*.5+.5)*H+[34,86,138][i%3]*(sm?.72:1)).toFixed(1)}px) translateX(-50%)`;e.style.opacity=Math.max(0,op*4-3)})})(0)}
+else{/* zonder 3D: vooraf gemaakte beelden, uit elkaar op je scroll */
+const V={},cv=document.createElement('canvas'),c=cv.getContext('2d');cv.id='doek';$('#doek').replaceWith(cv);const haal=k=>V[k]||(V[k]=Object.assign(new Image(),{src:`../img/film/stil-${k}.webp`}));haal('klei');
+let W,H,D,op=0,t=0,lt=0;const maat=()=>{W=innerWidth;H=innerHeight;D=Math.min(devicePixelRatio||1,1.5);cv.width=W*D;cv.height=H*D};addEventListener('resize',maat);maat();
+(function f(now){requestAnimationFrame(f);const dt=Math.min(.05,(now-lt)/1000||0);lt=now;if(!stil)t+=dt;const o=$('#open').getBoundingClientRect(),p=Math.min(1,Math.max(0,-o.top/(o.height-H)));if(o.bottom<=0)return;
+ op+=(Math.min(1,p*2.2)*(1-Math.max(0,p-.86)/.14)-op)*(stil?1:1-Math.exp(-dt*7));const i=haal(gekozen),b=i.complete&&i.naturalWidth?i:V.klei;c.clearRect(0,0,cv.width,cv.height);if(!b.complete||!b.naturalWidth)return;
+ const n=Math.round(op*8),sm=W<760,u=cv.height/(2*((sm?100:62)+op*(sm?95:16))*Math.tan(13*Math.PI/180)),bw=36*u,bh=26*u,x=cv.width/2+(sm?0:op*3.2)*u-bw/2,y=cv.height/2-((sm?1.6:.2)+Math.sin(t*.8)*.15-op*.6)*u-bh/2-1.9*u;c.drawImage(b,n%3*640,Math.floor(n/3)*462,640,462,x,y,bw,bh)})(0)}}
 </script></body></html>

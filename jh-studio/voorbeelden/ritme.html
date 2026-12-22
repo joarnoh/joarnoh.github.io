@@ -29,7 +29,7 @@ a,button{font:inherit;color:inherit;touch-action:manipulation}:focus-visible{out
 <section id="kaart"><h2>Dans je mee?</h2><button type="button">Bestel een kaart</button></section><footer>Ritme is een verzonnen festival. Deze site is een voorbeeld van JH Studio.</footer>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
 <script>
-{const $=s=>document.querySelector(s),stil=matchMedia('(prefers-reduced-motion:reduce)').matches,B=.5;
+{const $=s=>document.querySelector(s),stil=(()=>{let k=null;try{k=localStorage.getItem('jh-still')}catch{}return k===null?matchMedia('(prefers-reduced-motion:reduce)').matches:k==='1'})(),B=.5;
 $('#s1').innerHTML=[...'RITME'].map(l=>`<span aria-hidden="true">${l}</span>`).join('');
 $('#s2').innerHTML=Array.from({length:9},(_,i)=>`<i style="background:${['var(--r)','var(--p)','var(--m)'][i%3]}"></i>`).join('')+'<b>Hoor<br>je dat?</b>';
 $('#s3').innerHTML=Array.from({length:14},()=>'<u></u>').join('')+'<b><div><span>Bas in</span><span>je borst</span></div></b>';
