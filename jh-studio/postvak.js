@@ -26,10 +26,12 @@
   const geenToegang=mail=>{toon('#balk');$('#telefoon').hidden=$('#ververs').hidden=true;$('#aantal').textContent=mail;$('#lijst').replaceChildren();zeg('Dit account mag het postvak niet openen. Log uit en gebruik het account van de eigenaar.')};
   const verlopen=async()=>{await sb.auth.signOut({scope:'local'});await toonLogin();zeg('Je bent te lang weg geweest. Log opnieuw in.')};
   async function laad(){zeg('Even laden…');const {data:{session}}=await sb.auth.getSession();if(!session){zeg('');return toonLogin()}
-    const {data:st,error:e1,status:s1}=await sb.rpc('jh_postvak_stand');if(e1){if(s1===401)return verlopen();toon('#balk');$('#telefoon').hidden=true;$('#ververs').hidden=false;$('#aantal').textContent=session.user.email;return zeg('Het postvak kon niet laden. Probeer het zo nog een keer.')}
+    let {data:st,error:e1,status:s1}=await sb.rpc('jh_postvak_stand');
+    /* staat het slot nog niet in de database, dan werkt het postvak zoals voorheen: alleen met het account van de eigenaar */const zonder=e1?.code==='PGRST202';if(zonder){e1=null;st={eigenaar:true,code:true,open:true,noodcodes:8}}
+    if(e1){if(s1===401)return verlopen();toon('#balk');$('#telefoon').hidden=true;$('#ververs').hidden=false;$('#aantal').textContent=session.user.email;return zeg('Het postvak kon niet laden. Probeer het zo nog een keer.')}
     if(!st?.eigenaar)return geenToegang(session.user.email);if(!st.code)return toonAan(false);if(!st.open)return toonCode(st.wacht);
-    const {data,error,status}=await sb.rpc('jh_aanvragen_lezen');if(error){if(status===401)return verlopen();if(error.code==='JH401')return toonCode(0);toon('#balk');$('#telefoon').hidden=true;$('#ververs').hidden=false;$('#aantal').textContent=session.user.email;return zeg('De aanvragen konden niet laden. Probeer het zo nog een keer.')}
-    lijst=data||[];toon('#balk','#lijst');$('#telefoon').hidden=$('#ververs').hidden=false;$('#uitleg').textContent='Hier staan de aanvragen van je site. Na twaalf maanden worden ze automatisch gewist.';$('#lijst').replaceChildren(...lijst.map(kaart));tel();
+    const {data,error,status}=await sb.rpc('jh_aanvragen_lezen');if(error){if(status===401)return verlopen();if(error.code==='JH401')return toonCode(0);if(error.code==='42501')return geenToegang(session.user.email);toon('#balk');$('#telefoon').hidden=true;$('#ververs').hidden=false;$('#aantal').textContent=session.user.email;return zeg('De aanvragen konden niet laden. Probeer het zo nog een keer.')}
+    lijst=data||[];toon('#balk','#lijst');$('#ververs').hidden=false;$('#telefoon').hidden=zonder;$('#uitleg').textContent='Hier staan de aanvragen van je site. Na twaalf maanden worden ze automatisch gewist.';$('#lijst').replaceChildren(...lijst.map(kaart));tel();
     zeg(st.noodcodes<3?`Je hebt nog ${st.noodcodes===1?'één noodcode':(st.noodcodes||'geen')+' noodcodes'}. Kies ‘Andere telefoon’ om nieuwe te maken.`:lijst.length?'':'Er is nog niets binnengekomen.')}
 
   /* ───── Code uit de app ───── */
