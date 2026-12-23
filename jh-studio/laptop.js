@@ -1,5 +1,5 @@
 /* Eigen laptopontwerp van JH Studio, live in 3D. Eenheid: 1 = 1 cm. Oorsprong: midden onderkant, voorkant = +z */
-async function maakLaptop(T,{bin,ao,toetsen,scherm,klein}){
+async function maakLaptop(T,{bin,ao,toetsen,scherm,bron}){
   const tk=atob((await(await fetch(bin)).json()).laptop),buf=Uint8Array.from(tk,c=>c.charCodeAt(0)).buffer,dv=new DataView(buf),jl=dv.getUint32(0,true),kop=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,8,jl))),K=kop.k,B0=8+jl;
   const u={uA:{value:0},uAO:{value:ao},uTo:{value:toetsen},uS:{value:scherm},uCam:{value:new T.Vector3()},uCamK:{value:new T.Vector3()},uHel:{value:0},uKB:{value:new T.Vector4(K.kb[0],-K.kb[1],K.kb[2],K.kb[3])},uSp:{value:new T.Vector4(K.spk[0],-K.spk[1],K.spk[2],K.spk[3])},uSc:{value:new T.Vector4(K.scr[0],K.scr[1],K.scr[2],K.scr[3])},uAs:{value:new T.Vector2(K.AY,K.AZ)},uD:{value:new T.Vector3(K.W,K.D,K.TB)},uLD:{value:K.LD},uGrijs:{value:.72}};
   const GEM=`varying vec3 vP;varying vec3 vNl;uniform float uA,uHel,uLD,uGrijs;uniform sampler2D uAO,uTo,uS;uniform vec3 uCam,uCamK,uD;uniform vec4 uKB,uSp,uSc;uniform vec2 uAs;
@@ -38,8 +38,8 @@ async function maakLaptop(T,{bin,ao,toetsen,scherm,klein}){
     g.setAttribute('position',new T.BufferAttribute(pf,3));g.setAttribute('normal',new T.BufferAttribute(n,4,true));g.setIndex(new T.BufferAttribute(ix.slice(0,d.n),1));const m=new T.Mesh(g,mat[d.g][d.m]);m.castShadow=true;m.receiveShadow=d.m!=='put'||true;m.name=d.g+'-'+d.m;(d.g==='klep'?klep:groep).add(m)}
   /* beeld op het scherm */
   const [sw,sh,sz,sy]=K.scr,pg=new T.PlaneGeometry(sw,sh,1,1);pg.rotateX(Math.PI/2);
-  const beeld=new T.Mesh(pg,new T.ShaderMaterial({uniforms:{uS:u.uS,uHel:u.uHel,uK:{value:new T.Vector2(sw,sh)}},vertexShader:'varying vec2 v;varying vec3 q;void main(){v=uv;vec4 m=modelViewMatrix*vec4(position,1.);q=normalize(normalMatrix*vec3(0.,-1.,0.))*vec3(1.);vec3 e=normalize(-m.xyz);q.x=abs(dot(q,e));gl_Position=projectionMatrix*m;}',
-    fragmentShader:`uniform sampler2D uS;uniform float uHel;uniform vec2 uK;varying vec2 v;varying vec3 q;void main(){vec2 p=abs(v-.5)*uK,h=uK*.5-.42;vec2 d=max(p-h,0.);float r=length(d)-.42;float a=smoothstep(.02,-.02,r);if(a<.01)discard;vec3 c=texture2D(uS,v).rgb;c*=mix(.72,1.,smoothstep(.1,.75,q.x));gl_FragColor=vec4(c*uHel*a,1.);}`,toneMapped:false}));
+  const beeld=new T.Mesh(pg,new T.ShaderMaterial({uniforms:{...bron.u,uHel:u.uHel,uK:{value:new T.Vector2(sw,sh)}},vertexShader:'varying vec2 v;varying vec3 q;void main(){v=uv;vec4 m=modelViewMatrix*vec4(position,1.);q=normalize(normalMatrix*vec3(0.,-1.,0.))*vec3(1.);vec3 e=normalize(-m.xyz);q.x=abs(dot(q,e));gl_Position=projectionMatrix*m;}',
+    fragmentShader:bron.glsl+`uniform float uHel;uniform vec2 uK;varying vec2 v;varying vec3 q;void main(){vec2 a=dFdx(v),b=dFdy(v),p=abs(v-.5)*uK,h=uK*.5-.42,d=max(p-h,0.);float r=length(d)-.42,w=max(length(a*uK),length(b*uK)),m=clamp(.5-r/w,0.,1.);if(m<.01)discard;vec3 c=scherm(v,a,b);c*=mix(.72,1.,smoothstep(.1,.75,q.x));gl_FragColor=vec4(c*uHel*m,1.);}`,toneMapped:false}));
   beeld.position.set(0,sy-.012,sz);klep.add(beeld);
   const glans=patch(new T.MeshStandardMaterial({color:0,metalness:0,roughness:.05,transparent:true,blending:T.AdditiveBlending,depthWrite:false}),'glans'),gp=new T.Mesh(pg,glans);gp.position.set(0,sy-.022,sz);/* normaal naar buiten */klep.add(gp);
   const inv=new T.Matrix4();
