@@ -30,7 +30,7 @@
       lijn.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>scrollTo({top:HS[i]*(baan.offsetHeight-H),behavior:still?'auto':'smooth'}));lijn._Y=Y;lijn._w=w};
     tekenLijn();
     const maat=()=>{const r=beeld.getBoundingClientRect();hut.maat(Math.round(r.width),Math.round(r.height),D)};maat();
-    let rw=innerWidth,rh=innerHeight;addEventListener('resize',()=>{if(innerWidth!==rw||Math.abs(innerHeight-rh)>140){rw=innerWidth;rh=innerHeight;meet();maat();tekenLijn();zet(true)}});
+    let rw=innerWidth,rh=innerHeight;addEventListener('resize',()=>{if(innerWidth!==rw||Math.abs(innerHeight-rh)>140){rw=innerWidth;rh=innerHeight;meet();maat();tekenLijn();zet(true);lus.k=-1}});
     /* rondkijken: slepen of muis */
     let mx=0,my=0,sx=0,sy=0,kx=0,ky=0,pak=null,wacht=null;addEventListener('pointermove',e=>{if(e.pointerType==='mouse'){mx=e.clientX/W*2-1;my=e.clientY/H*2-1}
       /* op een telefoon pas draaien als je echt opzij veegt, anders zou elke scroll het beeld een duwtje geven */
@@ -50,8 +50,8 @@
       /* langzamer toestel: onderweg lichter tekenen, in rust op volle scherpte */
       if(hut.soort!=='film'&&kq>0){if(beweegt&&scherp){scherp=false;D=D0()*TR[kq];maat()}else if(!scherp&&rust>.4){scherp=true;D=D0();maat();lus.k=-1}}
       if(!beweegt&&hut.soort!=='film'&&(klein||scherp)&&(scherp||rust>1)&&(lus.k=(lus.k||0)+1)%(scherp?5:2))return;
+      /* van scherpte wisselen vóór het tekenen: daarna zou het beeld één tel leeg zijn */if(beweegt&&hut.soort!=='film')meetTempo(raw);
       hut.teken(cur,dt,still?0:1);zet();
-      if(beweegt&&hut.soort!=='film')meetTempo(raw);
       if(raw>.16&&raw<2&&!scherp){if((lus.t=(lus.t||0)+1)>16&&hut.soort!=='film')zonder3D()}else lus.t=Math.max(0,(lus.t||0)-2)};
     hut.teken(cur,.016,0);zet(true);laad.textContent='';beeld.classList.add('klaar');requestAnimationFrame(t=>{last=t;lus(t)});window.__hut={hut,get cur(){return cur},ga(s){cur=doel=s;snel=0},LEN,zet,maat,klein};
   }
