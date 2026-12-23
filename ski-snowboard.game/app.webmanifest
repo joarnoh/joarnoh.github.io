@@ -1,0 +1,14 @@
+{
+  "name": "ski/snowboard.game",
+  "short_name": "ski/snowboard",
+  "lang": "nl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "background_color": "#9fc0dd",
+  "theme_color": "#10263d",
+  "icons": [
+    { "src": "icoon-180.png", "sizes": "180x180", "type": "image/png" },
+    { "src": "icoon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
