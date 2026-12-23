@@ -13,12 +13,16 @@
   /* zonder 3D: filmbeelden, en als ook dat niet lukt foto's onder elkaar */
   const zonder3D=async()=>{if(zonder3D.al)return;zonder3D.al=true;try{if(!window.hutFilm)await new Promise((ok,nee)=>{const s=document.createElement('script');s.src='hutfilm.js?v=1';s.onload=ok;s.onerror=nee;document.head.append(s)});hut=await hutFilm({beeld,pad,HUT,klein,staand,voortgang:laatZien});start()}
     catch(e){console.error(e);laad.textContent='';lijn.hidden=true;baan.style.height='auto';const s=document.createElement('section');s.className='stil';s.style.marginTop='100svh';s.innerHTML=HUT.tekst.map((t,i)=>`<figure><img src="${pad}/still${i}.jpg" alt="${t.kop}" loading="lazy" onerror="this.remove()"><figcaption><h2>${t.kop}</h2><p>${t.p}</p></figcaption></figure>`).join('');baan.append(s);TK[0].style.opacity=1;TK[0].style.visibility='visible';TK.slice(1).forEach(t=>t.remove())}};
-  let maxD=1,D=1;
+  let D=1,k0=0;const TR=[1,.82,.68,.56,.46],D0=()=>Math.min(devicePixelRatio||1,klein?3:2,Math.sqrt((klein?4.2e6:7.6e6)/(innerWidth*Math.max(innerHeight,H))));
+  /* verlaagt de scherpte alleen als dat echt sneller is; in de spaarstand van een telefoon helpt het niet en blijft alles scherp */
+  const tempo=(stappen,zet)=>{let som=0,n=0,k=0,voor=0,vast=false,over=30;return raw=>{if(vast||raw>.3)return;if(over>0){over--;return}som+=raw;if(++n<48)return;const g=som/n;som=n=0;if(voor){if(g>voor*.88){zet(--k);vast=true;return}voor=0}if(g>.0235){if(k>=stappen){vast=true;return}voor=g;zet(++k);over=12}}};
   if(q.has('film'))return zonder3D();
   try{const c=$('#doek');c.addEventListener('webglcontextlost',e=>{e.preventDefault();zonder3D()});hut=await maakHut({doek:c,basis,pad,klein,voortgang:laatZien,fout:()=>zonder3D(),HUT})}catch(e){console.error(e);return zonder3D()}
-  maxD=Math.min(devicePixelRatio||1,klein?3:2);D=Math.min(maxD,klein?2.25:maxD);start();
+  /* kort meten en meteen op de goede scherpte beginnen */
+  {const g=hut.R.getContext(),b=new Uint8Array(4),q=beeld.getBoundingClientRect(),meet1=()=>{let m=1e9;for(let i=0;i<4;i++){const t=performance.now();hut.teken(hut.LEN*.2,.001,0);g.readPixels(0,0,1,1,g.RGBA,g.UNSIGNED_BYTE,b);m=Math.min(m,performance.now()-t)}return m};D=D0();hut.maat(Math.round(q.width),Math.round(q.height),D);if(!window.__film){const m=meet1();if(m>150){hut.R.dispose();return zonder3D()}if(m>19){k0=m>42?2:1;D=D0()*TR[k0]}}}
+  start();
   function start(){
-    LEN=hut.LEN;const VH=.44;baan.style.height=`calc(${(LEN*VH).toFixed(2)}*100svh + 100svh)`;meet();const at=i=>{const a=Math.floor(i),t=i-a;return hut.wg[a]+(hut.wg[Math.min(a+1,hut.wg.length-1)]-hut.wg[a])*t};
+    LEN=hut.LEN;const VH=.38;baan.style.height=`calc(${(LEN*VH).toFixed(2)}*100svh + 100svh)`;meet();const at=i=>{const a=Math.floor(i),t=i-a;return hut.wg[a]+(hut.wg[Math.min(a+1,hut.wg.length-1)]-hut.wg[a])*t};
     const TT=HUT.tekst.map(t=>[t.a<0?-1:at(t.a),t.b>=hut.wg.length-1?LEN+9:at(t.b)]),HS=HUT.haltes.map(h=>at(h.s)/LEN);
     /* routelijn: loopt mee met de hoogte waarop je loopt */
     lijn.hidden=false;const lh=()=>lijn.clientHeight,zz=Array.from({length:121},(_,i)=>hut.stand(i/120*LEN).z),z0=Math.min(...zz),z1=Math.max(...zz);
@@ -28,21 +32,22 @@
     const maat=()=>{const r=beeld.getBoundingClientRect();hut.maat(Math.round(r.width),Math.round(r.height),D)};maat();
     let rw=innerWidth,rh=innerHeight;addEventListener('resize',()=>{if(innerWidth!==rw||Math.abs(innerHeight-rh)>140){rw=innerWidth;rh=innerHeight;meet();maat();tekenLijn();zet(true)}});
     /* rondkijken: slepen of muis */
-    let mx=0,my=0,sx=0,sy=0,kx=0,ky=0,pak=null;addEventListener('pointermove',e=>{if(e.pointerType==='mouse'){mx=e.clientX/W*2-1;my=e.clientY/H*2-1}if(pak){kx=clamp(kx+(e.clientX-pak.x)/W*1.9,-1.5,1.5);if(e.pointerType==='mouse')ky=clamp(ky+(e.clientY-pak.y)/H*1.1,-.7,.7);pak={x:e.clientX,y:e.clientY}}},{passive:true});
-    baan.addEventListener('pointerdown',e=>{if(e.target.closest('a,button'))return;pak={x:e.clientX,y:e.clientY}},{passive:true});for(const n of['pointerup','pointercancel'])addEventListener(n,()=>pak=null,{passive:true});
+    let mx=0,my=0,sx=0,sy=0,kx=0,ky=0,pak=null,wacht=null;addEventListener('pointermove',e=>{if(e.pointerType==='mouse'){mx=e.clientX/W*2-1;my=e.clientY/H*2-1}
+      /* op een telefoon pas draaien als je echt opzij veegt, anders zou elke scroll het beeld een duwtje geven */
+      if(wacht){const ax=Math.abs(e.clientX-wacht.x),ay=Math.abs(e.clientY-wacht.y);if(ay>9&&ay>ax)wacht=null;else if(ax>10&&ax>ay*1.5){wacht=null;pak={x:e.clientX,y:e.clientY}}}
+      if(pak){kx=clamp(kx+(e.clientX-pak.x)/W*1.9,-1.5,1.5);if(e.pointerType==='mouse')ky=clamp(ky+(e.clientY-pak.y)/H*1.1,-.7,.7);pak={x:e.clientX,y:e.clientY}}},{passive:true});
+    baan.addEventListener('pointerdown',e=>{if(e.target.closest('a,button'))return;const q={x:e.clientX,y:e.clientY};if(e.pointerType==='mouse')pak=q;else wacht=q},{passive:true});for(const n of['pointerup','pointercancel'])addEventListener(n,()=>pak=wacht=null,{passive:true});
     const lees=()=>{doel=clamp(scrollY/Math.max(1,baan.offsetHeight-H))*LEN};lees();cur=doel;if(q.has('s')){doel=cur=clamp(+q.get('s'))*LEN}
     let nu=-1;const af=lijn.querySelector.bind(lijn),zet=dw=>{const f=cur/LEN;af('#af').style.strokeDashoffset=1-f;const y=lijn._Y(hut.stand(cur).z);af('#hier').setAttribute('transform',`translate(${clamp(f*lijn._w,6,lijn._w-6).toFixed(1)} ${y.toFixed(1)})`);let i=0;HS.forEach((h,j)=>{if(f>=h-.022)i=j});if(i!==nu||dw){nu=i;lijn.querySelectorAll('button').forEach((b,j)=>j===i?b.setAttribute('aria-current','true'):b.removeAttribute('aria-current'))}
       TK.forEach((t,j)=>{const [a,b]=TT[j],o=glad(clamp((cur-a)/.55))*(1-glad(clamp((cur-b+.5)/.5)));if(o<.01){if(t.style.visibility!=='hidden'){t.style.visibility='hidden';t.style.opacity=0}}else{t.style.visibility='visible';t.style.opacity=o.toFixed(3);t.style.transform=`translate3d(0,${((1-o)*(cur<a+.6?22:-22)).toFixed(1)}px,0)`}})};
-    let last=0,som=0,n=0,rust=0,scherp=false,actief=true;document.addEventListener('visibilitychange',()=>{actief=!document.hidden;last=performance.now()});
+    let last=0,rust=0,actief=true;const meetTempo=tempo(4,k=>{D=D0()*TR[Math.min(4,k0+k)];maat()});document.addEventListener('visibilitychange',()=>{actief=!document.hidden;last=performance.now()});
     const lus=now=>{requestAnimationFrame(lus);if(window.__film||!actief||zonder3D.al&&hut.soort!=='film')return;const raw=(now-last)/1000;last=now;const dt=Math.min(.05,raw);if(!q.has('s'))lees();
       const v=still?1:1-Math.exp(-dt*(klein?8.5:6.5)),st=clamp((doel-cur)*v,-dt*7.5,dt*7.5),vor=cur;cur+=Math.abs(doel-cur)<.0004?doel-cur:st;
       const bw=Math.abs(cur-vor);kx*=Math.exp(-bw*1.3);ky*=Math.exp(-bw*1.3);sx+=(mx-sx)*Math.min(1,dt*3);sy+=(my-sy)*Math.min(1,dt*3);const lx=kx-(klein?0:sx*.10),ly=ky-(klein?0:sy*.055);hut.kijk(lx,ly);
       const beweegt=bw>.0006||pak||Math.abs(mx-sx)>.004;rust=beweegt?0:rust+dt;
-      /* in rust op volle scherpte, onderweg zo licht als het toestel nodig heeft */
-      if(rust>.35&&!scherp&&D<maxD&&hut.soort!=='film'){scherp=true;const r=beeld.getBoundingClientRect();hut.maat(Math.round(r.width),Math.round(r.height),maxD)}else if(rust===0&&scherp){scherp=false;maat()}
       if(!beweegt&&hut.soort!=='film'&&klein&&rust>1&&(lus.k=(lus.k||0)+1)%2)return;
       hut.teken(cur,dt,still?0:1);zet();
-      if(beweegt&&raw<.4&&hut.soort!=='film'){som+=raw;if(++n===30){if(som/n>.0215&&D>1.1){D=Math.max(1,D*.86);maat()}som=n=0}}
+      if(beweegt&&hut.soort!=='film')meetTempo(raw);
       if(raw>.16&&raw<2){if((lus.t=(lus.t||0)+1)>16&&hut.soort!=='film')zonder3D()}else lus.t=Math.max(0,(lus.t||0)-2)};
     hut.teken(cur,.016,0);zet(true);laad.textContent='';beeld.classList.add('klaar');requestAnimationFrame(t=>{last=t;lus(t)});window.__hut={hut,get cur(){return cur},ga(s){cur=doel=s},LEN,zet,maat,klein};
   }

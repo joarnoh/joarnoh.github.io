@@ -50,13 +50,15 @@ window.maakFilm=async function({$,clamp,glad,lerp,nogEens,sleutels,tekenaar,staa
     if(k===2){g.save();RT.doek(g,w,staat.still?1.45:ritT,h/(w*756/1280));g.restore();return true}
     if(k===3){const nk=stilKleur(p);if(nk!==kNu){kVan=kNu;kNu=nk;kT=0}kT=Math.min(1,kT+dt*3.2);g.fillStyle=mengK(STILBG[kVan][0],STILBG[kNu][0],kT);g.fillRect(0,0,w,h);if(stLet){lz.width=Math.round(w);lz.height=Math.round(h);const l=lz.getContext('2d');l.drawImage(stLet,0,0,w,h);l.globalCompositeOperation='source-in';l.fillStyle=mengK(STILBG[kVan][1],STILBG[kNu][1],kT);l.fillRect(0,0,w,h);g.drawImage(lz,0,0)}
       const r=clamp((p-.36)/.48),q=kies(stil,r);if(q){const t=n=>g.drawImage(n.i,n.r[0]*w,n.r[1]*h,n.r[2]*w,n.r[3]*h);t(q[0]);if(q[2]>.02&&q[1]!==q[0]){g.globalAlpha=q[2];t(q[1]);g.globalAlpha=1}}if(stV)g.drawImage(stV,0,0,w,h);return true}
-    if(!vb)return false;const u=vb.teken(staat.still?.7:tm);if(u||staat.vers)staat.vers=false;
-    if(k===5){g.fillStyle='#2f83d8';g.fillRect(0,0,w,h);if(u==='N'){stZ.width=vb.cN.width;stZ.height=vb.cN.height;const m=stZ.getContext('2d',{willReadFrequently:true});m.drawImage(vb.cN,0,0);const d=m.getImageData(0,0,stZ.width,stZ.height),q=d.data;for(let i=0;i<q.length;i+=4){q[i+3]=q[i];q[i]=143;q[i+1]=199;q[i+2]=248}m.putImageData(d,0,0)}g.drawImage(stZ,0,0,w,h);if(kop3){const kh=h*.82,kb=kh*kop3.width/kop3.height;g.drawImage(kop3,w/2-kb/2,h*.09,kb,kh)}return true}
+    if(!vb)return false;if(k===5){g.fillStyle='#2f83d8';g.fillRect(0,0,w,h);g.drawImage(stZ,0,0,w,h);if(kop3){const kh=h*.82,kb=kh*kop3.width/kop3.height;g.drawImage(kop3,w/2-kb/2,h*.09,kb,kh)}return true}
     g.drawImage(vb.cC,0,0,w,h);return true}
+  /* voorbeeld van het formulier bijwerken; bij 3D staat de naam als lichte letters achter de koptelefoon */
+  function formBeeld(){if(!vb)return;const u=vb.teken(staat.still?.7:tm);staat.vers=false;if(u!=='N')return;stZ.width=vb.cN.width;stZ.height=vb.cN.height;const m=stZ.getContext('2d',{willReadFrequently:true});m.drawImage(vb.cN,0,0);const d=m.getImageData(0,0,stZ.width,stZ.height),q=d.data;for(let i=0;i<q.length;i+=4){q[i+3]=q[i];q[i]=143;q[i+1]=199;q[i+2]=248}m.putImageData(d,0,0)}
   const pijl=new Path2D('M0 0L0 17.5L5.1 15.1L12.2 12.3Z');
   /* stelt het hele scherm samen: adresbalk, site, wissel tussen sites, muispijl */
   function scherm(br,y,dt){const w=Math.max(64,Math.round(br)),h=Math.round(w*.625);if(Math.abs(sv.width-w)>w*.06||sv.width<w*.98){sv.width=w;sv.height=h}const g=sg,V=sv.width,U=sv.height,bh=U*SB,sh=U-bh,nu=siteOp(KF,y);g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.imageSmoothingQuality='high';
     if(wis===null){sA=sB=nu;wis=1}if(nu!==sB){if(wis<1)sA=sB;sB=nu;wis=0}if(wis<1){wis=staat.still?1:Math.min(1,wis+dt/.85);if(wis>=1)sA=sB}
+    if(sA>3||sB>3)formBeeld();
     const pp=i=>i>=1&&i<=3?clamp((y-KF.sec[i-1][0])/Math.max(1,KF.sec[i-1][1])):0;if(sB===1||sA===1)sc+=(scrolHoog(pp(1))-sc)*(staat.still?1:1-Math.exp(-dt*9));if((sA===2||sB===2)&&!staat.still)ritT+=dt;
     const strook=(i,x0,x1)=>{const v=balk.width/1600;g.drawImage(balk,x0*balk.width,i*55*v,(x1-x0)*balk.width,55*v,x0*V,0,(x1-x0)*V,Math.ceil(bh)+.5)},deel=(k,dy)=>{g.save();g.beginPath();g.rect(0,bh,V,sh);g.clip();g.translate(0,bh+dy);site(g,k,V,sh,pp(k),dt);g.restore()};
     if(wis>=1){deel(sB,0);strook(sB,0,1)}else{const m=glad(wis),q=(1-m)**3;deel(sA,-(1-q)*.25*sh);g.fillStyle=`rgba(0,0,0,${(.45*m).toFixed(3)})`;g.fillRect(0,bh,V,sh);g.save();g.beginPath();g.rect(0,bh+q*sh,V,sh);g.clip();deel(sB,q*sh);g.restore();strook(m<.5?sA:sB,0,1)}

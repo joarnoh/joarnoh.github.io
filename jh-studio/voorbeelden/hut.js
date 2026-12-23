@@ -4,8 +4,10 @@ window.maakHut=async function({doek,basis,pad,klein,voortgang,fout,HUT}){
   const R=new T.WebGLRenderer({canvas:doek,antialias:true,alpha:false,powerPreference:'high-performance',stencil:false});
   R.debug.onShaderError=(gl,p,vs,fs)=>{const e=gl.getShaderInfoLog(fs)||gl.getShaderInfoLog(vs);console.error(e);fout&&fout(e)};
   /* zelfde filmcurve als in Blender (AgX), met iets meer contrast */
-  T.ShaderChunk.tonemapping_pars_fragment=T.ShaderChunk.tonemapping_pars_fragment.replace('vec3 CustomToneMapping( vec3 color ) { return color; }','vec3 CustomToneMapping( vec3 color ){vec3 c=AgXToneMapping(color);c=pow(max(c,0.),vec3(1.24));float l=dot(c,vec3(.2126,.7152,.0722));return clamp(mix(vec3(l),c,1.16)*1.04,0.,1.);}');
+  T.ShaderChunk.tonemapping_pars_fragment=T.ShaderChunk.tonemapping_pars_fragment.replace('vec3 CustomToneMapping( vec3 color ) { return color; }','uniform vec3 uWB;vec3 CustomToneMapping( vec3 color ){vec3 c=AgXToneMapping(color*uWB);c=pow(max(c,0.),vec3(1.24));float l=dot(c,vec3(.2126,.7152,.0722));return clamp(mix(vec3(l),c,1.16)*1.04,0.,1.);}');
   R.toneMapping=T.CustomToneMapping;R.toneMappingExposure=1;
+  /* witbalans: binnen went je oog aan het warme lamplicht, buiten niet */
+  const uWB={value:new T.Vector3(1,1,1)};
   /* ── laden ── */
   let gehad=0,totaal=1;const stap=n=>{gehad+=n;voortgang&&voortgang(clamp(gehad/totaal))};
   const nog=async(f,n=3)=>{for(let i=1;;i++)try{return await f()}catch(e){if(i>=n)throw e;await new Promise(o=>setTimeout(o,500*i))}};
@@ -14,21 +16,21 @@ window.maakHut=async function({doek,basis,pad,klein,voortgang,fout,HUT}){
   const tex=async(u,o={})=>{const b=await(await haal(u)).blob();let im;try{im=await createImageBitmap(b,{premultiplyAlpha:'none',colorSpaceConversion:'none'})}catch{im=await new Promise((ok,nee)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=nee;i.src=URL.createObjectURL(b)})}
     const t=new T.Texture(im);t.flipY=false;t.colorSpace=o.kleur===false?T.NoColorSpace:T.SRGBColorSpace;t.wrapS=t.wrapT=o.klem?T.ClampToEdgeWrapping:T.RepeatWrapping;t.anisotropy=o.mip===false?1:an;t.generateMipmaps=o.mip!==false;t.minFilter=o.mip===false?T.LinearFilter:T.LinearMipmapLinearFilter;t.needsUpdate=true;stap(1);return t};
   const model=async()=>{const r=await haal(pad+'/model.bin');let b=await r.arrayBuffer();const u=new Uint8Array(b);if(u[0]===31&&u[1]===139)b=await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();stap(6);return b};
-  const TN=['hout','ruit','wol','linnen','kleed','kaart','steen','rots','bordje'];totaal=6+TN.length+3+3+1;
+  const TN=HUT.tex||['hout','ruit','wol','linnen','kleed','kaart','steen','rots','bordje'];totaal=6+TN.length+3+3+1;
   const lm=[0,1,2].map(i=>tex(`${pad}/l${i}${klein&&i<3?k:''}.webp`,{kleur:false,klem:true,mip:false})),pn=[0,1,2].map(i=>tex(`${basis}/p${i}${k}.jpg`,{kleur:false,klem:true}));
   const [buf,bol,L0,L1,L2,p0,p1,p2,...tt]=await Promise.all([nog(model),tex(basis+'/bol.jpg',{kleur:false}),...lm,...pn,...TN.map(n=>tex(`${basis}/${n}${k}.webp`))]);
   const LM=[L0,L1,L2],LMAX=[6,6,14],TX=Object.fromEntries(TN.map((n,i)=>[n,tt[i]]));bol.wrapS=T.RepeatWrapping;
   const sc=new T.Scene(),cam=new T.PerspectiveCamera(60,1,.03,400);cam.up.set(0,0,1);
   /* ── uitzicht ── */
-  const uL={value:1},HE=`uniform sampler2D p0,p1,p2,bl;vec3 hemel(vec3 d){float az=atan(-d.x,-d.y)/6.2831853,el=asin(clamp(d.z,-1.,1.))*57.29578;vec3 g=texture2D(bl,vec2(az+.5,(90.-el)/180.)).rgb;float v=(42.-el)/73.,u=az*3.+1.5;float i=floor(clamp(u,0.,2.999));float f=clamp((u-i)*(1.-16./RB)+8./RB,0.,1.);vec3 c=i<.5?texture2D(p2,vec2(f,v)).rgb:i<1.5?texture2D(p0,vec2(f,v)).rgb:texture2D(p1,vec2(f,v)).rgb;float m=smoothstep(0.,.05,v)*(1.-smoothstep(.95,1.,v));c=mix(g,c,m);return c*c*6.;}`.replace(/RB/g,'4096.');
-  const hu={p0:{value:p0},p1:{value:p1},p2:{value:p2},bl:{value:bol}};
+  const uL={value:1},HE=`uniform sampler2D p0,p1,p2,bl;vec3 hemel(vec3 d){d.xy=vec2(d.x*DRC-d.y*DRS,d.x*DRS+d.y*DRC);float az=atan(-d.x,-d.y)/6.2831853,el=asin(clamp(d.z,-1.,1.))*57.29578;vec3 g=texture2D(bl,vec2(az+.5,(90.-el)/180.)).rgb;float v=(42.-el)/73.,u=az*3.+1.5;float i=floor(clamp(u,0.,2.999));float f=clamp((u-i)*(1.-16./RB)+8./RB,0.,1.);vec3 c=i<.5?texture2D(p2,vec2(f,v)).rgb:i<1.5?texture2D(p0,vec2(f,v)).rgb:texture2D(p1,vec2(f,v)).rgb;float m=smoothstep(0.,.05,v)*(1.-smoothstep(.95,1.,v));c=mix(g,c,m);return c*c*6.;}`.replace(/RB/g,'4096.').replace(/DRC/g,Math.cos((HUT.draai||0)*Math.PI/180).toFixed(6)).replace(/DRS/g,'('+Math.sin((HUT.draai||0)*Math.PI/180).toFixed(6)+')');
+  const hu={uWB,p0:{value:p0},p1:{value:p1},p2:{value:p2},bl:{value:bol}};
   const lucht=new T.Mesh(new T.SphereGeometry(200,48,32),new T.ShaderMaterial({uniforms:hu,side:T.BackSide,depthWrite:false,vertexShader:'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*mat4(mat3(viewMatrix))*vec4(position,1.);}',fragmentShader:HE.replace(/texture2D\((p\d),vec2\(f,v\)\)/g,'textureGrad($1,vec2(f,v),gx,gy)').replace('vec3 c=i<.5','vec2 uc=vec2(az*3.,v),gx=dFdx(uc),gy=dFdy(uc);if(abs(gx.x)+abs(gy.x)>.5){gx=vec2(0.);gy=vec2(0.);}vec3 c=i<.5')+'varying vec3 d;void main(){gl_FragColor=vec4(hemel(normalize(d)),1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}'}));lucht.renderOrder=-5;lucht.frustumCulled=false;sc.add(lucht);
   /* ── model ── */
   const dv=new DataView(buf),kl=dv.getUint32(0,true),K=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,4,kl)));let o=4+kl;const nv=K.nv,neem=(A,n)=>{const a=new A(buf,o,n);o+=n*A.BYTES_PER_ELEMENT;return a};
   const P=neem(Int16Array,nv*4),N=neem(Int8Array,nv*4),U=neem(Int16Array,nv*2),L=neem(Uint16Array,nv*2),C=neem(Uint8Array,nv*4),I=neem(Uint32Array,K.ni);
   const uT={value:0},uV={value:0},ENV={},groepen={},mats=[];
   const stof=(d)=>{const m=new T.MeshStandardMaterial({roughness:1,metalness:1,lightMap:LM[d.p],lightMapIntensity:1,envMapIntensity:1});LM[d.p].channel=1;const t=TX[d.m];if(t)m.map=t;const bump=t&&!klein&&d.m!=='kaart';
-    m.onBeforeCompile=s=>{s.uniforms.uT=uT;s.uniforms.uV=uV;s.uniforms.uS={value:d.st*255};s.uniforms.uM={value:LMAX[d.p]};
+    m.onBeforeCompile=s=>{s.uniforms.uT=uT;s.uniforms.uV=uV;s.uniforms.uWB=uWB;s.uniforms.uS={value:d.st*255};s.uniforms.uM={value:LMAX[d.p]};
       s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute vec4 aC;attribute float aM;varying vec4 vC;varying float vM;varying vec3 vW;').replace('#include <begin_vertex>','#include <begin_vertex>\nvC=aC;vM=clamp(aM/255.,0.,1.);vW=(modelMatrix*vec4(position,1.)).xyz;');
       let f=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec4 vC;varying float vM;varying vec3 vW;uniform float uT,uV,uS,uM;float hs(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}');
       f=f.replace('#include <map_fragment>',`#include <map_fragment>\nfloat lu=dot(diffuseColor.rgb,vec3(.33));diffuseColor.rgb*=vC.rgb*uS;`);
@@ -51,10 +53,10 @@ window.maakHut=async function({doek,basis,pad,klein,voortgang,fout,HUT}){
   for(const d of K.d){const g=new T.BufferGeometry(),pb=new T.InterleavedBuffer(P.subarray(d.v*4,(d.v+d.n)*4),4);g.setAttribute('position',new T.InterleavedBufferAttribute(pb,3,0));g.setAttribute('aM',new T.InterleavedBufferAttribute(pb,1,3));g.setAttribute('normal',new T.BufferAttribute(N.subarray(d.v*4,(d.v+d.n)*4),4,true));
     const uv=new Float32Array(d.n*2),u0=d.v*2;for(let i=0;i<d.n*2;i++)uv[i]=U[u0+i]*d.su;g.setAttribute('uv',new T.BufferAttribute(uv,2));g.setAttribute('uv1',new T.BufferAttribute(L.subarray(u0,u0+d.n*2),2,true));g.setAttribute('aC',new T.BufferAttribute(C.subarray(d.v*4,(d.v+d.n)*4),4,true));
     const ix=I.subarray(d.i,d.i+d.k);g.setIndex(new T.BufferAttribute(d.n<65536?Uint16Array.from(ix):ix.slice(),1));
-    if(d.m==='vacht')vachten.push([g,d]);let m;if(d.m==='glas')m=glasM;else if(d.m==='licht'){m=new T.ShaderMaterial({uniforms:{uS:{value:d.st*255},uV,uT},vertexShader:'attribute vec4 aC;varying vec3 c;varying vec3 w;uniform float uS;void main(){c=aC.rgb*uS;vec4 q=modelMatrix*vec4(position,1.);w=q.xyz;gl_Position=projectionMatrix*viewMatrix*q;}',fragmentShader:'varying vec3 c,w;uniform float uV,uT;void main(){float vu=step(length(w-vec3(VUUR)),.6);vec3 k=c*(1.+vu*(uV*1.6+.35*sin(w.x*60.+uT*2.)*sin(w.y*50.-uT*1.7)));gl_FragColor=vec4(k,1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}'.replace('VUUR',(HUT.vuur||[99,99,99]).map(v=>v.toFixed(3)).join(','))})}else m=stof(d);
+    if(d.m==='vacht')vachten.push([g,d]);let m;if(d.m==='glas')m=glasM;else if(d.m==='licht'){m=new T.ShaderMaterial({uniforms:{uWB,uS:{value:d.st*255},uV,uT},vertexShader:'attribute vec4 aC;varying vec3 c;varying vec3 w;uniform float uS;void main(){c=aC.rgb*uS;vec4 q=modelMatrix*vec4(position,1.);w=q.xyz;gl_Position=projectionMatrix*viewMatrix*q;}',fragmentShader:'varying vec3 c,w;uniform float uV,uT;void main(){float vu=step(length(w-vec3(VUUR)),.6);vec3 k=c*(1.+vu*(uV*1.6+.35*sin(w.x*60.+uT*2.)*sin(w.y*50.-uT*1.7)));gl_FragColor=vec4(k,1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}'.replace('VUUR',(HUT.vuur||[99,99,99]).map(v=>v.toFixed(3)).join(','))})}else m=stof(d);
     const q=new T.Mesh(g,m);q.scale.setScalar(d.s||S);q.name=d.g+'-'+d.m;q.matrixAutoUpdate=false;q.updateMatrix();if(d.m==='glas')q.renderOrder=5;(groepen[d.g]||(groepen[d.g]=sc.add(new T.Group())&&sc.children[sc.children.length-1])).add(q)}
   /* ── schapenvacht: haren in laagjes ── */
-  const NV=klein?11:18;for(const [g,d] of vachten){for(let i=1;i<=NV;i++){const m=new T.ShaderMaterial({uniforms:{lm:{value:LM[d.p]},uM:{value:LMAX[d.p]},h:{value:i/NV},uS:{value:d.st*255}},side:T.DoubleSide,vertexShader:`attribute vec4 aC;
+  const NV=klein?11:18;for(const [g,d] of vachten){for(let i=1;i<=NV;i++){const m=new T.ShaderMaterial({uniforms:{uWB,lm:{value:LM[d.p]},uM:{value:LMAX[d.p]},h:{value:i/NV},uS:{value:d.st*255}},side:T.DoubleSide,vertexShader:`attribute vec4 aC;
 #ifndef USE_UV1
 attribute vec2 uv1;
 #endif
@@ -63,7 +65,7 @@ varying vec2 u,l;varying vec3 c;varying float k;uniform float h,uS;void main(){u
       const q=new T.Mesh(g,m);q.scale.setScalar(d.s||S);q.matrixAutoUpdate=false;q.updateMatrix();groepen[d.g].add(q)}}
   /* ── vuur, gloed, rook, stof ── */
   const bijkomend=new T.Group();sc.add(bijkomend);
-  const vlamM=new T.ShaderMaterial({uniforms:{uT},transparent:true,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide,vertexShader:'varying vec2 u;varying float s;void main(){u=uv;s=position.z;vec4 c=modelMatrix*vec4(0.,0.,0.,1.);vec3 d=normalize(vec3((cameraPosition-c.xyz).xy,0.)),x=vec3(-d.y,d.x,0.);vec3 p=c.xyz+x*position.x+vec3(0.,0.,position.y)+d*position.z;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}',
+  const vlamM=new T.ShaderMaterial({uniforms:{uT,uWB},transparent:true,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide,vertexShader:'varying vec2 u;varying float s;void main(){u=uv;s=position.z;vec4 c=modelMatrix*vec4(0.,0.,0.,1.);vec3 d=normalize(vec3((cameraPosition-c.xyz).xy,0.)),x=vec3(-d.y,d.x,0.);vec3 p=c.xyz+x*position.x+vec3(0.,0.,position.y)+d*position.z;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}',
     fragmentShader:'varying vec2 u;varying float s;uniform float uT;float h(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}float b(vec2 p){return n(p)*.55+n(p*2.1+3.)*.3+n(p*4.3)*.15;}void main(){float z=s*37.;vec2 p=u;float t=uT*1.35;float d=(b(vec2(p.x*3.2+z,p.y*2.4-t*1.5))-.5);p.x+=d*.42*p.y;float w=.0;for(int i=0;i<3;i++){float k=float(i);float c=.24+.26*k+.05*sin(t*1.7+k*2.+z),br=.13+.03*sin(t*2.3+k+z),hg=.55+.30*n(vec2(k*7.+z,t*1.1));float y=p.y/hg;w=max(w,(1.-smoothstep(.0,1.,abs(p.x-c)/(br*(1.05-y*.9)+.001)))*(1.-smoothstep(.35,1.05,y)));}w*=.75+.5*b(vec2(p.x*5.+z,p.y*4.-t*3.2));w*=smoothstep(0.,.06,u.y);vec3 k=mix(vec3(1.6,.20,.012),vec3(3.6,1.55,.30),smoothstep(.15,.8,w))*w*1.6;gl_FragColor=vec4(k,1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}'});
   if(HUT.vuur)for(const z of[-.06,.0,.07]){const g=new T.PlaneGeometry(.36,.30);g.translate(0,.15,z);const m=new T.Mesh(g,vlamM);m.position.set(HUT.vuur[0],HUT.vuur[1],HUT.vuur[2]-.03);m.renderOrder=3;m.frustumCulled=false;bijkomend.add(m)}
   const gc=document.createElement('canvas');gc.width=gc.height=128;{const g=gc.getContext('2d'),q=g.createRadialGradient(64,64,0,64,64,64);for(let i=0;i<=16;i++){const t=i/16;q.addColorStop(t,`rgba(255,255,255,${(Math.pow(1-t,2.6)).toFixed(4)})`)}g.fillStyle=q;g.fillRect(0,0,128,128)}const gT=new T.CanvasTexture(gc);
@@ -77,23 +79,17 @@ varying vec2 u,l;varying vec3 c;varying float k;uniform float h,uS;void main(){u
   for(const [m,d] of mats){m.envMap=ENV[d.g]||(d.g.startsWith('deur')?ENV.b:0)||ENV.u;m.envMapIntensity=d.g==='u'?.55:1;m.needsUpdate=true}pm.dispose();
   /* ── deuren ── */
   const deuren=(HUT.deuren||[]).map(q=>{const g=groepen[q.g];if(!g)return null;const o=new T.Group();sc.remove(g);g.position.set(-q.as[0],-q.as[1],0);o.add(g);o.position.set(q.as[0],q.as[1],0);sc.add(o);return[o,q.hoek*Math.PI/180]}).filter(Boolean);
-  /* ── looproute ── */
-  const KR=HUT.route,nK=KR.length,ya=[],pi=[];KR.forEach((k,i)=>{const dx=k.k[0]-k.p[0],dy=k.k[1]-k.p[1],dz=k.k[2]-k.p[2];let y=Math.atan2(dy,dx);if(i){while(y-ya[i-1]>Math.PI)y-=2*Math.PI;while(y-ya[i-1]<-Math.PI)y+=2*Math.PI;if(k.om)y+=k.om*2*Math.PI}ya.push(y);pi.push(Math.atan2(dz,Math.hypot(dx,dy)))});
-  const wg=[0];for(let i=1;i<nK;i++){const a=KR[i-1],b=KR[i],af=Math.hypot(...b.p.map((v,j)=>v-a.p[j]));wg.push(wg[i-1]+(b.w||Math.max(.8,af*.62+Math.abs(ya[i]-ya[i-1])*1.05)))}const LEN=wg[nK-1];
-  /* vloeiende kromme zonder doorschieten (monotone hellingen per as) */
-  const kanaal=v=>{const m=new Array(nK).fill(0);for(let i=1;i<nK-1;i++){const h0=wg[i]-wg[i-1],h1=wg[i+1]-wg[i],d0=(v[i]-v[i-1])/h0,d1=(v[i+1]-v[i])/h1;m[i]=d0*d1<=0?0:3*(h0+h1)/((2*h1+h0)/d0+(h1+2*h0)/d1)}return s=>{let i=0;while(i<nK-2&&s>wg[i+1])i++;const h=wg[i+1]-wg[i],t=clamp((s-wg[i])/h),t2=t*t,t3=t2*t;return(2*t3-3*t2+1)*v[i]+(t3-2*t2+t)*h*m[i]+(-2*t3+3*t2)*v[i+1]+(t3-t2)*h*m[i+1]}};
-  const cx=kanaal(KR.map(k=>k.p[0])),cy=kanaal(KR.map(k=>k.p[1])),cz=kanaal(KR.map(k=>k.p[2])),cw=kanaal(ya),cp=kanaal(pi),cf=kanaal(KR.map(k=>k.f||60)),ce=kanaal(KR.map(k=>k.e||1)),cd=kanaal(KR.map(k=>k.deur===undefined?1:k.deur));
+  const {LEN,wg,stand,extra}=maakRoute(HUT);
   let W=1,H=1,dpr=1,tijd=0,blikX=0,blikY=0;const doelK=new T.Vector3();
   const maat=(w,h,d)=>{W=w;H=h;dpr=d;R.setPixelRatio(d);R.setSize(w,h,false);cam.aspect=w/h;if(stofjes)stofjes.material.uniforms.px.value=h*d};
-  const stand=s=>({x:cx(s),y:cy(s),z:cz(s),w:cw(s),p:cp(s)});
   function teken(s,dt,adem=1){tijd+=dt;uT.value=tijd;uV.value=.16*Math.sin(tijd*9.1)+.12*Math.sin(tijd*13.7+1)+.10*Math.sin(tijd*5.3+2)+.08*Math.sin(tijd*23.);
-    const x=cx(s),y=cy(s),z=cz(s)+.006*Math.sin(tijd*.9)*adem,w=cw(s)+blikX+.004*Math.sin(tijd*.41)*adem,p=clamp(cp(s)+blikY+.003*Math.sin(tijd*.53)*adem,-1.3,1.3);
+    const k=stand(s),q=extra(s),a=W/H,x=k.x,y=k.y,z=k.z+.006*Math.sin(tijd*.9)*adem,w=k.w+q.zij*clamp((a-1)/.6)+blikX+.004*Math.sin(tijd*.41)*adem,p=clamp(k.p+blikY+.003*Math.sin(tijd*.53)*adem,-1.3,1.3);
     /* staand scherm: iets wijder kijken */
-    const f=cf(s),a=W/H;let fv=f;if(a<1){const hf=2*Math.atan(Math.tan(f*Math.PI/360)*lerp(1.18,.92,clamp((a-.45)/.55)));fv=clamp(2*Math.atan(Math.tan(hf/2)/Math.max(a,.62))*180/Math.PI,f,84)}
+    const f=q.f;let fv=f;if(a<1){const hf=2*Math.atan(Math.tan(f*Math.PI/360)*lerp(1.18,.92,clamp((a-.45)/.55)));fv=clamp(2*Math.atan(Math.tan(hf/2)/Math.max(a,.62))*180/Math.PI,f,84)}
     cam.fov=fv;cam.position.set(x,y,z);doelK.set(x+Math.cos(w)*Math.cos(p),y+Math.sin(w)*Math.cos(p),z+Math.sin(p));cam.lookAt(doelK);cam.updateProjectionMatrix();cam.updateMatrixWorld();
-    const dg=cd(s);for(const [o,h] of deuren)o.rotation.z=-h*(1-dg);R.toneMappingExposure=ce(s);const bin=y>.0;glasU.uB.value=bin?1:0;
+    const dg=q.deur;for(const [o,h] of deuren)o.rotation.z=-h*(1-dg);R.toneMappingExposure=q.e;uWB.value.set(1-.15*q.wb,1,1+.27*q.wb);const bin=y>.0;glasU.uB.value=bin?1:0;
     for(const [m,st,fl,q] of gloeden){m.material.opacity=st*(1+fl*uV.value*1.4);const e=cam.position.distanceTo(q);m.position.copy(q).addScaledVector(doelK.copy(cam.position).sub(q).normalize(),Math.min(.09,e*.3))}
     for(const [m,f0] of rook){const t=(tijd*.055+f0)%1,sch=HUT.schoorsteen;m.position.set(sch[0]+t*t*2.6+.12*Math.sin(tijd*.5+f0*20),sch[1]+t*.9,sch[2]+t*3.4);m.scale.setScalar(.25+t*1.9);m.material.opacity=.30*Math.sin(Math.min(1,t*5)*1.57)*(1-t)**1.6}
     R.render(sc,cam)}
-  return{T,R,sc,cam,groepen,mats,glasU,uT,uV,LEN,wg,teken,maat,stand,kijk(x,y){blikX=x;blikY=y},get tijd(){return tijd},K,ENV}
+  return{T,R,sc,cam,groepen,mats,glasU,uT,uV,uWB,LEN,wg,teken,maat,stand,kijk(x,y){blikX=x;blikY=y},get tijd(){return tijd},K,ENV}
 };
