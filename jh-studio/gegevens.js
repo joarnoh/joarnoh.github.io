@@ -3,7 +3,7 @@
    Zolang btw leeg is, staat er op de prijzenpagina dat JH Studio geen btw rekent. */
 window.JHGEGEVENS={
   naam:'Joarno Huttenga',
-  mail:'joarnoh@gmail.com',
+  mail:'info@jhstudio.nl',
   kvk:'',        // bijvoorbeeld '12345678'
   btw:'',        // bijvoorbeeld 'NL001234567B01'
   adres:'',      // straat, postcode en plaats
