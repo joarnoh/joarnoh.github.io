@@ -4,10 +4,17 @@
 <meta charset="utf-8">
 <title>ski/snowboard.game</title>
 <meta name="claude:search" content="A playable 3D downhill skiing and snowboarding game in Dutch. Race three computer rivals, outrun an avalanche or ride freely on a blue, red or black piste, with gates, jumps, spins, flips and a turbo. Cinematic alpine light with morning sun, sunset and an aurora night, with an orchestral title theme in the menu, plus surf, funk and acoustic music with volume sliders, or your own music file. Works with keyboard and touch. Also: ski game, snowboard game, winter sports arcade racer.">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="manifest" href="app.webmanifest">
+<link rel="apple-touch-icon" href="icoon-180.png">
+<link rel="icon" href="icoon-180.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ski/snowboard">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,500;0,600;0,700;1,700;1,800&display=swap">
 <style>
-:root{color-scheme:light;--ink:#10263d;--snow:#fff;--hot:#f2401f;--mist:#dce9f4}
+:root{color-scheme:light;--t:env(safe-area-inset-top,0px);--b:env(safe-area-inset-bottom,0px);--l:env(safe-area-inset-left,0px);--r:env(safe-area-inset-right,0px);--ink:#10263d;--snow:#fff;--hot:#f2401f;--mist:#dce9f4}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;overscroll-behavior:none;touch-action:manipulation}
 body{margin:0;background:#9fc0dd;color:var(--ink);font:500 18px/1.3 "Barlow Condensed","Arial Narrow",sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
@@ -26,15 +33,15 @@ button:focus-visible{outline:3px solid var(--hot);outline-offset:3px}
 #menu{position:fixed;inset:0;pointer-events:none}
 #menu>*{pointer-events:auto}
 h1,h2{margin:0;font-style:italic;font-weight:800;line-height:.95;letter-spacing:-.01em}
-h1{position:absolute;left:clamp(16px,5vw,64px);top:clamp(16px,5vh,48px);font-size:clamp(28px,9.2vw,84px);white-space:nowrap;color:#fff;text-shadow:0 2px 24px #0a1d3399;pointer-events:none}
+h1{position:absolute;left:calc(clamp(16px,5vw,64px) + var(--l));top:calc(clamp(16px,5vh,48px) + var(--t));font-size:clamp(28px,9.2vw,84px);white-space:nowrap;color:#fff;text-shadow:0 2px 24px #0a1d3399;pointer-events:none}
 h2{font-size:40px}
-#kies{left:clamp(12px,5vw,64px);bottom:clamp(12px,5vh,48px);display:grid;gap:8px;padding:14px}
+#kies{left:calc(clamp(12px,5vw,64px) + var(--l));bottom:calc(clamp(12px,5vh,48px) + var(--b));display:grid;gap:8px;padding:14px}
 .row{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px}
 .row button{background:var(--mist);border-radius:5px;font-weight:600;font-size:20px;line-height:1.1;padding:8px 4px;transition:background .15s}
 .row button[aria-pressed=true]{background:var(--ink);color:#fff}
 .row small{display:block;font-size:14px;font-weight:500;margin-top:2px}
-.foot{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center}.foot #rec{text-align:left}
-.foot button{background:none;font-weight:600;font-size:17px;padding:0 6px;text-decoration:underline;text-underline-offset:3px}
+.row.extra button{font-size:18px}.vs svg{vertical-align:-3px}
+#vol{left:50%;top:50%;transform:translate(-50%,-50%)}#vol ol{margin:12px 0 0;padding-left:22px;font-size:19px}#vol li{margin-top:6px}
 #gel{left:50%;top:50%;transform:translate(-50%,-50%)}#gel label{display:flex;justify-content:space-between;font-weight:600;font-size:20px;margin-top:16px}
 #gel h2{margin-bottom:14px}#trk{grid-auto-flow:row;grid-template-columns:repeat(2,minmax(0,1fr))}#gnote{margin:8px 0 0;font-size:16px;overflow-wrap:anywhere}
 input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:44px;margin:0;background:none;cursor:pointer;touch-action:pan-y}
@@ -50,7 +57,7 @@ input[type=range]:focus-visible{outline:3px solid var(--hot);border-radius:6px}
 .sec{width:100%;margin-top:8px;background:var(--mist);font-weight:600;border-radius:5px}
 .panel:not(#kies) .go{margin-top:18px}
 #rec{margin:0;font-size:16px;text-align:center}
-@media(max-height:520px){h1{font-size:38px;top:12px;left:auto;right:20px}#kies{bottom:8px;gap:5px;padding:8px}.go{min-height:44px;font-size:22px}}
+@media(max-height:520px){h1{font-size:38px;top:12px;left:auto;right:20px}#kies{bottom:calc(8px + var(--b));gap:5px;padding:8px}.go{min-height:44px;font-size:22px}}
 </style>
 <section id="menu"><h1>ski/snowboard.game</h1>
  <div class="panel" id="kies">
@@ -67,13 +74,14 @@ input[type=range]:focus-visible{outline:3px solid var(--hot);border-radius:6px}
     <button data-v="board">Snowboard<small>meer lucht</small></button>
     <button id="jas" aria-label="Andere jas">Jas<span></span></button></div>
   <button class="go" id="start">Naar beneden</button>
-  <div class="foot"><p id="rec">&nbsp;</p><button id="gb1">Muziek en geluid</button></div></div>
+  <div class="row extra"><button id="gb1">Muziek en geluid</button><button id="fsm" class="vs"></button></div>
+  <p id="rec">&nbsp;</p></div>
 </section>
 
 <style>
-#hud{position:fixed;inset:0;pointer-events:none;color:#fff;text-shadow:0 1px 3px #0a1d33,0 0 1px #0a1d33}
+#hud{position:fixed;inset:var(--t) var(--r) var(--b) var(--l);pointer-events:none;color:#fff;text-shadow:0 1px 3px #0a1d33,0 0 1px #0a1d33}
 #hud b{font-style:italic;font-weight:800;font-variant-numeric:tabular-nums;line-height:.9;display:block}
-#tl,#tr{position:absolute;top:14px}#tl{left:18px}#tr{right:74px;text-align:right}
+#tl,#tr{position:absolute;top:14px}#tl{left:18px}#tr{right:130px;text-align:right}
 #tl b,#tr b{font-size:38px}#tl #rk{font-size:52px;margin-top:10px}
 #rk small{font-size:.5em;font-weight:700}
 #spd{position:absolute;left:18px;bottom:18px}#spd b{font-size:76px}
@@ -88,7 +96,8 @@ input[type=range]:focus-visible{outline:3px solid var(--hot);border-radius:6px}
 #pop.on{animation:pop 1.5s both}
 @keyframes pop{0%{opacity:0;transform:scale(.6)}12%{opacity:1;transform:scale(1.08)}20%{transform:none}75%{opacity:1}100%{opacity:0;transform:translateY(-20px)}}
 #hint{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);width:min(440px,86%);text-align:center;font-weight:600;font-size:19px;background:#10263dcc;border-radius:6px;padding:8px 14px;text-shadow:none;transition:opacity .6s}
-#pause{position:absolute;right:14px;top:12px;width:48px;height:48px;border-radius:50%;background:#10263d99;pointer-events:auto;display:grid;place-items:center}
+#fs{right:70px}#pause{right:14px}
+#pause,#fs{position:absolute;top:12px;width:48px;height:48px;border-radius:50%;background:#10263d99;pointer-events:auto;display:grid;place-items:center}
 .act{position:absolute;border-radius:50%;border:3px solid #fff;color:#fff;font-weight:700;font-style:italic;pointer-events:auto;touch-action:none}
 #jump{right:20px;bottom:26px;width:104px;height:104px;background:#f2401fd9;font-size:24px}
 #turbo{right:112px;bottom:112px;width:78px;height:78px;background:#10263db3;font-size:20px}
@@ -98,7 +107,7 @@ input[type=range]:focus-visible{outline:3px solid var(--hot);border-radius:6px}
 #stick i{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px;border-radius:50%;background:#ffffffd9}
 #wit{position:fixed;inset:0;background:#f3f8ff;opacity:0;pointer-events:none;transition:opacity .5s}
 @media(hover:hover) and (pointer:fine){.act{display:none}}
-@media(max-width:600px){#tl b,#tr b{font-size:30px}#tl #rk{font-size:42px}#spd b{font-size:58px}#bo{width:96px}#prog{top:76px;width:44vw;left:auto;right:20px;margin:0}#warn{top:100px}#hint{bottom:auto;top:146px}#pop{top:36%}#kies{left:12px;bottom:12px}.row button{font-size:18px}}
+@media(max-width:600px){#tl b,#tr b{font-size:30px}#tl #rk{font-size:42px}#spd b{font-size:58px}#bo{width:96px}#prog{top:76px;width:44vw;left:auto;right:20px;margin:0}#warn{top:100px}#hint{bottom:auto;top:146px}#pop{top:36%}#kies{left:12px;bottom:calc(12px + var(--b))}.row button{font-size:18px}}
 #end,#pz,#err{left:50%;top:50%;transform:translate(-50%,-50%)}
 dl{display:grid;grid-template-columns:1fr auto;gap:4px 16px;margin:12px 0 0;font-size:20px}
 dd{margin:0;font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
@@ -119,10 +128,11 @@ dd{margin:0;font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
   <div id="spd"><b id="sp">0</b>km/u<div id="bo"><i></i></div></div>
   <div id="stick" hidden><i></i></div>
   <button id="jump" class="act">Spring</button><button id="turbo" class="act">Turbo</button>
+  <button id="fs" class="vs"></button>
   <button id="pause" aria-label="Pauze"><svg width="18" height="18" fill="#fff"><path d="M2 1h5v16H2zM11 1h5v16h-5z"/></svg></button>
 </div>
 <section class="panel" id="pz" hidden><h2>Pauze</h2>
-  <dl><dt>Sturen</dt><dd>← → of slepen</dd><dt>Hurken, sneller</dt><dd>↑ of omhoog</dd><dt>Remmen</dt><dd>↓ of omlaag</dd><dt>Springen</dt><dd>spatie of knop</dd><dt>Turbo</dt><dd>Shift of knop</dd><dt>Trucs in de lucht</dt><dd>zelfde richtingen</dd></dl>
+  <dl><dt>Sturen</dt><dd>← → of slepen</dd><dt>Hurken, sneller</dt><dd>↑ of omhoog</dd><dt>Remmen</dt><dd>↓ of omlaag</dd><dt>Springen</dt><dd>spatie of knop</dd><dt>Turbo</dt><dd>Shift of knop</dd><dt>Volledig scherm</dt><dd>F of knop</dd><dt>Trucs in de lucht</dt><dd>zelfde richtingen</dd></dl>
   <button class="go" id="res">Verder</button>
   <button class="sec" id="gb2">Muziek en geluid</button><button class="sec" id="quit">Terug naar menu</button></section>
 <section class="panel" id="end" hidden><h2 id="et">Beneden!</h2><div id="big"></div><p id="nr"></p><ol id="uit"></ol><dl id="st"></dl>
@@ -133,6 +143,7 @@ dd{margin:0;font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
   <label for="vm">Muziek <span id="vmo"></span></label><input type="range" id="vm" min="0" max="100">
   <label for="vf" style="margin-top:4px">Effecten <span id="vfo"></span></label><input type="range" id="vf" min="0" max="100">
   <button class="go" id="gok">Klaar</button></section>
+<section class="panel" id="vol" hidden><h2>Volledig scherm</h2><p id="volt"></p><ol id="voll"></ol><button class="go" id="vok">Oké</button></section>
 <section class="panel" id="err" hidden><h2>Geen 3D</h2><p id="em"></p></section>
 
 <script src="three.min.js"></script>
@@ -833,7 +844,7 @@ const act=(id,dn,up)=>{const b=$(id);b.addEventListener('pointerdown',e=>{e.prev
 act('jump',()=>{if(state==='play')jumpQ=.18});act('turbo',()=>P.tbtn=1,()=>P.tbtn=0);
 addEventListener('blur',()=>{for(const k in keys)keys[k]=0;P.tbtn=0;drop()});
 document.addEventListener('contextmenu',e=>e.preventDefault());
-let wasS='play';function setPause(on){if(on?state!=='play'&&state!=='intro':state!=='pause')return;if(on)wasS=state;state=on?'pause':wasS;$('gel').hidden=true;P.tbtn=0;volumes();if(AC)for(const g of[wind,carve,rum])if(on)g.gain.setTargetAtTime(0,AC.currentTime,.05);$('pz').hidden=!on;drop();for(const k in keys)keys[k]=0;if(on)$('res').focus({preventScroll:true});else document.activeElement?.blur()}
+let wasS='play';function setPause(on){if(on?state!=='play'&&state!=='intro':state!=='pause')return;if(on)wasS=state;state=on?'pause':wasS;$('gel').hidden=$('vol').hidden=true;P.tbtn=0;volumes();if(AC)for(const g of[wind,carve,rum])if(on)g.gain.setTargetAtTime(0,AC.currentTime,.05);$('pz').hidden=!on;drop();for(const k in keys)keys[k]=0;if(on)$('res').focus({preventScroll:true});else document.activeElement?.blur()}
 $('pause').onclick=()=>setPause(true);$('res').onclick=()=>setPause(false);
 document.addEventListener('visibilitychange',()=>{if(document.hidden){setPause(true);AC?.suspend();own?.pause()}else{AC?.resume();if(want==='eigen')own?.play().catch(()=>{})}});
 let soundFrom='';const note=t=>$('gnote').textContent=t;
@@ -855,6 +866,16 @@ $('jas').onclick=()=>{pref.kleur=(pref.kleur+1)%JAS.length;paint();save()};
 function menu(){clearTimeout(endT);state='menu';av.on=false;for(const i of['hud','end','pz'])$(i).hidden=true;$('menu').hidden=false;AC?.resume();reset();paint();plAt=1e9;volumes();playTrack();camera(.01)}
 function play(){clearTimeout(endT);state='intro';audio();volumes();reset();plAt=1e9;n0=30;ft=[];introT=0;acc=0;jumpQ=0;draw.r=draw.n=-1;av.on=pref.mode==='lawine';for(const i of['menu','end','pz'])$(i).hidden=true;$('hud').hidden=false;$('pop').className='';$('rk').hidden=!racing();for(const r of RIV)r.dot.hidden=!racing();$('warn').hidden=!av.on;camYaw=0;camera(.01,true);document.activeElement?.blur();
  const h=$('hint');h.textContent=coarse?'Sleep om te sturen: omhoog hurken, omlaag remmen. In de lucht maak je zo trucs, en die vullen je turbo.':'Pijltjes: sturen, hurken, remmen. Spatie: springen. Shift: turbo. In de lucht maak je met de pijltjes trucs.';h.style.opacity=1;h.hidden=(pref.n||0)>2;pref.n=(pref.n||0)+1;save();clearTimeout(play.t);play.t=setTimeout(()=>h.style.opacity=0,7000)}
+/* volledig scherm; sommige browsers (vooral op iPhone) staan het websites niet toe, dan volgt uitleg */
+const doc=document,de=doc.documentElement,isFs=()=>doc.fullscreenElement||doc.webkitFullscreenElement,app=matchMedia('(display-mode:standalone),(display-mode:fullscreen)').matches&&!isFs()||navigator.standalone===true;
+function fsUI(){const on=!!isFs(),t=on?'Sluit volledig scherm':'Volledig scherm',ic=`<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><path d="${on?'M7 1v6H1M11 1v6h6M7 17v-6H1M11 17v-6h6':'M1 7V1h6M11 1h6v6M17 11v6h-6M7 17H1v-6'}"/></svg>`;$('fs').innerHTML=ic;$('fs').setAttribute('aria-label',t);$('fsm').innerHTML=ic+' '+(on?'Sluiten':'Volledig scherm');for(const b of['fs','fsm'])$(b).hidden=app}
+let volFrom='';function fsHelp(){if(state==='play'||state==='intro')setPause(true);volFrom=state;const ios=/iPhone|iPad|iPod/.test(navigator.userAgent),frame=window.top!==window;$(state==='pause'?'pz':'menu').hidden=true;
+ $('volt').textContent='Deze browser laat een website niet zelf het hele scherm vullen. Zo lukt het wel:';
+ $('voll').replaceChildren(...[...(frame?['Open de game via de eigen link in je browser.']:[]),...(ios?['Tik in Safari op de deelknop.','Kies "Zet op beginscherm".','Open de game met het nieuwe icoon. Dan vult hij het hele scherm.']:frame?['Tik daar op Volledig scherm.']:['Open het menu van je browser.','Kies "Toevoegen aan startscherm" of "App installeren".','Open de game met het nieuwe icoon.'])].map(t=>{const l=doc.createElement('li');l.textContent=t;return l}));$('vol').hidden=false}
+async function fsToggle(){try{if(isFs()){await(doc.exitFullscreen||doc.webkitExitFullscreen).call(doc);return}const f=de.requestFullscreen||de.webkitRequestFullscreen;if(!f)return fsHelp();await f.call(de,{navigationUI:'hide'});if(!('onfullscreenchange'in doc))setTimeout(fsUI,300)}catch(e){fsHelp()}}
+$('fs').onclick=e=>{e.currentTarget.blur();fsToggle()};$('fsm').onclick=fsToggle;$('vok').onclick=()=>{$('vol').hidden=true;$(volFrom==='pause'?'pz':'menu').hidden=false};
+for(const e of['fullscreenchange','webkitfullscreenchange'])doc.addEventListener(e,()=>{fsUI();dirty=true;for(const k in keys)keys[k]=0});fsUI();
+addEventListener('keydown',e=>{if(e.code==='KeyF'&&!e.repeat&&!e.ctrlKey&&!e.metaKey)fsToggle()});
 $('start').onclick=play;$('again').onclick=play;$('back').onclick=$('quit').onclick=menu;
 
 function boot(){size();loadPiste();menu();
