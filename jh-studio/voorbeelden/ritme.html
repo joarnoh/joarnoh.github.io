@@ -12,7 +12,7 @@ a,button{font:inherit;color:inherit;touch-action:manipulation}:focus-visible{out
 #toneel header{position:absolute;inset:0 0 auto;z-index:9;display:flex;justify-content:space-between;align-items:center;padding:20px 3cqw;font-weight:600}
 #toneel header a{text-decoration:none;min-height:44px;display:flex;align-items:center}#toneel header a{background:var(--m);color:var(--w);padding:0 20px}
 .sc{position:absolute;inset:0;overflow:hidden}
-#s1{display:flex;align-items:flex-end;justify-content:center;color:var(--m)}#s1 span{font:400 26.4cqw/.74 "Dela Gothic One";transform-origin:50% 100%;display:block;padding-bottom:.045em}
+#s1{display:flex;align-items:flex-end;justify-content:center;color:var(--m)}#s1 span{flex:none;font:400 22.1cqw/.74 "Dela Gothic One";transform-origin:50% 100%;display:block;padding-bottom:.045em}
 #s2{background:var(--p);display:grid;place-items:center}#s2 i{position:absolute;left:50%;top:50%;border-radius:50%;width:120cqmax;height:120cqmax;margin:-60cqmax 0 0 -60cqmax}#s2 b{position:relative;font:400 min(14cqw,34cqh)/.9 "Dela Gothic One";color:var(--w);text-align:center}
 #s3{background:var(--m);display:flex;align-items:flex-end;gap:1cqw;padding:0 1cqw}#s3 u{flex:1;background:var(--r);transform-origin:50% 100%;height:100%;text-decoration:none}#s3 u:nth-child(3n){background:var(--p)}#s3 u:nth-child(4n){background:var(--w)}#s3 b{position:absolute;inset:0;display:grid;place-items:center;font:400 min(17cqw,42cqh)/.88 "Dela Gothic One";color:var(--w);text-align:center;}#s3 b span{background:var(--m);padding:.02em .16em .10em;display:block;width:max-content;margin:0 auto}
 #s4{background:var(--b);color:var(--w)}#s4 .d{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:space-evenly}#s4 .d span{font:400 min(38cqw,64cqh)/.76 "Dela Gothic One";transform-origin:50% 100%;padding-bottom:.05em}#s4 .bal{position:absolute;width:15cqmin;height:15cqmin;border-radius:50%;background:var(--p);left:0;top:0}#s4 p{position:absolute;right:3cqw;top:14cqh;font:400 min(5cqw,9cqh)/1 "Dela Gothic One";text-align:right}
@@ -41,7 +41,7 @@ function bouw(){const L=[...document.querySelectorAll('#s1 span')],I=[...documen
  /* 1: letters vallen en veren op de tel */
  gsap.set('#s2',{clipPath:'circle(0% at 50% 50%)'});gsap.set('#s3',{clipPath:'inset(100% 0% 0% 0%)'});gsap.set('#s4',{clipPath:'inset(0% 100% 0% 0%)'});
  L.forEach((l,i)=>{t.fromTo(l,{y:-H()*1.1,scaleY:1.35,scaleX:.86},{y:0,duration:.34,ease:'power3.in'},i*.085).to(l,{scaleY:.46,scaleX:1.12,duration:.07,ease:'power2.out'},i*.085+.34).to(l,{scaleY:1,scaleX:1,duration:.62,ease:'elastic.out(1.1,.38)'},i*.085+.41)});
- [2,3].forEach(b=>L.forEach((l,i)=>{const h=(i+b)%2?.38:1.42;t.to(l,{scaleY:h,scaleX:h<1?1.08:.95,duration:.12,ease:'power3.out'},b*B).to(l,{scaleY:1,scaleX:1,duration:.34,ease:'elastic.out(1,.5)'},b*B+.13)}));
+ [2,3].forEach(b=>L.forEach((l,i)=>{const h=(i+b)%2?.38:1.32;t.to(l,{scaleY:h,scaleX:h<1?1.05:.95,duration:.12,ease:'power3.out'},b*B).to(l,{scaleY:1,scaleX:1,duration:.34,ease:'elastic.out(1,.5)'},b*B+.13)}));
  /* 2: ringen */
  t.to('#s2',{clipPath:'circle(75% at 50% 50%)',duration:.42,ease:'power4.inOut'},4*B-.2);
  I.forEach((c,i)=>{const s0=1-i*.11;t.fromTo(c,{scale:0},{scale:s0,duration:.5,ease:'back.out(1.5)'},4*B+i*.03);[5,6,7].forEach(b=>t.to(c,{scale:s0*(1+.16*((i%2)?1:-1)*(b%2?1:-1)),duration:.14,ease:'power3.out'},b*B).to(c,{scale:s0,duration:.34,ease:'power2.out'},b*B+.14))});

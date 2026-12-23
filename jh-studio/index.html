@@ -59,12 +59,13 @@ nav{display:flex;gap:4px;align-items:center}nav a{display:flex;align-items:cente
 .tk{isolation:isolate}.tk::before,#top::before{content:"";position:absolute;z-index:-1;inset:-22% -26%;background:radial-gradient(closest-side,rgba(11,66,150,.66),rgba(11,66,150,.34) 60%,rgba(11,66,150,0));pointer-events:none}
 #top{position:relative;isolation:isolate}#top::before{inset:4% auto 4% -18%;width:76%}@media(max-width:760px),(max-aspect-ratio:19/20){.tk::before,#top::before{display:none}}
 .dienst p{margin:22px 0 28px;font-size:clamp(18px,1.45vw,21px);max-width:36ch}
+.rij{display:flex;flex-wrap:wrap;gap:12px}.knop.wit{background:#fff;color:#062a5e}@media(hover:hover){.knop.wit:hover{background:#dcecfb}}@media(max-width:380px){.rij .knop{padding:0 18px}}
 .dienst .in{position:absolute;left:50%;bottom:26px;transform:translateX(-50%);opacity:0;visibility:hidden;white-space:nowrap}
 @media(max-width:760px),(max-aspect-ratio:19/20){.dienst .tk,.dienst:nth-of-type(2) .tk{left:var(--g);right:var(--g);width:auto;top:74px;transform:none}.dienst p{margin:12px 0 18px}.dienst .in{bottom:96px}}
 .still .dienst,.plat .dienst{height:100vh;height:100svh}
 </style>
 <div id="diensten">
-<section class="dienst" id="web" data-s="1"><div><div class="tk"><h2>Webdesign</h2><p>Van eerste schets tot werkende site. Op het scherm staat Hoogland, een merk dat we verzonnen voor berghutten.</p><button class="knop" type="button" data-open="hoogland">Open deze site</button></div><button class="knop in" type="button" data-open="hoogland">Open deze site</button></div></section>
+<section class="dienst" id="web" data-s="1"><div><div class="tk"><h2>Webdesign</h2><p>Van eerste schets tot werkende site. Op het scherm staat Hoogland, een merk dat we verzonnen voor berghutten.</p><div class="rij"><button class="knop" type="button" data-open="hoogland">Open deze site</button><a class="knop wit" href="voorbeelden/hut.html?hut=valkennest" aria-label="Bekijk een berghut van Hoogland in 3D">Bekijk in 3D</a></div></div><button class="knop in" type="button" data-open="hoogland">Open deze site</button></div></section>
 <section class="dienst" id="motion" data-s="2"><div><div class="tk"><h2>Motion design</h2><p>Beweging geeft je merk ritme en stuurt de aandacht. Zoals bij Ritme, een verzonnen dansfestival.</p><button class="knop" type="button" data-open="ritme">Open deze site</button></div><button class="knop in" type="button" data-open="ritme">Open deze site</button></div></section>
 <section class="dienst" id="drie" data-s="3"><div><div class="tk"><h2>3D design</h2><p>Producten die je draait, openmaakt en kleurt, gewoon in de browser. Zoals Stil, een verzonnen koptelefoon.</p><button class="knop" type="button" data-open="stil">Open deze site</button></div><button class="knop in" type="button" data-open="stil">Open deze site</button></div></section>
 </div>
