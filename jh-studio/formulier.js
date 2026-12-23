@@ -9,10 +9,12 @@ window.JHFORM=(()=>{
   const bereid=()=>laden||(laden=new Promise((ok,nee)=>{if(window.turnstile)return ok(window.turnstile);const s=document.createElement('script'),mis=()=>{clearTimeout(t);s.remove();laden=null;nee(fout('script'))},t=setTimeout(mis,15000);s.src=SCRIPT;s.async=true;s.onerror=mis;s.onload=()=>{if(!window.turnstile)return mis();clearTimeout(t);ok(window.turnstile)};document.head.append(s)}));
   async function controle(houder,vraagt){
     const T=await bereid();if(wid!==null){try{T.remove(wid)}catch{}wid=null}const vak=document.createElement('div');houder.replaceChildren(vak);
-    try{return await new Promise((ok,nee)=>{let n=0,k=setTimeout(()=>nee(fout('traag')),30000);const stop=e=>{clearTimeout(k);nee(e)};
+    try{return await new Promise((ok,nee)=>{
+      /* er loopt altijd een klok, zodat de knop nooit op "Versturen" blijft hangen */
+      let n=0,k=0;const stop=e=>{clearTimeout(k);nee(e)},klok=(ms,soort)=>{clearTimeout(k);k=setTimeout(()=>stop(fout(soort)),ms)};klok(30000,'tijd');
       wid=T.render(vak,{sitekey:SITEKEY,action:'contact',execution:'execute',appearance:'interaction-only',theme:'dark',language:'nl',size:'flexible','response-field':false,
-        callback:t=>{clearTimeout(k);ok(t)},'error-callback':()=>{if(++n>1)stop(fout('controle'));return true},'timeout-callback':()=>stop(fout('tijd')),'unsupported-callback':()=>stop(fout('controle')),
-        'before-interactive-callback':()=>{clearTimeout(k);vraagt(true)},'after-interactive-callback':()=>vraagt(false)});
+        callback:t=>{clearTimeout(k);ok(t)},'error-callback':()=>{/* Turnstile probeert het zelf nog één keer */if(++n>1)stop(fout('controle'));else klok(9000,'controle');return true},'timeout-callback':()=>stop(fout('tijd')),'unsupported-callback':()=>stop(fout('controle')),
+        'before-interactive-callback':()=>{klok(180000,'tijd');vraagt(true)},'after-interactive-callback':()=>{klok(12000,'controle');vraagt(false)}});
       if(wid===undefined||wid===null)return stop(fout('controle'));T.execute(wid)})}
     finally{vraagt(false);if(wid!==null&&wid!==undefined){try{T.remove(wid)}catch{}}wid=null;houder.replaceChildren()}}
   async function stuur(gegevens,houder,vraagt=()=>{}){
