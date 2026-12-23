@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src https://xdkuazbgdusguhutgiro.supabase.co https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; base-uri 'none'; form-action 'none'; object-src 'none'">
+<title>Postvak van JH Studio</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="strict-origin">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b3f86">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anybody:wdth,wght@50..150,100..900&family=Hanken+Grotesk:wght@400..700&display=swap">
+<link rel="stylesheet" href="basis.css?v=1">
+<style>
+.tekstblad main{max-width:calc(880px + 2*var(--g));padding-top:104px}.tekstblad h1{margin-bottom:12px}
+#in{display:grid;gap:18px;max-width:440px;margin-top:30px}#in label{font-weight:650;display:grid;gap:8px}#in input{min-height:58px;padding:0 18px;font-size:18px;border-radius:16px;border:2px solid transparent;background:rgba(255,255,255,.13)}#in input:focus{outline:0;border-color:#fff}
+#melding{min-height:1.5em;font-weight:600;margin:14px 0}
+#balk{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;margin:8px 0 26px}#balk button,.weg{background:none;border:0;padding:0;min-height:44px;text-decoration:underline;text-underline-offset:5px;cursor:pointer}
+#lijst{display:grid;gap:16px}#lijst article{background:rgba(255,255,255,.09);border-radius:26px;padding:24px clamp(20px,3vw,32px);display:grid;gap:12px}#lijst article.nieuw{background:var(--blauw)}#lijst h2{margin:0;font-size:clamp(24px,3vw,32px);overflow-wrap:anywhere}#lijst .idee{white-space:pre-wrap;overflow-wrap:anywhere}#lijst .kop{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 20px;align-items:baseline}#lijst time{color:#d5e6f9;font-size:16px}#lijst .wat{font-weight:600}
+.rij{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin-top:6px}.stand{display:flex;padding:4px;border-radius:26px;background:rgba(6,42,94,.55)}.stand button{border:0;background:none;min-height:44px;padding:0 16px;border-radius:22px;font-weight:600;font-size:16px;cursor:pointer}.stand button[aria-pressed=true]{background:#fff;color:#062a5e}
+</style>
+</head>
+<body class="tekstblad">
+<header id="kop"><a class="logo" href="./">JH Studio</a></header>
+<main id="inhoud">
+<h1>Postvak</h1>
+<p id="uitleg">Hier staan de aanvragen van je site.</p>
+<p id="melding" role="status" aria-live="polite">Even laden…</p>
+<form id="in" hidden><label>E-mailadres<input type="email" name="email" autocomplete="username" required></label><label>Wachtwoord<input type="password" name="wachtwoord" autocomplete="current-password" required></label><div id="controle"></div><button class="knop" type="submit">Log in</button></form>
+<div id="balk" hidden><strong id="aantal"></strong><button type="button" id="ververs">Ververs</button><button type="button" id="uit">Log uit</button></div>
+<div id="lijst"></div>
+</main>
+<script src="/Thuisinventaris1/supabase.js"></script>
+<script src="postvak.js?v=1"></script>
+</body>
+</html>

@@ -1,6 +1,6 @@
 {
-/* ───── Instelling: vul hier je eigen e-mailadres in ───── */
-const EMAIL='joarnoh@gmail.com';   // bijvoorbeeld 'hallo@jouwdomein.nl'
+/* ───── Instelling: het adres voor wie liever mailt ───── */
+const EMAIL='joarnoh@gmail.com';
 
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],root=document.documentElement;
 const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),glad=t=>t*t*(3-2*t),lerp=(a,b,t)=>a+(b-a)*t,TAU=Math.PI*2;
@@ -13,16 +13,25 @@ const F={naam:$('#naam'),mail:$('#mail'),idee:$('#idee')},gekozen=()=>$$('input[
 let toon='Website';
 $('#form').addEventListener('input',e=>{const t=e.target;if(t.name==='wat'){const k=gekozen();toon=t.checked?t.value:(k[0]||'Website')}if(t.id==='naam'&&t.value.trim())fout('naam','');if(t.id==='mail'&&t.validity.valid)fout('mail','');$('#klaar').textContent='';voorbeeldVers=true;W3?.wek()});
 function fout(k,m){F[k].setAttribute('aria-invalid',m?'true':'false');$(k==='naam'?'#f1':'#f2').textContent=m}
-$('#stuur').textContent=EMAIL?'Mail je aanvraag':'Kopieer je aanvraag';
-if(EMAIL){const a=document.createElement('a');a.href='mailto:'+EMAIL;a.textContent=EMAIL;$('#adres').replaceChildren('Liever direct mailen? ',a)}
-$('#form').addEventListener('submit',async e=>{e.preventDefault();const n=F.naam.value.trim(),m=F.mail.value.trim();
-  fout('naam',n?'':'Vul je naam of merk in.');fout('mail',m&&F.mail.validity.valid?'':m?'Dit adres klopt nog niet. Kijk of er een @ in staat.':'Vul je e-mailadres in, dan kunnen we antwoorden.');
+{const a=document.createElement('a');a.href='mailto:'+EMAIL;a.textContent=EMAIL;$('#adres').replaceChildren('Liever direct mailen? ',a)}
+/* pakket van de prijzenpagina */
+const PAKKETTEN={een:['Eén pagina','€ 295',['Website']],website:['Website','€ 595',['Website']],motion:['Motion','€ 995',['Website','Motion']],'3d':['3D','€ 1.695',['Website','Motion','3D']]};let pakket=null;
+const kiesPakket=k=>{pakket=PAKKETTEN[k]||null;$('#pakket').hidden=!pakket;if(!pakket)return;$('#pakket span').textContent=`Pakket ${pakket[0]}, ${pakket[1]}`;$$('input[name=wat]').forEach(e=>e.checked=pakket[2].includes(e.value));toon=pakket[2][pakket[2].length-1];voorbeeldVers=true};
+$('#pakket button').onclick=()=>{kiesPakket(null);$('#w1').focus()};kiesPakket(new URLSearchParams(location.search).get('pakket'));
+/* versturen */
+const brief=()=>`Hoi JH Studio,\n\nIk ben ${F.naam.value.trim()} en ik zoek hulp met: ${gekozen().join(', ')||'nog geen idee'}.\n${pakket?`Pakket: ${pakket[0]}, ${pakket[1]}\n`:''}${F.idee.value.trim()?'Mijn idee: '+F.idee.value.trim()+'\n':''}Beginnen: ${$('input[name=tijd]:checked').value}.\nMijn e-mailadres: ${F.mail.value.trim()}`;
+const mis=t=>{const a=document.createElement('a');a.href=`mailto:${EMAIL}?subject=${encodeURIComponent('Nieuw project van '+F.naam.value.trim())}&body=${encodeURIComponent(brief())}`;a.textContent='mail je aanvraag';$('#klaar').replaceChildren(t+' Of ',a,'.');$('#klaar').scrollIntoView({block:'center',behavior:still?'auto':'smooth'})};
+const FOUTEN={limiet:'Je hebt al een paar aanvragen gestuurd. Probeer het over een uur nog eens.',druk:'Het gaat te snel achter elkaar. Wacht een minuut en probeer het dan nog eens.',controle:'De controle op bots is niet gelukt. Probeer het nog een keer.',tijd:'De controle duurde te lang. Probeer het nog een keer.',verbinding:'Er is geen verbinding. Kijk of je internet hebt en probeer het nog een keer.',invoer:'Er klopt iets niet in wat je hebt ingevuld. Kijk het nog een keer na.'};
+let bezig=false;$('#form').addEventListener('focusin',()=>window.JHFORM?.bereid(),{once:true});
+$('#form').addEventListener('submit',async e=>{e.preventDefault();if(bezig)return;const n=F.naam.value.trim(),m=F.mail.value.trim();
+  fout('naam',n?'':'Vul je naam of merk in.');fout('mail',m&&F.mail.validity.valid&&/@[^@]+\.[^.@]{2,}$/.test(m)?'':m?'Dit adres klopt nog niet. Kijk of er een @ en een punt in staan.':'Vul je e-mailadres in, dan kunnen we antwoorden.');
   const eerste=['naam','mail'].find(k=>F[k].getAttribute('aria-invalid')==='true');if(eerste){F[eerste].focus();return}
-  const t=`Hoi JH Studio,\n\nIk ben ${n} en ik zoek hulp met: ${gekozen().join(', ')||'nog geen idee'}.\n${F.idee.value.trim()?'Mijn idee: '+F.idee.value.trim()+'\n':''}Beginnen: ${$('input[name=tijd]:checked').value}.\nMijn e-mailadres: ${m}`;
-  if(EMAIL){ /* opent het mailprogramma en kopieert de tekst, voor als dat niet lukt */
-    const kopie=(async()=>{try{await navigator.clipboard.writeText(t);return true}catch{return false}})(),a=document.createElement('a');a.href=`mailto:${EMAIL}?subject=${encodeURIComponent('Nieuw project van '+n)}&body=${encodeURIComponent(t)}`;document.body.append(a);a.click();a.remove();
-    $('#klaar').textContent=await kopie?`Je mailprogramma opent met je aanvraag. Gebeurt er niets? De tekst is gekopieerd, plak hem in een mail aan ${EMAIL}.`:`Je mailprogramma opent met je aanvraag. Gebeurt er niets? Mail dan naar ${EMAIL}.`;return}
-  try{await navigator.clipboard.writeText(t);$('#klaar').textContent='Gekopieerd. Je kunt je aanvraag nu plakken en sturen.'}catch{$('#klaar').textContent='Kopiëren lukte niet. Probeer het nog een keer.'}});
+  const kn=$('#stuur');bezig=true;kn.setAttribute('aria-disabled','true');kn.textContent='Versturen…';$('#klaar').textContent='';
+  try{await window.JHFORM.stuur({naam:n,mail:m,idee:F.idee.value.trim(),wat:gekozen(),tijd:$('input[name=tijd]:checked').value,pakket:pakket?pakket[0]:'',website2:$('#website2').value},$('#controle'),nodig=>{$('#klaar').textContent=nodig?'Vink het hokje aan, dan versturen we je aanvraag.':''});
+    $('#dank').textContent=`Dank je, ${n}. We antwoorden op ${m}.`;$('#form').classList.add('klaar');const b=$('#binnen');b.hidden=false;b.focus({preventScroll:true});b.scrollIntoView({block:'center',behavior:still?'auto':'smooth'});plek=null}
+  catch(x){console.warn('aanvraag niet verstuurd:',x.soort||x);if(x.soort==='invoer'&&x.velden?.includes('mail')){fout('mail','Dit adres klopt nog niet. Kijk het nog een keer na.');F.mail.focus()}mis(FOUTEN[x.soort]||'Versturen lukte niet. Probeer het zo nog een keer.')}
+  finally{bezig=false;kn.removeAttribute('aria-disabled');kn.textContent='Verstuur je aanvraag'}});
+$('#nogeen').onclick=()=>{$('#form').classList.remove('klaar');$('#binnen').hidden=true;F.idee.value='';kiesPakket(null);$('#klaar').textContent='';voorbeeldVers=true;plek=null;F.idee.focus()};
 const hot=window.claude?.hot,terug=d=>{const j=d?.jh;if(j){for(const k in F)F[k].value=j[k]||'';$$('input[name=wat]').forEach(e=>e.checked=j.wat.includes(e.value));const r=$('#'+j.tijd);if(r)r.checked=true;toon=j.toon||'Website';voorbeeldVers=true}};
 hot?.snapshot?.(()=>({jh:{naam:F.naam.value,mail:F.mail.value,idee:F.idee.value,wat:gekozen(),tijd:$('input[name=tijd]:checked').id,toon}}));
 hot?.ready?hot.ready(terug):terug(hot?.data);
@@ -41,30 +50,10 @@ $('#zet').onclick=e=>{const b=$('#zet'),a=b.getAttribute('aria-checked')!=='true
 /* ───── Vaste maten ───── */
 const MT=(()=>{const p=document.createElement('div');p.style.cssText='position:fixed;top:0;left:0;width:1px;height:100vh;height:100svh;visibility:hidden;pointer-events:none';document.body.append(p);const o={s:innerHeight,meet(){o.s=p.offsetHeight||innerHeight}};o.meet();return o})();
 /* meet of dit toestel het bijhoudt; verlaagt alleen als dat ook echt helpt (in de spaarstand loopt alles op halve snelheid, dan heeft minder scherp geen zin) */
-function tempo(stappen,zet){let som=0,n=0,k=0,voor=0,vast=false,over=30;return raw=>{if(vast||raw>.3)return;if(over>0){over--;return}som+=raw;if(++n<48)return;const g=som/n;som=n=0;if(voor){if(g>voor*.88){zet(--k);vast=true;return}voor=0}if(g>.0235){if(k>=stappen){vast=true;return}voor=g;zet(++k);over=12}}}
+function tempo(stappen,zet,grens=.0235){let som=0,n=0,k=0,voor=0,vast=false,over=30;return raw=>{if(vast||raw>.3)return;if(over>0){over--;return}som+=raw;if(++n<48)return;const g=som/n;som=n=0;if(voor){if(g>voor*.88){zet(--k);vast=true;return}voor=0}if(g>grens){if(k>=stappen){vast=true;return}voor=g;zet(++k);over=12}}}
 
 /* ───── Wolken en lucht ───── */
-const GEM=`precision highp float;uniform vec2 uZon;uniform float uT,uSlK,uSlS,uSlO;uniform vec2 uRes;
-vec3 toon(vec3 c){c=max(c,0.);c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14);return pow(clamp(c,0.,1.),vec3(1./2.2));}
-vec3 hemel(float e){vec3 h=vec3(.40,.70,1.02),m=vec3(.055,.235,.93),t=vec3(.010,.083,.36);return mix(mix(h,m,smoothstep(-.02,.17,e)),t,smoothstep(.06,.58,e));}
-vec3 wolkKleur(vec3 s){s*=s;return (s.r*uZon.x+s.g*uZon.y)*2.75*vec3(1.05,1.05,1.)*vec3(1.,.972,.93)+s.b*vec3(.17,.37,.80)*1.22;}
-/* rustige schaduw achter tekst */
-vec3 sluier(vec3 c,vec2 p){float x=uSlK>0.?p.x:1.-p.x;float a=uSlO>.5?smoothstep(.40,.72,p.y):smoothstep(.66,.12,x);a*=uSlS;return mix(c,c*vec3(.16,.34,.66)+vec3(.0,.025,.10),a);}
-`;
-const LUCHT=GEM+`varying vec2 v;uniform sampler2D tZ,tM,tR;uniform float uPi,uYa,uFo,uAsp;uniform vec2 uOff;
-void main(){vec2 q=(v*2.-1.)*tan(uFo*.5)*vec2(uAsp,1.);vec3 d=normalize(vec3(q,-1.));float c=cos(uPi),s=sin(uPi);d=vec3(d.x,d.y*c-d.z*s,d.y*s+d.z*c);float cy=cos(uYa),sy=sin(uYa);d=vec3(d.x*cy-d.z*sy,d.y,d.x*sy+d.z*cy);
-  float e=asin(clamp(d.y,-1.,1.));vec3 col=hemel(e);col+=vec3(1.,.93,.82)*.16*pow(max(0.,dot(d,normalize(vec3(.80,.42,-.42)))),7.);
-  float w=dot(d,vec3(0.,-.10453,-.99452));vec2 p=vec2(d.x,dot(d,vec3(0.,.99452,-.10453)))/w;vec2 u=.5+.5*p/(.24008*vec2(2.6667,1.));
-  if(w>0.&&u.y<1.){u.x=1.-abs(1.-mod(u.x+2.,2.));u.y=max(u.y,.003);
-    float k=exp(-texture2D(tM,u).g*3.4);vec2 r=texture2D(tR,u*vec2(5.,2.)+vec2(uT*.004,uT*.002)).rg-.5;vec2 r2=texture2D(tR,u*vec2(13.,5.)-vec2(uT*.006,0.)).rg-.5;
-    vec2 u2=clamp(u+uOff*(.15+k)+(r*.0042+r2*.0016)*(.35+k),vec2(.001,.003),vec2(.999,.9985));
-    vec3 m=texture2D(tM,u2).rgb;float a=max(smoothstep(.03,.97,m.r),smoothstep(-.035,-.075,e))*smoothstep(1.,.985,u.y);vec3 wk=wolkKleur(texture2D(tZ,u2).rgb);wk=mix(wk,vec3(.60,.80,1.02),(1.-exp(-m.g*m.g*1.1))*.62);col=mix(col,wk,a);}
-  col=toon(sluier(col,v)*.95);col+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5)-.5)*.008;gl_FragColor=vec4(col,1.);}`;
-const PLUIS=GEM+`varying vec2 v;varying float vz;uniform sampler2D tK,tR;uniform float uO,uB,uF;uniform vec2 uS;
-void main(){vec2 u=v;if(uF>.5)u.x=1.-u.x;vec2 r=texture2D(tR,u*vec2(1.3,.9)+uS+uT*.006).rg-.5;u+=r*.022;float bias=uB*4.2;vec4 t=texture2D(tK,u,bias);if(t.a*uO<.004)discard;
-  vec3 c=wolkKleur(t.rgb);if(uF>.5)c=wolkKleur(vec3(t.g,t.r,t.b));float ver=smoothstep(60.,340.,vz);c=mix(c,vec3(.50,.76,1.05),ver*.42);c=sluier(c,gl_FragCoord.xy/uRes);gl_FragColor=vec4(toon(c*.95),smoothstep(0.,1.,t.a)*uO);}`;
-const OMG=GEM+`varying vec3 r;uniform sampler2D tE,tEm;void main(){vec3 d=normalize(r);float e=asin(clamp(d.y,-1.,1.));vec2 u=vec2(fract(atan(d.x,-d.z)/6.28318+.5),e/3.14159+.5);vec3 c=hemel(e)*1.05;float a=texture2D(tEm,u).r;c=mix(c,wolkKleur(texture2D(tE,u).rgb)*1.05,smoothstep(.02,.98,a));
-  c+=vec3(7.,6.7,6.2)*smoothstep(.90,.985,dot(d,normalize(vec3(-.62,.70,.34))));c+=vec3(10.,9.3,8.2)*smoothstep(.93,.99,dot(d,normalize(vec3(.86,.46,.26))));float az=atan(d.x,d.z);c*=mix(1.,mix(.42,1.7,smoothstep(-.14,.40,d.y+.16*d.x)),smoothstep(-.1,.6,d.z));c+=vec3(3.6,3.6,3.7)*smoothstep(.20,.05,abs(az-.52))*smoothstep(-.35,.1,d.y)*smoothstep(.95,.6,d.y);c+=vec3(2.6,2.7,2.9)*smoothstep(.16,.05,abs(az+.70))*smoothstep(-.3,.1,d.y)*smoothstep(.9,.5,d.y);gl_FragColor=vec4(c,1.);}`;
+const {GEM,LUCHT,PLUIS,OMG}=window.JHWOLK;
 /* beeld op het laptopscherm. Wordt per schermpunt uit de scherpe bronnen gehaald, zonder tussenstap; a en b zijn de stappen per punt */
 const SCHERM=ritme=>ritme+`uniform sampler2D tJ,tH,tS,tSa,tSv,tC,tBalk,tN;uniform float uA,uBk,uMx,uSc,uHh;uniform vec3 uBg,uBw;uniform vec2 uMu;
 vec3 aces(vec3 c){c=max(c,0.);c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14);return clamp(c,0.,1.);}
@@ -76,7 +65,7 @@ vec3 site(float k,vec2 p,vec2 a,vec2 b){ // p.y=0 onder
   if(k<3.5||k>4.5){vec3 c=uBg;float w=k>4.5?haal(tN,p,a,b).r:haal(tSa,p,a,b).r;c=mix(c,uBw,w);vec4 m=texture2D(tS,p);vec3 l=aces(m.rgb/max(m.a,.001));l=mix(l*12.92,1.055*pow(l,vec3(1./2.4))-.055,step(.0031308,l));c=mix(c,l,m.a);if(k<3.5){vec4 o=haal(tSv,p,a,b);c=mix(c,o.rgb,o.a);}return c;}
   return haal(tC,p,a,b).rgb;}
 vec3 scherm(vec2 v,vec2 a,vec2 b){float bh=.055;vec3 c;float m=uMx;vec2 z=vec2(1.,1./(1.-bh)),A=a*z,B=b*z;
-  if(v.y>1.-bh){float r=(1.-v.y)/bh;vec2 q=vec2(1.,1./(bh*6.));c=haal(tBalk,vec2(v.x,1.-(uA+r)/6.),a*q,b*q).rgb;if(m>0.)c=mix(c,haal(tBalk,vec2(v.x,1.-(uBk+r)/6.),a*q,b*q).rgb,smoothstep(.4,.6,m));if(m>.0&&m<1.&&r>.94)c=mix(c,vec3(1.),step(v.x,m)*.9);}
+  if(v.y>1.-bh){float r=(1.-v.y)/bh,R=clamp(r,.04,.96);vec2 q=vec2(1.,1./(bh*6.));c=haal(tBalk,vec2(v.x,1.-(uA+R)/6.),a*q,b*q).rgb;if(m>0.)c=mix(c,haal(tBalk,vec2(v.x,1.-(uBk+R)/6.),a*q,b*q).rgb,smoothstep(.4,.6,m));if(m>.0&&m<1.&&r>.94)c=mix(c,vec3(1.),step(v.x,m)*.9);}
   else{vec2 p=vec2(v.x,v.y/(1.-bh));float g=1.-m;g=g*g*g;if(m<=0.)c=site(uA,p,A,B);else if(p.y<1.-g)c=site(uBk,vec2(p.x,p.y+g),A,B);else c=site(uA,vec2(p.x,p.y-(1.-g)*.25),A,B)*(1.-.45*m);
     /* muispijl */
     if(uMu.x>-.5){vec2 q=(p-uMu)*vec2(1280.,-756.)/1.7;float P=max(length(A*vec2(1280.,756.)),length(B*vec2(1280.,756.)))/1.7;vec2 e=q+vec2(1.1,2.);float in_=clamp(min(q.x,min(q.y*.98-q.x,17.5-q.y-q.x*.42))/P+.5,0.,1.),ui=clamp(min(e.x,min(e.y*.98+.4-e.x,21.2-e.y-e.x*.40))/P+.5,0.,1.);c=mix(c,vec3(1.),ui);c=mix(c,vec3(.05),in_);}}
@@ -153,12 +142,12 @@ async function maakWereld(){
   const key=new T.DirectionalLight(0xfff0de,3.1);key.castShadow=true;key.shadow.mapSize.set(klein?1024:2048,klein?1024:2048);Object.assign(key.shadow.camera,{left:-27,right:27,top:27,bottom:-27,near:1,far:130});key.shadow.bias=-.0006;key.shadow.normalBias=.05;key.shadow.radius=5;sc.add(key,key.target);
 
   /* schermbeeld */
-  const rs=new T.WebGLRenderTarget(512,320,{generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter,depthBuffer:false}); // alleen voor de weerschijn op het toetsenbord
+  const rs=new T.WebGLRenderTarget(klein?256:512,klein?160:320,{generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter,depthBuffer:false}); // alleen voor de weerschijn op het toetsenbord
   const [balk,tekenBalk]=balkKaart(klein?1:2),tBalk=new T.CanvasTexture(balk);tBalk.anisotropy=glx8;tBalk.colorSpace=T.NoColorSpace;
   /* de motionsite speelt live, als vectorbeeld */
   const RT=window.maakRitme(window.gsap),rk=RT.kaart(klein?1.15:2),tL=new T.CanvasTexture(rk.doek);tL.anisotropy=glx8;tL.colorSpace=T.NoColorSpace;const v4s=(n,l)=>({value:Array.from({length:n},(_,i)=>new T.Vector4(...(l?l[i]:[0,0,1,1])))}),ur={tL:{value:tL},uRa:v4s(12,rk.uv),uRb:v4s(12,rk.lb),uRs:v4s(8),uRi:{value:new Float32Array(9)},uRu:{value:new Float32Array(14)},uRt:{value:new T.Vector4()},uRq:{value:new T.Vector4()},uRc:{value:new T.Vector4()}};let ritT=0;
   /* koptelefoon in een eigen 3D-beeld */
-  const r3=new T.WebGLRenderTarget(klein?1290:2048,klein?762:1210,{type:T.HalfFloatType,samples:4,generateMipmaps:false,minFilter:T.LinearFilter}),kop=maakKoptelefoon(T),s3d=new T.Scene(),c3=new T.PerspectiveCamera(26,1280/756,1,300);s3d.add(kop.groep);s3d.environment=studioLicht(T,R);{const l=new T.DirectionalLight(0xffffff,2);l.position.set(-14,24,20);l.castShadow=true;l.shadow.mapSize.set(1024,1024);Object.assign(l.shadow.camera,{left:-20,right:20,top:20,bottom:-20});l.shadow.bias=-.0008;l.shadow.normalBias=.05;s3d.add(l)}
+  const r3=new T.WebGLRenderTarget(klein?1290:2048,klein?762:1210,{type:T.HalfFloatType,samples:4,generateMipmaps:false,minFilter:T.LinearFilter}),kop=maakKoptelefoon(T),s3d=new T.Scene(),c3=new T.PerspectiveCamera(26,1280/756,1,300);s3d.add(kop.groep);s3d.environment=studioLicht(T,R);{const l=new T.DirectionalLight(0xffffff,2);l.position.set(-14,24,20);l.castShadow=true;l.shadow.mapSize.set(klein?512:1024,klein?512:1024);Object.assign(l.shadow.camera,{left:-20,right:20,top:20,bottom:-20});l.shadow.bias=-.0008;l.shadow.normalBias=.05;s3d.add(l)}
   const hx=h=>new T.Vector3(...[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255)),BG={};for(const k in STILBG)BG[k]=STILBG[k].map(hx);
   /* voorbeeld van het formulier */
   const vb=tekenaar(dag.image,klein?1:1.6),tC=new T.CanvasTexture(vb.cC);tC.anisotropy=glx8;tC.colorSpace=T.NoColorSpace;const tN=new T.CanvasTexture(vb.cN);tN.anisotropy=glx8;tN.colorSpace=T.NoColorSpace;
@@ -176,19 +165,21 @@ async function maakWereld(){
     const zij=i%2?1:-1,s=.55+rnd()*.75;m.scale.set(MA[k][0]*s,MA[k][1]*s,1);PL.push({m,z0:(i+.5)/NP*DIEP,kant:zij,xr:rnd(),yr:rnd(),s,k,dr:(rnd()-.5)*.8,ijl:k>5});scA.add(m)}
 
   /* ── regie: sleutelstanden langs de scroll ── */
-  let W=1,H=1,Hv=()=>1,asp=1,smal=false,KF=[],SEC=[],vuil=true,mx=0,my=0,sx=0,sy=0,dr=0,vd=0,tm=0,intro=still?1:0,vlucht=0,vv=0,ly=scrollY,hel=0;
+  /* telefoon: lucht en koptelefoon om de beurt, dan is elk beeld ongeveer even zwaar */let ys=scrollY,yv=0,tel=0,alles=2;const beurt=i=>!klein||still||alles>0||tel%2===i;let W=1,H=1,Hv=()=>1,asp=1,smal=false,KF=[],SEC=[],vuil=true,mx=0,my=0,sx=0,sy=0,dr=0,vd=0,tm=0,intro=still?1:0,vlucht=0,vv=0,ly=scrollY,hel=0;
   const ZO=lap.K.scr,sch0=(a,rx,ry,rz)=>{const c=Math.cos(a),s=Math.sin(a);return new T.Vector3(0,ZO[3]*c+ZO[2]*s+lap.K.AZ,-ZO[3]*s+ZO[2]*c+lap.K.AY).applyEuler(new T.Euler(rx,ry,rz,'XYZ'))};
-  function maat(){MT.meet();W=vlak.clientWidth;H=vlak.clientHeight;asp=W/H;smal=asp<.95;const P=Math.min(devicePixelRatio||1,klein?3:2,Math.sqrt(8.6e6/(W*H)))*dpr;R.setPixelRatio(P);R.setSize(W,H,false);cam.fov=smal?40:30;cam.aspect=asp;cam.updateProjectionMatrix();const lk=Math.min(P,klein?1.3:1.25*Math.max(dpr,.8)),lw=Math.round(W*lk),lh=Math.round(H*lk);LA.setSize(lw,lh);LB.setSize(lw,lh);G.uRes.value.set(lw,lh);ul.uAsp.value=asp;ul.uFo.value=smal?.80:Math.min(.60,2*Math.atan(.61/asp));meet()}
+  function maat(){MT.meet();W=vlak.clientWidth;H=vlak.clientHeight;asp=W/H;smal=asp<.95;const P=Math.min(devicePixelRatio||1,klein?3:2,Math.sqrt((klein?3.4e6:8.6e6)/(W*H)))*dpr;R.setPixelRatio(P);R.setSize(W,H,false);cam.fov=smal?40:30;cam.aspect=asp;cam.updateProjectionMatrix();const lk=Math.min(P,klein?1.3:1.25*Math.max(dpr,.8)),lw=Math.round(W*lk),lh=Math.round(H*lk);LA.setSize(lw,lh);LB.setSize(lw,lh);alles=2;G.uRes.value.set(lw,lh);ul.uAsp.value=asp;ul.uFo.value=smal?.80:Math.min(.60,2*Math.atan(.61/asp));meet()}
   let dpr=1;
   function meet(){KF=sleutels(W,H,ZO);SEC=KF.sec;vuil=true}
   const cur={x:0,y:0,z:-90,rx:.1,ry:Math.PI-.45,rz:0,l:18,p:.13,slS:0,slK:1};let eerste=true,wis=null,actief=0,nieuwT=0;
   const siteBij=y=>siteOp(KF,y);
   function frame(dt){
-    const y=scrollY;if(!still)tm+=dt;G.uT.value=tm;
+    /* gedempte veer op de scroll: de laptop komt rustig op gang en rustig tot stilstand */
+    const ye=scrollY;if(still||eerste||Math.abs(ye-ys)>H*4){ys=ye;yv=0}else{const om=2/.11,q=om*dt,e=1/(1+q+.48*q*q+.235*q*q*q),af=ys-ye,t=(yv+om*af)*dt;yv=(yv-om*t)*e;ys=ye+(af+t)*e;if(Math.abs(ys-ye)<.05&&Math.abs(yv)<1){ys=ye;yv=0}}
+    const y=ys;tel++;if(!still)tm+=dt;G.uT.value=tm;
     /* sleutelstand opzoeken */
     let i=0;while(i<KF.length-2&&y>=KF[i+1].y)i++;const a=KF[i],b=KF[i+1]||a,u=clamp((y-a.y)/Math.max(1,b.y-a.y)),e=glad(u),mix=(p,q)=>lerp(p,q,e);
     const z=mix(a.z,b.z),lk=mix(a.l,b.l),d={x:mix(a.s[0],b.s[0])*KF.w(z),y:mix(a.s[1],b.s[1])*KF.Z(z),z,rx:mix(a.r[0],b.r[0]),ry:mix(a.r[1],b.r[1]),rz:mix(a.r[2],b.r[2]),l:lk,p:mix(a.p,b.p),slS:mix(a.sl[1],b.sl[1])};
-    const k=still?1:1-Math.exp(-dt*(intro<1?2.1:7.5));if(!still&&intro<1)intro=Math.min(1,intro+dt/3.2);
+    const k=still?1:1-Math.exp(-dt*(intro<1?2.1:11));if(!still&&intro<1)intro=Math.min(1,intro+dt/3.2);
     if(eerste&&!still){cur.x=d.x*.6;cur.y=d.y-9;cur.z=d.z*1.25;cur.ry=d.ry+Math.PI*1.08;cur.slS=d.slS;cur.p=d.p}if(eerste&&still)Object.assign(cur,d);eerste=false;
     for(const q in d)cur[q]+=(d[q]-cur[q])*k;const kant=(a.sl[1]*(1-e)>b.sl[1]*e?a.sl[0]:b.sl[0]);if(cur.slS<.12||eerste||tm<.2)cur.slK=kant;G.uSlK.value=cur.slK;G.uSlO.value=smal?1:0;G.uSlS.value=cur.slS*(cur.slK===kant?1:Math.max(0,1-Math.abs(d.slS-cur.slS)));
     const kp=1-Math.exp(-dt*4);sx+=(mx-sx)*kp;sy+=(my-sy)*kp;if(!pak){vd*=Math.exp(-dt*2.6);dr+=vd*dt;dr*=Math.exp(-dt*1.1)}
@@ -209,12 +200,12 @@ async function maakWereld(){
     /* schermbeeld */
     if(zie&&hel>.01)scherm(y,dt);
     camLos();lap.voor(cam);if(window.__droog)return;
-    let vo=false;for(const p of PL)p.m.visible=p.zie&&!p.voor;bg.visible=true;sch.visible=zie;R.setRenderTarget(LA);R.render(scA,cam);
-    for(const p of PL){p.m.visible=p.zie&&p.voor;vo=vo||p.m.visible}VB.visible=vo;if(vo){bg.visible=sch.visible=false;R.setRenderTarget(LB);R.render(scA,cam)}
+    if(beurt(0)){let vo=false;for(const p of PL)p.m.visible=p.zie&&!p.voor;bg.visible=true;sch.visible=zie;R.setRenderTarget(LA);R.render(scA,cam);
+    for(const p of PL){p.m.visible=p.zie&&p.voor;vo=vo||p.m.visible}VB.visible=vo;if(vo){bg.visible=sch.visible=false;R.setRenderTarget(LB);R.render(scA,cam)}}
     /* schaduw alleen opnieuw als de laptop echt draait */
     const so=lap.groep.rotation,ds=Math.abs(so.x-sv[0])+Math.abs(so.y-sv[1])+Math.abs(cur.l-sv[2])*.02;if(zie&&ds>.004){sv[0]=so.x;sv[1]=so.y;sv[2]=cur.l;R.shadowMap.needsUpdate=true}
-    R.setRenderTarget(null);R.render(sc,cam)}
-  const sv=[9,9,9];R.shadowMap.autoUpdate=false;
+    R.setRenderTarget(null);R.render(sc,cam);if(alles>0)alles--}
+  let kopDt=0;const sv=[9,9,9];R.shadowMap.autoUpdate=false;
   function camLos(){cam.position.set(0,0,0);cam.updateMatrixWorld()}
   let vB=0;
   function scherm(y,dt){
@@ -224,26 +215,31 @@ async function maakWereld(){
     const q=j=>clamp((y-SEC[j][0])/Math.max(1,SEC[j][1]));let mu=[-1,0];
     if(nu===1||us.uA.value===1){const p=q(0);us.uSc.value+=(scrolHoog(p)-us.uSc.value)*(still?1:1-Math.exp(-dt*9));mu=muisBij(1,p)}
     if(nu===2||us.uA.value===2){if(!still)ritT+=dt;RT.zet(still?1.45:ritT);RT.vul(us)}
-    if(nu===3||nu===5||us.uA.value===3){const c=nu===5,p=c?0:q(2),r=clamp((p-.36)/.48),o=still?0:glad(clamp(r/.34))*(1-glad(clamp((r-.62)/.26))),kl=c?'lucht':stilKleur(p);kop.kleur(c?'krijt':kl);kop.tik(still?9:dt);const m=still?1:1-Math.exp(-dt*6);us.uBg.value.lerp(BG[kl][0],m);us.uBw.value.lerp(BG[kl][1],m);
-      kop.open(o);kop.groep.rotation.set(.06,-.62+zw3()*.24*(1-o)+r*1.35+dr*.5+o*.15,0);kop.groep.position.set(0,.1-o*.8,0);c3.position.set(0,2,62+o*18);c3.lookAt(0,.4,0);const oc=R.getClearColor(new T.Color()),oa=R.getClearAlpha();R.setClearColor(0,0);R.shadowMap.needsUpdate=true;R.setRenderTarget(r3);R.clear();R.render(s3d,c3);R.setClearColor(oc,oa);if(!c)mu=muisBij(3,p)}
+    if((nu===3||nu===5||us.uA.value===3)&&beurt(1)){kopDt=klein&&!still?dt*2:dt;const c=nu===5,p=c?0:q(2),r=clamp((p-.36)/.48),o=still?0:glad(clamp(r/.34))*(1-glad(clamp((r-.62)/.26))),kl=c?'lucht':stilKleur(p);kop.kleur(c?'krijt':kl);kop.tik(still?9:kopDt);const m=still?1:1-Math.exp(-kopDt*6);us.uBg.value.lerp(BG[kl][0],m);us.uBw.value.lerp(BG[kl][1],m);
+      kop.open(o);kop.groep.rotation.set(.06,-.62+zw3()*.24*(1-o)+r*1.35+dr*.5+o*.15,0);kop.groep.position.set(0,.1-o*.8,0);c3.position.set(0,2,62+o*18);c3.lookAt(0,.4,0);const oc=R.getClearColor(new T.Color()),oa=R.getClearAlpha();R.setClearColor(0,0);R.shadowMap.needsUpdate=!klein||tel%4===1||alles>0;R.setRenderTarget(r3);R.clear();R.render(s3d,c3);R.setClearColor(oc,oa)}
+    if(nu===3)mu=muisBij(3,q(2));
     if(nu===4||nu===5){const w=vb.teken(tm);if(w==='C')tC.needsUpdate=true;if(w==='N')tN.needsUpdate=true;voorbeeldVers=false}
-    us.uMu.value.set(...(still||wis<1?[-1,0]:mu));R.setRenderTarget(rs);R.render(ss,c0);R.setRenderTarget(null)}
+    us.uMu.value.set(...(still||wis<1?[-1,0]:mu));/* de weerschijn op de toetsen is wazig: op een telefoon hoeft die niet elke tel opnieuw */if(!klein||wis<1||tel%4===1){R.setRenderTarget(rs);R.render(ss,c0);R.setRenderTarget(null)}}
   const zw3=()=>still?0:Math.sin(tm*.5);
   /* invoer */
   let pak=false,lx=0,px0=0,py0=0,wacht=false;
   addEventListener('pointermove',e=>{if(e.pointerType==='mouse'){mx=e.clientX/W*2-1;my=e.clientY/H*2-1}if(wacht){const ax=Math.abs(e.clientX-px0),ay=Math.abs(e.clientY-py0);if(ay>9&&ay>ax){wacht=false}else if(ax>12&&ax>ay*1.6){wacht=false;pak=true;lx=e.clientX}}if(pak){const d=(e.clientX-lx)/W*5;lx=e.clientX;dr+=d;vd=lerp(vd,d*36,.4)}},{passive:true});
   addEventListener('pointerdown',e=>{if(e.target.closest('a,button,input,label,textarea,#form,footer,.stap,dialog')||!e.target.closest('#top,.dienst'))return;px0=e.clientX;py0=e.clientY;lx=px0;if(e.pointerType==='mouse')pak=true;else wacht=true},{passive:true});
   addEventListener('pointerup',()=>pak=wacht=false,{passive:true});addEventListener('pointercancel',()=>{pak=wacht=false},{passive:true});
-  let last=0,vy=-1;let k0=0,scherpNu=false,stilT=0,trapD=1,vorS=new Array(9).fill(0);const TR=[1,.8,.66,.66,.5],meetTempo=tempo(4,k=>{const q=Math.min(4,k0+k);dpr=TR[q];maat();const sw=q<3;if(key.castShadow!==sw){key.castShadow=sw;lap.groep.traverse(o=>o.material&&(o.material.needsUpdate=true))}});
-  let traag=0,telt=0;function lus(now){if(opFilm&&W3&&W3.R!==R){R.dispose();return}requestAnimationFrame(lus);if(window.__film)return;const raw=(now-last)/1000;last=now;if(dlg.open)return;if(++telt>8&&raw<2&&!opFilm){traag=raw>.14?traag+1:Math.max(0,traag-2);if(traag>14)naarFilm()}const dt=Math.min(.05,raw);if(still&&scrollY===vy&&!vuil&&!pak&&Math.abs(dr)<.002)return;
+  let last=0,vy=-1;let k0=0,scherpNu=false,stilT=0,trapD=1,vorS=new Array(9).fill(0);const TR=[1,.8,.66,.66,.5],meetTempo=tempo(4,k=>{const q=Math.min(4,k0+k);dpr=TR[q];maat();const sw=q<3;if(key.castShadow!==sw){key.castShadow=sw;lap.groep.traverse(o=>o.material&&(o.material.needsUpdate=true))}},klein?.0195:.0235);
+  let traag=0,telt=0;function lus(now){if(opFilm&&W3&&W3.R!==R){R.dispose();return}requestAnimationFrame(lus);if(window.__film)return;const raw=(now-last)/1000;if(dlg.open||document.hidden){last=now;return}
+    /* helemaal achter het formulier: niets te tekenen, dan typt en scrolt de telefoon lichter */if(plek&&scrollY>plek.f+2&&!opFilm){last=now;return}
+    /* achter de vliegende panelen is de lucht rustig: daar is de helft van de beelden genoeg */const half=klein&&!still&&plek&&scrollY>plek.w+MT.s*.12&&scrollY<plek.w+plek.wh-MT.s*1.05;if(half&&(lus.h=!lus.h))return;last=now;if(++telt>8&&raw<2&&!opFilm){traag=raw>.14?traag+1:Math.max(0,traag-2);if(traag>14)naarFilm()}const dt=Math.min(.05,raw);if(still&&scrollY===vy&&!vuil&&!pak&&Math.abs(dr)<.002)return;
     /* traag toestel: onderweg lichter, maar zodra alles stilstaat één beeld op volle scherpte */
     if(scherpNu){if(scrollY===vy&&!vuil&&!pak&&Math.abs(mx-sx)<.02){if(voorbeeldVers&&us.uBk.value===4)frame(.016);return}scherpNu=false;stilT=0;dpr=trapD;maat()}
     vy=scrollY;vuil=false;frame(dt);
     if(dpr<1&&!still){const nu=[cur.x,cur.y,cur.z*.3,cur.ry*20,cur.rx*20,cur.l*.2,us.uSc.value*400,sx*9,dr*20];let b=0;nu.forEach((v,i)=>b+=Math.abs(v-vorS[i]));vorS=nu;const n=us.uBk.value;stilT=b<.03&&wis>=1&&intro>=1&&n!==2&&!(n===4&&toon==='Motion')?stilT+dt:0;if(stilT>.3){trapD=dpr;dpr=1;maat();frame(.001);vuil=false;scherpNu=true}}
-    if(!still&&tm>3)meetTempo(raw)}
+    if(!still&&!half&&tm>3)meetTempo(raw)}
   let rw=innerWidth,rh=innerHeight;addEventListener('resize',()=>{if(innerWidth!==rw||Math.abs(innerHeight-rh)>150||innerWidth>900){rw=innerWidth;rh=innerHeight;maat()}});
   document.fonts?.ready.then(()=>{tekenBalk();tBalk.needsUpdate=true;voorbeeldVers=true;meet()});document.fonts?.load('800 40px Anybody').then(()=>voorbeeldVers=true);
-  maat();{/* even meten: te traag, dan meteen lichter beginnen */const g=R.getContext(),b=new Uint8Array(4),meting=()=>{let m=1e9;for(let i=0;i<4;i++){const t=performance.now();frame(.001);g.readPixels(0,0,1,1,g.RGBA,g.UNSIGNED_BYTE,b);m=Math.min(m,performance.now()-t)}return m};if(!window.__film){let m=meting();if(m>170&&!still){R.dispose();return null}if(m>20){k0=m>45?2:1;dpr=TR[k0];maat();frame(.001)}}else frame(.001);eerste=true}
+  maat();{/* even meten: te traag, dan meteen lichter beginnen */const g=R.getContext(),b=new Uint8Array(4),meting=()=>{let m=1e9;for(let i=0;i<4;i++){const t=performance.now();frame(.001);g.readPixels(0,0,1,1,g.RGBA,g.UNSIGNED_BYTE,b);m=Math.min(m,performance.now()-t)}return m};if(!window.__film){let m=meting();if(m>170&&!still){R.dispose();return null}if(m>(klein?13:20)){k0=m>(klein?30:45)?2:1;dpr=TR[k0];maat();frame(.001)}}else frame(.001);eerste=true}
+  /* alles alvast naar de grafische chip, zodat het scrollen niet hapert als een nieuw onderdeel in beeld komt */
+  {for(const t of[...KW,zee,zeem,jh,hoog,stilA,stilV,tBalk,tL,tC,tN])R.initTexture(t);const c=R.getClearColor(new T.Color()),a=R.getClearAlpha();kop.kleur('klei');kop.tik(9);c3.position.set(0,2,62);c3.lookAt(0,.4,0);R.setClearColor(0,0);R.shadowMap.needsUpdate=true;R.setRenderTarget(r3);R.clear();R.render(s3d,c3);R.setRenderTarget(null);R.setClearColor(c,a);R.shadowMap.needsUpdate=true}
   cv.classList.add('aan');$('#laad').classList.add('af');requestAnimationFrame(t=>{last=t;lus(t)});
   /* daarna de scherpe versie van Hoogland, in stroken zodat er niets hapert */
   (async()=>{try{const b=await(await nogEens(()=>fetch(`img/scherm/hoogland${kl}.jpg`).then(q=>q.ok?q:Promise.reject(q.status)))).blob(),im=await createImageBitmap(b,{colorSpaceConversion:'none'}),w=im.width,h=im.height;if(h>maxT||R.capabilities.isWebGL2===false)return;const gl=R.getContext(),t=new T.DataTexture(null,w,h,T.RGBAFormat,T.UnsignedByteType);Object.assign(t,{generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter,magFilter:T.LinearFilter,anisotropy:glx8,colorSpace:T.NoColorSpace,flipY:false});t.needsUpdate=true;R.initTexture(t);const g=R.properties.get(t).__webglTexture,st=klein?384:512;
@@ -255,13 +251,13 @@ async function maakWereld(){
 /* ───── Werkwijze: panelen vliegen je uit de wolken tegemoet ───── */
 const stappen=$$('.stap'),mist=$$('.mist'),diensten=$$('.dienst').map(d=>({d,tk:d.querySelector('.tk'),kn:d.querySelector('.in')})),logo=$('.logo'),top_=$('#top');let tp=-1;
 /* plekken op de pagina worden één keer gemeten; tijdens het scrollen hoeft de browser dan niets uit te rekenen */
-let plek=null;const meetPlek=()=>{MT.meet();const y=scrollY,t=e=>e.getBoundingClientRect().top+y,w=$('#werkwijze');plek={w:t(w),wh:w.offsetHeight,c:t($('#contact')),d:diensten.map(q=>[t(q.d),q.d.offsetHeight])}};
+let plek=null;const meetPlek=()=>{MT.meet();const y=scrollY,t=e=>e.getBoundingClientRect().top+y,w=$('#werkwijze');const fr=$('#form').getBoundingClientRect();plek={w:t(w),wh:w.offsetHeight,c:t($('#contact')),f:fr.width>innerWidth-4?fr.top+y:1e9,d:diensten.map(q=>[t(q.d),q.d.offsetHeight])}};
 const zetStijl=(e,k,v)=>{const m=e._s||(e._s={});if(m[k]!==v){m[k]=v;k[0]==='-'?e.style.setProperty(k,v):e.style[k]=v}};
-function tunnel(dt){if(still||root.classList.contains('plat'))return;if(!plek)meetPlek();const H=MT.s,st=plek.w-scrollY;if(st>H*1.2||st+plek.wh<-60)return;const d=clamp(-st/(plek.wh-H))*4.05-.12;tp=tp<0?d:tp+(d-tp)*(1-Math.exp(-dt*9));
+const TEL=Math.min(innerWidth,innerHeight)<600;function tunnel(dt){if(still||root.classList.contains('plat'))return;if(!plek)meetPlek();const H=MT.s,st=plek.w-scrollY;if(st>H*1.2||st+plek.wh<-60)return;const d=clamp(-st/(plek.wh-H))*4.05-.12;tp=tp<0?d:tp+(d-tp)*(1-Math.exp(-dt*9));
   stappen.forEach((e,i)=>{const l=tp-i,laatste=i===3;/* 0..1: binnenkomen, vasthouden, voorbijvliegen */
     if(l<-.42||(l>1.12&&!laatste)){zetStijl(e,'visibility','hidden');return}zetStijl(e,'visibility','visible');const in_=clamp((l+.42)/.52),ei=1-(1-in_)**3,uit=laatste?0:clamp((l-.80)/.32),eu=uit*uit;
     const z=lerp(-3400,0,ei)+clamp((l-.1)/.7)*46+eu*520,y=lerp(220,0,ei)-eu*H*1.12,rx=lerp(16,0,ei)+eu*34,ry=(1-ei)*(i%2?-26:26)+px*3;
-    zetStijl(e,'transform',`translate3d(0,${y.toFixed(1)}px,${z.toFixed(1)}px) rotateX(${(rx-py*2).toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg)`);zetStijl(e,'opacity',clamp(in_*3).toFixed(2));zetStijl(mist[i],'opacity',(clamp(1-ei*1.15)*.95).toFixed(2));zetStijl(e,'--p',clamp((l+.08)/.66).toFixed(3));zetStijl(e,'zIndex',10-i)})}
+    zetStijl(e,'transform',`translate3d(0,${y.toFixed(1)}px,${z.toFixed(1)}px) rotateX(${(rx-py*2).toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg)`);zetStijl(e,'opacity',clamp(in_*3).toFixed(2));zetStijl(mist[i],'opacity',(clamp(1-ei*1.15)*.95).toFixed(2));zetStijl(e,'--p',clamp((l+.08)/.66).toFixed(TEL?2:3));zetStijl(e,'zIndex',10-i)})}
 let px=0,py=0;addEventListener('pointermove',e=>{if(e.pointerType==='mouse'){px=e.clientX/innerWidth*2-1;py=e.clientY/innerHeight*2-1}},{passive:true});
 
 /* ───── Tekst die meebeweegt, in dezelfde tel als de laptop ───── */

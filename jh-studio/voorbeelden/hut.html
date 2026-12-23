@@ -20,7 +20,7 @@ header{position:fixed;z-index:5;inset:0 0 auto;display:flex;justify-content:spac
 #lijn{position:fixed;z-index:4;left:var(--g);right:var(--g);bottom:calc(14px + env(safe-area-inset-bottom));height:84px}#lijn svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 #lijn button{position:absolute;transform:translate(-50%,0);background:none;border:0;padding:0;min-width:48px;height:84px;cursor:pointer;font-weight:600;font-size:15px;color:#fff;opacity:.72;transition:opacity .2s}#lijn button span{position:absolute;left:50%;bottom:0;transform:translateX(-50%);white-space:nowrap}#lijn button:first-of-type span{left:0;transform:none}#lijn button:last-of-type span{left:auto;right:0;transform:none}#lijn button:first-of-type{transform:none;text-align:left}#lijn button:last-of-type{transform:translateX(-100%)}#lijn button[aria-current]{opacity:1}@media(hover:hover){#lijn button:hover{opacity:1}}
 #laad{position:fixed;z-index:4;left:var(--g);bottom:calc(118px + env(safe-area-inset-bottom));font-weight:600}
-@media(max-aspect-ratio:1/1){#beeld::after{background:linear-gradient(0deg,rgba(12,8,5,.74),rgba(12,8,5,.50) 24%,rgba(12,8,5,0) 52%)}}
+@media(max-aspect-ratio:1/1){#beeld::after{top:48%;background:linear-gradient(0deg,rgba(12,8,5,.74),rgba(12,8,5,.50) 46%,rgba(12,8,5,0))}}
 @media(max-width:760px){.l{font-size:25px}.tekst{bottom:calc(98px + env(safe-area-inset-bottom))}#lijn{height:66px}#lijn button{height:66px;min-width:44px}#lijn button span{display:none}#lijn button[aria-current] span{display:block;font-size:15px}.tekst p{font-size:17px}.sluit{padding:0 16px}.tekst a{padding:0 17px}#laad{bottom:calc(98px + env(safe-area-inset-bottom))}}
 .stil{position:relative;z-index:2;background:#16110d}.stil figure{margin:0}.stil img{width:100%;display:block}.stil figcaption{padding:22px var(--g) 46px;max-width:60ch}.stil h2{font:800 46px/1 "Big Shoulders Display",Impact,sans-serif;margin-bottom:8px}
 </style></head><body>
@@ -29,5 +29,5 @@ header{position:fixed;z-index:5;inset:0 0 auto;display:flex;justify-content:spac
 <main id="baan"><div id="meet"></div><div id="teksten"></div></main>
 <nav id="lijn" aria-label="Ruimtes in de hut" hidden></nav>
 <p id="laad" role="status">De hut wordt klaargezet</p>
-<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script><script src="hutten.js?v=2"></script><script src="hut.js?v=2"></script><script src="rondleiding.js?v=3"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script><script src="hutten.js?v=3"></script><script src="hut.js?v=3"></script><script src="rondleiding.js?v=4"></script>
 </body></html>
