@@ -40,15 +40,17 @@
     const lees=()=>{doel=clamp(scrollY/Math.max(1,baan.offsetHeight-H))*LEN};lees();cur=doel;if(q.has('s')){doel=cur=clamp(+q.get('s'))*LEN}
     let nu=-1;const af=lijn.querySelector.bind(lijn),zet=dw=>{const f=cur/LEN;af('#af').style.strokeDashoffset=1-f;const y=lijn._Y(hut.stand(cur).z);af('#hier').setAttribute('transform',`translate(${clamp(f*lijn._w,6,lijn._w-6).toFixed(1)} ${y.toFixed(1)})`);let i=0;HS.forEach((h,j)=>{if(f>=h-.022)i=j});if(i!==nu||dw){nu=i;lijn.querySelectorAll('button').forEach((b,j)=>j===i?b.setAttribute('aria-current','true'):b.removeAttribute('aria-current'))}
       TK.forEach((t,j)=>{const [a,b]=TT[j],o=glad(clamp((cur-a)/.55))*(1-glad(clamp((cur-b+.5)/.5)));if(o<.01){if(t.style.visibility!=='hidden'){t.style.visibility='hidden';t.style.opacity=0}}else{t.style.visibility='visible';t.style.opacity=o.toFixed(3);t.style.transform=`translate3d(0,${((1-o)*(cur<a+.6?22:-22)).toFixed(1)}px,0)`}})};
-    let last=0,rust=0,actief=true;const meetTempo=tempo(4,k=>{D=D0()*TR[Math.min(4,k0+k)];maat()});document.addEventListener('visibilitychange',()=>{actief=!document.hidden;last=performance.now()});
+    let last=0,rust=0,actief=true,kq=k0,scherp=false;const meetTempo=tempo(4,k=>{kq=Math.min(4,k0+k);D=D0()*TR[kq];maat()});document.addEventListener('visibilitychange',()=>{actief=!document.hidden;last=performance.now()});
     const lus=now=>{requestAnimationFrame(lus);if(window.__film||!actief||zonder3D.al&&hut.soort!=='film')return;const raw=(now-last)/1000;last=now;const dt=Math.min(.05,raw);if(!q.has('s'))lees();
       const v=still?1:1-Math.exp(-dt*(klein?8.5:6.5)),st=clamp((doel-cur)*v,-dt*7.5,dt*7.5),vor=cur;cur+=Math.abs(doel-cur)<.0004?doel-cur:st;
       const bw=Math.abs(cur-vor);kx*=Math.exp(-bw*1.3);ky*=Math.exp(-bw*1.3);sx+=(mx-sx)*Math.min(1,dt*3);sy+=(my-sy)*Math.min(1,dt*3);const lx=kx-(klein?0:sx*.10),ly=ky-(klein?0:sy*.055);hut.kijk(lx,ly);
       const beweegt=bw>.0006||pak||Math.abs(mx-sx)>.004;rust=beweegt?0:rust+dt;
-      if(!beweegt&&hut.soort!=='film'&&klein&&rust>1&&(lus.k=(lus.k||0)+1)%2)return;
+      /* langzamer toestel: onderweg lichter tekenen, in rust op volle scherpte */
+      if(hut.soort!=='film'&&kq>0){if(beweegt&&scherp){scherp=false;D=D0()*TR[kq];maat()}else if(!scherp&&rust>.4){scherp=true;D=D0();maat();lus.k=-1}}
+      if(!beweegt&&hut.soort!=='film'&&(klein||scherp)&&(scherp||rust>1)&&(lus.k=(lus.k||0)+1)%(scherp?5:2))return;
       hut.teken(cur,dt,still?0:1);zet();
       if(beweegt&&hut.soort!=='film')meetTempo(raw);
-      if(raw>.16&&raw<2){if((lus.t=(lus.t||0)+1)>16&&hut.soort!=='film')zonder3D()}else lus.t=Math.max(0,(lus.t||0)-2)};
+      if(raw>.16&&raw<2&&!scherp){if((lus.t=(lus.t||0)+1)>16&&hut.soort!=='film')zonder3D()}else lus.t=Math.max(0,(lus.t||0)-2)};
     hut.teken(cur,.016,0);zet(true);laad.textContent='';beeld.classList.add('klaar');requestAnimationFrame(t=>{last=t;lus(t)});window.__hut={hut,get cur(){return cur},ga(s){cur=doel=s},LEN,zet,maat,klein};
   }
 })();

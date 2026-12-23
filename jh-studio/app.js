@@ -287,7 +287,7 @@ const klaar=w=>{W3=window.__jh=w;w.meet();window.ScrollTrigger?.addEventListener
 const staat={get still(){return still},get toon(){return toon},get vers(){return voorbeeldVers},set vers(v){voorbeeldVers=v},get getypt(){return!!(F.naam.value.trim()||F.idee.value.trim())}};
 let opFilm=false;
 async function naarFilm(){if(opFilm)return;opFilm=true;
-  try{if(!window.maakFilm)await nogEens(()=>new Promise((ok,nee)=>{const s=document.createElement('script');s.src='film.js?v=3';s.onload=ok;s.onerror=nee;document.head.append(s)}));
+  try{if(!window.maakFilm)await nogEens(()=>new Promise((ok,nee)=>{const s=document.createElement('script');s.src='film.js?v=4';s.onload=ok;s.onerror=nee;document.head.append(s)}));
     klaar(await window.maakFilm({$,clamp,glad,lerp,nogEens,sleutels,tekenaar,staat,MT,tempo,balkKaart,scrolHoog,muisBij,stilKleur,STILBG,siteOp}))}
   catch(e){console.error(e);W3=window.__jh=null;root.classList.add('plat');$('#laad').classList.add('af');teksten()}}
 if(new URLSearchParams(location.search).has('film'))naarFilm();
