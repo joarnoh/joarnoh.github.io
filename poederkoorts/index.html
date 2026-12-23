@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Poederkoorts</title>
-<meta name="claude:search" content="A playable 3D downhill skiing and snowboarding game in Dutch. Race three computer rivals, outrun an avalanche or ride freely on a blue, red or black piste, with gates, jumps, spins, flips and a turbo. Cinematic alpine light with morning sun, sunset and an aurora night, plus surf, funk and acoustic music with volume sliders, or your own music file. Works with keyboard and touch. Also: ski game, snowboard game, winter sports arcade racer.">
+<meta name="claude:search" content="A playable 3D downhill skiing and snowboarding game in Dutch. Race three computer rivals, outrun an avalanche or ride freely on a blue, red or black piste, with gates, jumps, spins, flips and a turbo. Cinematic alpine light with morning sun, sunset and an aurora night, with an orchestral title theme in the menu, plus surf, funk and acoustic music with volume sliders, or your own music file. Works with keyboard and touch. Also: ski game, snowboard game, winter sports arcade racer.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,500;0,600;0,700;1,700;1,800&display=swap">
 <style>
@@ -128,7 +128,8 @@ dd{margin:0;font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
 <section class="panel" id="end" hidden><h2 id="et">Beneden!</h2><div id="big"></div><p id="nr"></p><ol id="uit"></ol><dl id="st"></dl>
   <button class="go" id="again">Nog een keer</button><button class="sec" id="back">Naar menu</button></section>
 <section class="panel" id="gel" hidden><h2>Muziek en geluid</h2>
-  <div class="row" id="trk" role="group" aria-label="Nummer"></div><input type="file" id="ownf" accept="audio/*" hidden><p id="gnote" aria-live="polite"></p>
+  <p style="margin:0 0 6px;font-weight:600">Tijdens het rijden</p>
+  <div class="row" id="trk" role="group" aria-label="Nummer tijdens het rijden"></div><input type="file" id="ownf" accept="audio/*" hidden><p id="gnote" aria-live="polite"></p>
   <label for="vm">Muziek <span id="vmo"></span></label><input type="range" id="vm" min="0" max="100">
   <label for="vf" style="margin-top:4px">Effecten <span id="vfo"></span></label><input type="range" id="vf" min="0" max="100">
   <button class="go" id="gok">Klaar</button></section>
@@ -619,18 +620,19 @@ avM.frustumCulled=false;avM.visible=false;scene.add(avM);
 const av={d:0,v:0,on:false};
 /* ---------- geluid en muziek ---------- */
 const TRACKS={surf:['Surf','gitaar en drums',46.26506],funk:['Funk','bas en blazers',53.33333],hut:['Berghut','rustig, akoestisch',61.2766]};
+const THEMA=64.61538,songs=new Map();
 let AC,wind,carve,wF,rum,out,musG,nb,bel,cheer,cur=null,own=null,ownUrl='',want='';
 const buf=f=>fetch(f).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(b=>new Promise((y,n)=>AC.decodeAudioData(b,y,n)));
-function volumes(){if(!AC)return;const n=AC.currentTime;musG.gain.setTargetAtTime(pref.vm**1.7*(state==='pause'?.35:state==='menu'?.6:.85),n,.12);out.gain.setTargetAtTime(pref.vf**1.7,n,.05)}
+function volumes(){if(!AC)return;const n=AC.currentTime;musG.gain.setTargetAtTime(pref.vm**1.7*(state==='pause'?.35:state==='menu'?.8:.85),n,.12);out.gain.setTargetAtTime(pref.vf**1.7,n,.05)}
 function audio(){if(AC){AC.resume();playTrack();return}try{AC=new(window.AudioContext||window.webkitAudioContext)();const lim=AC.createDynamicsCompressor();lim.threshold.value=-10;lim.ratio.value=8;lim.connect(AC.destination);out=AC.createGain();out.connect(lim);out.gain.value=0;musG=AC.createGain();musG.gain.value=0;musG.connect(lim);
  nb=AC.createBuffer(1,AC.sampleRate*2,AC.sampleRate);const d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
  const mk=(type,f,q)=>{const s=AC.createBufferSource();s.buffer=nb;s.loop=true;const fl=AC.createBiquadFilter();fl.type=type;fl.frequency.value=f;fl.Q.value=q;const g=AC.createGain();g.gain.value=0;s.connect(fl).connect(g).connect(out);s.start(0,Math.random());return[g,fl]};
  [wind,wF]=mk('bandpass',400,.7);[carve]=mk('bandpass',2300,.45);[rum]=mk('lowpass',95,1);
  buf('bel.mp3').then(b=>bel=b).catch(()=>{});buf('publiek.mp3').then(b=>cheer=b).catch(()=>{});volumes();playTrack()}catch(e){AC=null}}
-async function playTrack(){if(!AC)return;const id=pref.track==='eigen'&&!ownUrl?'surf':pref.track;if(want===id&&id!=='eigen')return;want=id;const old=cur;cur=null;if(old){old.g.gain.setTargetAtTime(0,AC.currentTime,.15);setTimeout(()=>{try{old.s.stop?old.s.stop():old.s.pause()}catch(e){}},900)}
+async function playTrack(){if(!AC)return;const id=state==='menu'&&$('gel').hidden?'thema':pref.track==='eigen'&&!ownUrl?'surf':pref.track;if(want===id&&id!=='eigen')return;want=id;const old=cur;cur=null;if(old){old.g.gain.setTargetAtTime(0,AC.currentTime,.15);setTimeout(()=>{try{old.s.stop?old.s.stop():old.s.pause()}catch(e){}},900)}
  const g=AC.createGain();g.gain.value=0;g.connect(musG);
  if(id==='eigen'){if(!own){own=new Audio();own.loop=true;own.node=AC.createMediaElementSource(own)}own.node.disconnect();own.node.connect(g);if(own.src!==ownUrl)own.src=ownUrl;own.play().catch(()=>{});cur={s:{stop(){if(want!=='eigen')own.pause()}},g}}
- else{let b;try{b=await buf(id+'.mp3')}catch(e){want='';note('Dit nummer kon niet laden.');return}if(want!==id)return;const s=AC.createBufferSource();s.buffer=b;s.loop=true;s.loopStart=.12;s.loopEnd=.12+TRACKS[id][2];s.connect(g);s.start(0,.12);cur={s,g}}
+ else{let b=songs.get(id);try{if(!b){b=await buf(id+'.mp3');if(songs.size>1)for(const k of songs.keys())if(k!=='thema'){songs.delete(k);break}songs.set(id,b)}}catch(e){want='';note('Dit nummer kon niet laden.');return}if(want!==id)return;const s=AC.createBufferSource();s.buffer=b;s.loop=true;s.loopStart=.12;s.loopEnd=.12+(id==='thema'?THEMA:TRACKS[id][2]);s.connect(g);s.start(0,id==='thema'?.24:.12);cur={s,g}}
  g.gain.setTargetAtTime(1,AC.currentTime,.25)}
 function smp(b,rate,v,at=0){if(!AC||!b)return;const s=AC.createBufferSource(),g=AC.createGain();s.buffer=b;s.playbackRate.value=rate;g.gain.value=v;s.connect(g).connect(out);s.start(AC.currentTime+at)}
 function tone(f,t=.18,v=.16,type='sine',f2=f,at=0){if(!AC)return;if(f>=400)return smp(bel,f/784,v*2,at);const o=AC.createOscillator(),g=AC.createGain(),n=AC.currentTime+at;o.type='sine';o.frequency.setValueAtTime(f,n);o.frequency.exponentialRampToValueAtTime(f2,n+t);g.gain.setValueAtTime(.0001,n);g.gain.linearRampToValueAtTime(v,n+.006);g.gain.exponentialRampToValueAtTime(.001,n+t);o.connect(g).connect(out);o.start(n);o.stop(n+t+.02)}
@@ -794,15 +796,17 @@ $('trk').innerHTML=Object.entries(TRACKS).map(([k,[n,d]])=>`<button data-v="${k}
 $('trk').onclick=e=>{const b=e.target.closest('button');if(!b)return;const v=b.dataset.v;note('');if(v==='eigen'){$('ownf').click();if(!ownUrl)return}pref.track=v;save();soundUI();audio();volumes()};
 $('ownf').onchange=e=>{const f=e.target.files[0];if(!f)return;if(ownUrl)URL.revokeObjectURL(ownUrl);ownUrl=URL.createObjectURL(f);pref.track='eigen';want='';save();audio();soundUI();volumes();note('Speelt: '+f.name+'. Na herladen kies je het bestand opnieuw.')};
 for(const i of['vm','vf']){$(i).oninput=()=>{pref[i]=$(i).value/100;audio();soundUI();volumes()};$(i).onchange=()=>{save();if(i==='vf')tone(784,.2,.2)}}
-const openSound=()=>{soundFrom=state;audio();if(state==='pause')AC?.resume();soundUI();$('gel').hidden=false;$(state==='pause'?'pz':'menu').hidden=true;volumes()};
-$('gb1').onclick=$('gb2').onclick=openSound;$('gok').onclick=()=>{$('gel').hidden=true;$(soundFrom==='pause'?'pz':'menu').hidden=false};
+const openSound=()=>{soundFrom=state;soundUI();$('gel').hidden=false;audio();$(state==='pause'?'pz':'menu').hidden=true;volumes()};
+$('gb1').onclick=$('gb2').onclick=openSound;$('gok').onclick=()=>{$('gel').hidden=true;$(soundFrom==='pause'?'pz':'menu').hidden=false;playTrack()};
+// browsers laten pas geluid toe na een eerste aanraking of toets
+for(const t of['pointerup','keydown'])addEventListener(t,e=>{if(!AC&&state==='menu'&&!e.target.closest?.('#start,#gb1'))audio()});
 function loadPiste(){C=PISTES[pref.piste];dust=raw(C.night?0xa9c4ea:pref.piste===1?0xffe0cc:0xffffff);avU.lit.value.copy(raw(C.night?0xd4e6ff:C.lit));buildCourse();mood();reset()}
 function paint(){for(const id of['mode','gear','piste'])for(const b of $(id).children)if(b.dataset.v)b.setAttribute('aria-pressed',b.dataset.v===String(pref[id]));
  const k=JAS[pref.kleur];me.color(k);const h=c=>'#'+c.toString(16).padStart(6,0);$('jas').lastChild.style.background=`linear-gradient(100deg,${h(k[0])} 60%,${h(k[1])} 60%)`;
  const o=pref.best[key()];$('rec').textContent=o?`Jouw record: ${nf(o.s)} punten, ${fmt(o.t)}`:`${nf(PISTES[pref.piste].L)} meter afdaling`}
 for(const id of['mode','gear','piste'])$(id).onclick=e=>{const b=e.target.closest('button');if(!b||!b.dataset.v)return;const v=id==='piste'?+b.dataset.v:b.dataset.v;if(pref[id]===v)return;pref[id]=v;paint();save();if(id==='piste')loadPiste()};
 $('jas').onclick=()=>{pref.kleur=(pref.kleur+1)%JAS.length;paint();save()};
-function menu(){clearTimeout(endT);state='menu';av.on=false;for(const i of['hud','end','pz'])$(i).hidden=true;$('menu').hidden=false;AC?.resume();reset();paint();plAt=1e9;volumes();camera(.01)}
+function menu(){clearTimeout(endT);state='menu';av.on=false;for(const i of['hud','end','pz'])$(i).hidden=true;$('menu').hidden=false;AC?.resume();reset();paint();plAt=1e9;volumes();playTrack();camera(.01)}
 function play(){clearTimeout(endT);state='intro';audio();volumes();reset();plAt=1e9;n0=30;ft=[];introT=0;acc=0;jumpQ=0;draw.r=draw.n=-1;av.on=pref.mode==='lawine';for(const i of['menu','end','pz'])$(i).hidden=true;$('hud').hidden=false;$('pop').className='';$('rk').hidden=!racing();for(const r of RIV)r.dot.hidden=!racing();$('warn').hidden=!av.on;camYaw=0;camera(.01,true);document.activeElement?.blur();
  const h=$('hint');h.textContent=coarse?'Sleep om te sturen: omhoog hurken, omlaag remmen. In de lucht maak je zo trucs, en die vullen je turbo.':'Pijltjes: sturen, hurken, remmen. Spatie: springen. Shift: turbo. In de lucht maak je met de pijltjes trucs.';h.style.opacity=1;h.hidden=(pref.n||0)>2;pref.n=(pref.n||0)+1;save();clearTimeout(play.t);play.t=setTimeout(()=>h.style.opacity=0,7000)}
 $('start').onclick=play;$('again').onclick=play;$('back').onclick=$('quit').onclick=menu;
