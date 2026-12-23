@@ -118,8 +118,8 @@ window.maakFilm=async function({$,clamp,glad,lerp,nogEens,sleutels,tekenaar,staa
   let last=0,vy=-1;const dlg=$('#kijk'),meetTempo=tempo(4,k=>{trap=k;zetTrap(k)});
   function lus(now){requestAnimationFrame(lus);if(window.__film)return;const raw=(now-last)/1000;last=now;if(dlg.open)return;
     /* traag toestel: onderweg lichter, maar zodra je stopt met scrollen één beeld op volle scherpte */
-    if(scherpNu){if(scrollY===vy&&!staat.vers&&Math.abs(mx-sx)<.02&&trap)return;scherpNu=false;if(staat.vers&&scrollY===vy){frame(.016);scherpNu=true;return}zetTrap(trap)}
-    if(staat.still&&scrollY===vy&&!vers&&!staat.vers)return;
+    const typt=staat.vers&&sB===4;if(scherpNu){if(scrollY===vy&&Math.abs(mx-sx)<.02&&trap){if(typt)frame(.016);return}scherpNu=false;zetTrap(trap)}
+    if(staat.still&&scrollY===vy&&!vers&&!typt)return;
     if(trap>1&&stilT>.28&&scrollY===vy&&!staat.still){scherpNu=true;zetTrap(0);frame(.001);return}
     vy=scrollY;vers=false;frame(Math.min(.06,raw));if(!staat.still)meetTempo(raw)}
   let rw=innerWidth,rh=innerHeight;addEventListener('resize',()=>{if(innerWidth!==rw||Math.abs(innerHeight-rh)>150||innerWidth>900){rw=innerWidth;rh=innerHeight;maat()}});

@@ -237,7 +237,7 @@ async function maakWereld(){
   let last=0,vy=-1;let k0=0,scherpNu=false,stilT=0,trapD=1,vorS=new Array(9).fill(0);const TR=[1,.8,.66,.66,.5],meetTempo=tempo(4,k=>{const q=Math.min(4,k0+k);dpr=TR[q];maat();const sw=q<3;if(key.castShadow!==sw){key.castShadow=sw;lap.groep.traverse(o=>o.material&&(o.material.needsUpdate=true))}});
   let traag=0,telt=0;function lus(now){if(opFilm&&W3&&W3.R!==R){R.dispose();return}requestAnimationFrame(lus);if(window.__film)return;const raw=(now-last)/1000;last=now;if(dlg.open)return;if(++telt>8&&raw<2&&!opFilm){traag=raw>.14?traag+1:Math.max(0,traag-2);if(traag>14)naarFilm()}const dt=Math.min(.05,raw);if(still&&scrollY===vy&&!vuil&&!pak&&Math.abs(dr)<.002)return;
     /* traag toestel: onderweg lichter, maar zodra alles stilstaat één beeld op volle scherpte */
-    if(scherpNu){if(scrollY===vy&&!vuil&&!pak&&!voorbeeldVers&&Math.abs(mx-sx)<.02)return;scherpNu=false;stilT=0;dpr=trapD;maat()}
+    if(scherpNu){if(scrollY===vy&&!vuil&&!pak&&Math.abs(mx-sx)<.02){if(voorbeeldVers&&us.uBk.value===4)frame(.016);return}scherpNu=false;stilT=0;dpr=trapD;maat()}
     vy=scrollY;vuil=false;frame(dt);
     if(dpr<1&&!still){const nu=[cur.x,cur.y,cur.z*.3,cur.ry*20,cur.rx*20,cur.l*.2,us.uSc.value*400,sx*9,dr*20];let b=0;nu.forEach((v,i)=>b+=Math.abs(v-vorS[i]));vorS=nu;const n=us.uBk.value;stilT=b<.03&&wis>=1&&intro>=1&&n!==2&&!(n===4&&toon==='Motion')?stilT+dt:0;if(stilT>.3){trapD=dpr;dpr=1;maat();frame(.001);vuil=false;scherpNu=true}}
     if(!still&&tm>3)meetTempo(raw)}
