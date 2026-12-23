@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="ski/snowboard">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,500;0,600;0,700;1,700;1,800&display=swap">
-<script>window.VERSIE='97f2aa5c1a';window.BEST={"bel.mp3": "ffbdd12e", "berg0.webp": "0b17c64b", "berg0a.webp": "7ca0fd9b", "berg1.webp": "9f624e70", "berg1a.webp": "b17e199d", "berg2.webp": "ba7c85eb", "berg2a.webp": "fdc20b2f", "funk.mp3": "175e0602", "hut.mp3": "590d806f", "huttenga-logo.png": "beccaf45", "huttenga.webp": "1b37514a", "icoon-180.png": "24e2364a", "icoon-512.png": "ed76b8b9", "publiek.mp3": "7ab4cb22", "surf.mp3": "6fe5561d", "thema.mp3": "2089232c"}</script>
+<script>window.VERSIE='c385ff16ca';window.BEST={"bel.mp3": "ffbdd12e", "berg0.webp": "0b17c64b", "berg0a.webp": "7ca0fd9b", "berg1.webp": "9f624e70", "berg1a.webp": "b17e199d", "berg2.webp": "ba7c85eb", "berg2a.webp": "fdc20b2f", "funk.mp3": "175e0602", "hut.mp3": "590d806f", "huttenga-logo.png": "beccaf45", "huttenga.webp": "1b37514a", "icoon-180.png": "24e2364a", "icoon-512.png": "ed76b8b9", "podium-board.webp": "17568608", "podium-leeg.webp": "0cbc707d", "podium-ski.webp": "78234ff5", "publiek.mp3": "7ab4cb22", "surf.mp3": "6fe5561d", "thema.mp3": "2089232c"}</script>
 <style>
 :root{color-scheme:light;--t:env(safe-area-inset-top,0px);--b:env(safe-area-inset-bottom,0px);--l:env(safe-area-inset-left,0px);--r:env(safe-area-inset-right,0px);--ink:#10263d;--snow:#fff;--hot:#f2401f;--mist:#dce9f4}
 *{box-sizing:border-box;min-width:0}
@@ -50,6 +50,22 @@ h2{font-size:40px}
 #rang{left:50%;top:50%;transform:translate(-50%,-50%);width:min(440px,calc(100% - 24px))}#rang h2{margin-bottom:12px}#rang .row{margin-bottom:6px}#rang .row button{min-height:44px;font-size:17px;padding:4px 1px;letter-spacing:-.01em}
 #rang:not([hidden]){display:flex;flex-direction:column;overflow:hidden}#rang>*{flex:none}#rang #rt{flex:1 1 auto;min-height:150px;margin-top:6px;overflow-y:auto;overscroll-behavior:contain}#rang .go{margin-top:12px}#rt ol{margin:0;padding:0;list-style:none}#rt li{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:2px 8px;align-items:baseline;padding:6px 8px;border-radius:4px;font-size:19px}
 #rt li+li{border-top:1px solid var(--mist)}#rt li b{font-variant-numeric:tabular-nums}#rt li span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}#rt li small{grid-column:2/-1;font-size:15px}
+
+/* podium: drie stroken uit de vooraf gerenderde beelden (ski, snowboard, leeg), zodat ieder zijn eigen uitrusting vasthoudt */
+#rang{--kop:44px;--ph:max(180px,calc(100dvh - var(--t) - var(--b) - 412px - var(--kop) - var(--ik,0px)));padding:14px}
+#pod{position:relative;margin:0 auto 6px;width:min(100%,calc(var(--ph)*1.0665));border-radius:6px;overflow:hidden;background:var(--mist)}
+/* het beeld is zo uitgesneden dat elk blok precies even breed is als het naambordje eronder */
+#pod .st{position:relative;aspect-ratio:706/662;overflow:hidden}
+#pod .st i{position:absolute;left:-3.115%;bottom:-1.96%;width:106.23%;aspect-ratio:750/700;background:center/100% 100% no-repeat}
+#pod .p2{clip-path:polygon(0 0,34.5% 0,34.5% 100%,0 100%)}#pod .p1{clip-path:polygon(34.4% 0,67.7% 0,67.7% 73%,65.6% 73%,65.6% 100%,34.4% 100%)}#pod .p3{clip-path:polygon(67.6% 0,100% 0,100% 100%,65.5% 100%,65.5% 72.9%,67.6% 72.9%)}
+#pod ol{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;background:#fff}
+#rt #pod li{display:block;padding:6px 4px;text-align:center;border:0;border-radius:0;background:var(--mist);min-height:56px}#rt #pod li.ik{background:var(--ink)}
+#pod li span,#pod li b,#pod li small{display:block}#rt #pod li span{font-size:18px;line-height:1.15}#pod li b{font-size:21px;line-height:1.1;font-style:italic;font-weight:800}#rt #pod li small{font-size:14px;line-height:1.15;margin-top:2px}
+#rt #pod li.lang span{font-size:15px;line-height:21px;letter-spacing:-.02em}#rt #pod li.vrij{color:#4a6076}
+@media(max-height:780px) and (orientation:portrait){#rang h2{display:none}#rang{--kop:0px;--ph:max(180px,calc((100dvh - var(--t) - var(--b) - 412px - var(--ik,0px))*1.027))}#pod .st{aspect-ratio:706/645}#pod .st i{bottom:-2.02%}}
+#rang .row button{min-height:40px}#rang .row{margin-bottom:5px}#rang h2{font-size:34px;margin-bottom:10px}#rang .go{margin-top:8px;min-height:50px}
+#rt #rest li{grid-template-columns:26px minmax(0,1fr) auto auto;gap:0 10px;padding:4px 8px;font-size:18px}#rt #rest li small{grid-column:3;grid-row:1;font-size:15px}#rt #rest li b:nth-of-type(2){grid-column:4;min-width:3.2em;text-align:right}
+@media(max-height:700px) and (orientation:portrait){#rang{--ph:max(200px,calc((100dvh - var(--t) - var(--b) - 388px - var(--ik,0px))*1.027))}#rang .row button{min-height:36px}#rang .row{margin-bottom:4px}#rang.panel .go{min-height:44px;margin-top:6px}#rt #pod li span{font-size:16px}#pod li b{font-size:18px}#rt #pod li.lang span{font-size:13px;line-height:18px}}
 #rt li.ik{background:var(--ink);color:#fff}#rt li.los{border:0;position:sticky;bottom:0}#rt p{margin:0;padding:28px 8px;text-align:center}#rt a{color:inherit;font-weight:700}.vs svg{vertical-align:-3px}
 #vol{left:50%;top:50%;transform:translate(-50%,-50%)}#vol ol{margin:12px 0 0;padding-left:22px;font-size:19px}#vol li{margin-top:6px}
 #gel{left:50%;top:50%;transform:translate(-50%,-50%)}#gel label{display:flex;justify-content:space-between;font-weight:600;font-size:20px;margin-top:16px}
@@ -152,7 +168,11 @@ h1{left:calc(var(--pl) + var(--pw) + 10px);right:max(10px,var(--r));top:calc(cla
 #pz h2,#pz .go{grid-column:1/-1}#pz{row-gap:0}#pz dl{grid-column:1/-1;grid-template-columns:auto 1fr auto 1fr;gap:3px 12px;font-size:16px;margin-top:6px}#pz dd{text-align:left}
 #end h2,#end #big,#end #nr,#end #uit{grid-column:1}#end #st{grid-column:2;grid-row:1/span 3;margin:0;font-size:17px;gap:2px 12px}#end #uit{margin-top:4px;font-size:16px}#end #uit li{padding:2px 8px}
 #end .go{grid-column:1/-1}#end #rl{grid-column:2;grid-row:4;margin-top:4px;padding:6px 8px}#end #rl label{font-size:15px;margin-bottom:3px}#end #rl input,#end #rl button{height:42px;min-height:42px;font-size:17px;padding:0 10px}#end #rl p{font-size:12px;line-height:1.1;margin-top:4px}#end #rls{grid-column:2;grid-row:5;margin-top:4px;font-size:16px}#end #uit{grid-row:4}
-#rang .row{margin-bottom:4px}#rang h2{display:none}#rang #rt{min-height:90px}#rang{width:min(600px,calc(100% - var(--l) - var(--r) - 20px))}#rang .go{margin-top:6px}#rang .row button{min-height:36px}
+#rang.panel:not(#kies):not(#adv):not([hidden]){display:grid;--ph:calc(min(400px,100dvh - var(--b) - 12px) - 74px);grid-template-columns:calc(var(--ph)*1.0665) minmax(0,1fr);grid-template-rows:auto auto auto minmax(0,1fr) auto;gap:4px 12px;width:min(740px,calc(100% - var(--l) - var(--r) - 20px));height:min(400px,calc(100% - var(--b) - 12px));padding:10px}
+#rang h2{display:none}#rang .row{grid-column:2;margin:0;gap:4px}#rang .row button{min-height:34px;font-size:15px;padding:2px 0}#rang .row i{width:10px;height:10px;margin-right:4px}#rang.panel .go:not(#kies){grid-column:2;grid-row:5;margin:0;min-height:42px}
+#rang #rt{display:contents}#rt #pod{grid-column:1;grid-row:1/-1;margin:0;width:calc(var(--ph)*1.0665);align-self:end}#pod .st{height:var(--ph);aspect-ratio:auto}
+#rt #rest,#rt>p,#rt>.sec{grid-column:2;grid-row:4;align-self:start;overflow-y:auto;max-height:100%}#rt>p{padding:8px;text-align:left}#rt #rest li{padding:4px 6px;font-size:17px;gap:0 8px;grid-template-columns:22px minmax(0,1fr) auto auto}#rt #rest li small{font-size:13px}
+#rt #pod li{min-height:0;height:54px;padding:3px 2px;overflow:hidden}#rt #pod li span{font-size:15px}#rt #pod li.lang span{font-size:13px;line-height:17px}#pod li b{font-size:16px}#rt #pod li small{font-size:12px;margin:0}
 #gel #trk{grid-template-columns:repeat(6,minmax(0,1fr))}#gel #trk button{grid-column:span 2;padding:4px;min-height:42px;font-size:17px}#gel #trk button:nth-last-child(-n+2){grid-column:span 3}#gel h2{margin-bottom:4px}#gel label{margin-top:6px}#gel input[type=range]{height:36px}
 #spd{bottom:10px;left:12px}#spd b{font-size:54px}#tl{top:8px;left:12px}#tl b,#tr b{font-size:30px}#tl #rk{font-size:40px;margin-top:6px}#tr{top:8px;right:138px}#pop{top:14%}#hint{bottom:10px;width:min(400px,46%);font-size:16px;padding:6px 12px}
 #jump{right:14px;bottom:16px}#turbo{right:108px;bottom:70px}}
@@ -1032,10 +1052,15 @@ async function toonRang(){for(const[i,k]of[['rv','vorm'],['rp','piste'],['rw','p
  if(!opSite){const e=p('De ranglijst werkt op de eigen site van de game: '),a=document.createElement('a');a.href='https://'+RHOST+'/ski-snowboard.game/';a.textContent='ski/snowboard.game';e.append(a);return}
  if(!t.querySelector('ol'))p('Laden...');let a;try{a=await vraag(`/top?vorm=${rv.vorm}&piste=${rv.piste}&periode=${rv.periode}`+(pref.naam?'&naam='+encodeURIComponent(pref.naam):''))}catch(e){a={}}if(nr!==rNr)return;
  if(!a.top){p('De ranglijst is nu niet bereikbaar. ');const b=document.createElement('button');b.className='sec';b.textContent='Opnieuw proberen';b.onclick=toonRang;t.append(b);return}
- if(!a.top.length){p(rv.periode==='week'?'Deze week staat hier nog niemand op. Word jij de eerste?':'Hier staat nog niemand op. Word jij de eerste?');return}
- const o=document.createElement('ol');o.append(...a.top.map(x=>regel(x)));if(a.ik&&a.ik.plek>a.top.length)o.append(regel(a.ik,1));t.replaceChildren(o)}
+ const top=a.top.slice(0,5),mk=(t,c,q)=>{const e=document.createElement(t);if(c)e.className=c;if(q!==undefined)e.textContent=q;return e};
+ const pod=mk('div'),st=mk('div','st'),na=mk('ol');pod.id='pod';st.setAttribute('role','img');st.setAttribute('aria-label',top.length?'Podium met '+top.slice(0,3).map(x=>x.plek+'. '+x.naam).join(', '):'Leeg podium');
+ for(const n of[2,1,3]){const x=top[n-1],f=mk('i','p'+n);f.style.backgroundImage=PODB(x?x.gear==='board'?'board':'ski':'leeg');st.append(f);
+  if(x){const l=regel(x);l.querySelector('b').remove();l.lastChild.textContent=l.lastChild.textContent.split(', ')[1];if(x.naam.length>8)l.classList.add('lang');l.setAttribute('aria-label',`${n}. ${x.naam}, ${nf(x.score)} punten`);na.append(l)}else{const l=mk('li','vrij');l.append(mk('span','','Nog vrij'),mk('small','','Jouw plek?'));na.append(l)}}
+ pod.append(st,na);const rest=mk('ol');rest.id='rest';rest.append(...top.slice(3).map(x=>regel(x)));if(a.ik&&a.ik.plek>top.length)rest.append(regel(a.ik,1));
+ $('rang').style.setProperty('--ik',a.ik&&a.ik.plek>top.length?'33px':'0px');t.replaceChildren(pod,...(rest.children.length?[rest]:[]));if(!top.length)t.append(mk('p','',rv.periode==='week'?'Deze week staat hier nog niemand op. Word jij de eerste?':'Hier staat nog niemand op. Word jij de eerste?'))}
+const PODB=k=>`url("${VF('podium-'+k+'.webp')}")`;
 for(const[i,k]of[['rv','vorm'],['rp','piste'],['rw','periode']])$(i).onclick=e=>{const b=e.target.closest('button');if(!b)return;rv[k]=k==='piste'?+b.dataset.v:b.dataset.v;toonRang()};
-const openRang=van=>{rVan=van;const q=van==='end'&&rit?rit:{vorm:pref.mode,piste:pref.piste};rv.vorm=q.vorm;rv.piste=q.piste;$(van).hidden=true;$('rang').hidden=false;$('rt').replaceChildren();toonRang()};
+const openRang=van=>{rVan=van;const q=van==='end'&&rit?rit:{vorm:pref.mode,piste:pref.piste};rv.vorm=q.vorm;rv.piste=q.piste;$(van).hidden=true;$('rang').hidden=false;$('rt').replaceChildren();for(const k of['ski','board','leeg'])new Image().src=VF('podium-'+k+'.webp');toonRang()};
 $('rb1').onclick=()=>openRang('menu');$('rb2').onclick=()=>openRang('end');$('rok').onclick=()=>{rNr++;$('rang').hidden=true;$(rVan).hidden=false};
 $('advja').onclick=verderRijden;$('advnee').onclick=()=>{advDicht();eindRit(true)};
 $('start').onclick=()=>{play();if(!staand)fsDraai(false)};$('again').onclick=play;$('back').onclick=$('quit').onclick=menu;
