@@ -93,8 +93,8 @@ window.maakFilm=async function({$,clamp,glad,lerp,nogEens,sleutels,tekenaar,staa
     const yaw=Math.min(15,cur.f)/5*TAU*.010+.03*Math.sin(tm*.03)+sx*.02,cy=hl/2-Math.tan(LP-cur.p+sy*.012)/t2*hl/2,cx=wl/2-Math.tan(yaw)/t2*hl/2;la.drawImage(hemel,cx-hx/2,cy-hy/2,hx,hy);
     /* wolken van achter naar voor, laptop ertussen */
     const voorL=-cur.z,zie=cur.y>-KF.Z(cur.z)*.92,asp=W/H,L=[];
-    for(const p of PL){const zz=((p.z0-vlucht)%DIEP+DIEP)%DIEP+16;if(zz<30)continue;const vh=KF.Z(zz),vw=vh*asp,voor=zz<voorL-8,yy=-vh*((voor?.40+(p.ijl?.20:0)+.24*clamp((78-voorL)/28):.24)+p.yr*.22)-p.h*.24-(cur.p-.12)*zz*.7,xx=p.kant*(p.xr*.62+.04)*vw+p.dr*tm*.3;
-      const bij=clamp(1.5-Math.abs(zz-voorL)/11)*(zie?1:0)*clamp((21+p.w*.34-Math.abs(xx-cur.x))/12),al=(1-bij)*clamp((zz-30)/22)*clamp((DIEP+10-zz)/70)*(p.ijl?.85:1);if(al>.01)L.push({zz,p,xx,yy,al,u:hl/vh})}
+    for(const p of PL){const zz=((p.z0-vlucht)%DIEP+DIEP)%DIEP+16;if(zz<30)continue;const vh=KF.Z(zz),vw=vh*asp,voor=zz<voorL,yy=voor?-vh*((W/H<.95?.47:.44)+p.yr*.10)-p.h*.42:-vh*((p.ijl?.30:.24)+p.yr*.22)-p.h*.24-(cur.p-.12)*zz*.7,xx=p.kant*(p.xr*.62+.04)*vw+p.dr*tm*.3;
+      const al=glad(clamp((Math.abs(zz-voorL)-7)/20))*clamp((zz-30)/22)*clamp((DIEP+10-zz)/70)*(p.ijl?.85:1);if(al>.01)L.push({zz,p,xx,yy,al,u:hl/vh})}
     L.sort((a,b)=>b.zz-a.zz);
     const wolk=(g,q)=>{const bw=q.p.w*q.u,bh=q.p.h*q.u,X=wl/2+q.xx*q.u,Y=hl/2-q.yy*q.u;if(Y-bh/2>hl||X+bw/2<0||X-bw/2>wl)return 0;g.globalAlpha=q.al;if(q.p.om){g.setTransform(-1,0,0,1,X,Y);g.drawImage(W8[q.p.k],-bw/2,-bh/2,bw,bh);g.setTransform(1,0,0,1,0,0)}else g.drawImage(W8[q.p.k],X-bw/2,Y-bh/2,bw,bh);g.globalAlpha=1;return 1};
     /* alles achter de laptop */

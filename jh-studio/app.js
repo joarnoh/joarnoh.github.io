@@ -32,9 +32,6 @@ $('#form').addEventListener('submit',async e=>{e.preventDefault();if(bezig)retur
   catch(x){console.warn('aanvraag niet verstuurd:',x.soort||x);if(x.soort==='invoer'&&x.velden?.includes('mail')){fout('mail','Dit adres klopt nog niet. Kijk het nog een keer na.');F.mail.focus()}mis(FOUTEN[x.soort]||'Versturen lukte niet. Probeer het zo nog een keer.')}
   finally{bezig=false;kn.removeAttribute('aria-disabled');kn.textContent='Verstuur je aanvraag'}});
 $('#nogeen').onclick=()=>{$('#form').classList.remove('klaar');$('#binnen').hidden=true;F.idee.value='';kiesPakket(null);$('#klaar').textContent='';voorbeeldVers=true;plek=null;F.idee.focus()};
-const hot=window.claude?.hot,terug=d=>{const j=d?.jh;if(j){for(const k in F)F[k].value=j[k]||'';$$('input[name=wat]').forEach(e=>e.checked=j.wat.includes(e.value));const r=$('#'+j.tijd);if(r)r.checked=true;toon=j.toon||'Website';voorbeeldVers=true}};
-hot?.snapshot?.(()=>({jh:{naam:F.naam.value,mail:F.mail.value,idee:F.idee.value,wat:gekozen(),tijd:$('input[name=tijd]:checked').id,toon}}));
-hot?.ready?hot.ready(terug):terug(hot?.data);
 
 /* ───── Voorbeeldsites op volledig scherm ───── */
 const NAAM={hoogland:'Hoogland, voorbeeld van webdesign',ritme:'Ritme, voorbeeld van motion design',stil:'Stil, voorbeeld van 3D design'},dlg=$('#kijk');
@@ -194,9 +191,10 @@ async function maakWereld(){
     const zt=.5+.5*Math.sin(clamp(y/(KF.contact||1))*Math.PI*1.0-.2);zon.set(lerp(.98,.50,zt),lerp(.20,.62,zt));
     /* vlucht door de wolken */
     vv+=((still?0:(y-ly)*.10)-vv)*(1-Math.exp(-dt*6));ly=y;vlucht+=(still?0:dt*1.5)+Math.max(-9,Math.min(9,vv));const voorL=-cur.z;
-    for(const p of PL){let q=((p.z0-vlucht)%DIEP+DIEP)%DIEP;const zz=q+16,vh=KF.Z(zz),vw=vh*asp,h=p.m.scale.y,voor=zz<voorL-8;
-      let yy=-vh*((voor?.40+(p.ijl?.20:0)+.24*clamp((78-voorL)/28):.24)+p.yr*.22)-h*.24-(cur.p-.12)*zz*.7,xx=p.kant*(p.xr*.62+.04)*vw+p.dr*tm*.3;const da=Math.abs(xx-cur.x),bij=clamp(1.5-Math.abs(zz-voorL)/11)*(zie?1:0)*clamp((21+p.m.scale.x*.34-da)/12);
-      p.m.position.set(xx,yy,-zz);const um=p.m.material.uniforms;um.uO.value=(1-bij)*clamp((zz-16)/12)*clamp((DIEP+10-zz)/70)*(p.ijl?.85:1);um.uB.value=clamp((50-zz)/40);p.zie=um.uO.value>.004;p.voor=voor}
+    /* wolken hangen achter de laptop, of ervoor maar dan alleen onderlangs. Rond de diepte van de laptop zijn ze onzichtbaar: daar wisselen ze van laag */
+    for(const p of PL){const q=((p.z0-vlucht)%DIEP+DIEP)%DIEP,zz=q+16,vh=KF.Z(zz),vw=vh*asp,h=p.m.scale.y,voor=zz<voorL;
+      const yy=voor?-vh*((smal?.47:.44)+p.yr*.10)-h*.42:-vh*((p.ijl?.30:.24)+p.yr*.22)-h*.24-(cur.p-.12)*zz*.7,xx=p.kant*(p.xr*.62+.04)*vw+p.dr*tm*.3;
+      p.m.position.set(xx,yy,-zz);const um=p.m.material.uniforms;um.uO.value=glad(clamp((Math.abs(zz-voorL)-7)/20))*clamp((zz-16)/12)*clamp((DIEP+10-zz)/70)*(p.ijl?.85:1);um.uB.value=clamp((50-zz)/40);p.zie=um.uO.value>.004;p.voor=voor}
     /* schermbeeld */
     if(zie&&hel>.01)scherm(y,dt);
     camLos();lap.voor(cam);if(window.__droog)return;
@@ -283,7 +281,7 @@ const klaar=w=>{W3=window.__jh=w;w.meet();window.ScrollTrigger?.addEventListener
 const staat={get still(){return still},get toon(){return toon},get vers(){return voorbeeldVers},set vers(v){voorbeeldVers=v},get getypt(){return!!(F.naam.value.trim()||F.idee.value.trim())}};
 let opFilm=false;
 async function naarFilm(){if(opFilm)return;opFilm=true;
-  try{if(!window.maakFilm)await nogEens(()=>new Promise((ok,nee)=>{const s=document.createElement('script');s.src='film.js?v=5';s.onload=ok;s.onerror=nee;document.head.append(s)}));
+  try{if(!window.maakFilm)await nogEens(()=>new Promise((ok,nee)=>{const s=document.createElement('script');s.src='film.js?v=6';s.onload=ok;s.onerror=nee;document.head.append(s)}));
     klaar(await window.maakFilm({$,clamp,glad,lerp,nogEens,sleutels,tekenaar,staat,MT,tempo,balkKaart,scrolHoog,muisBij,stilKleur,STILBG,siteOp}))}
   catch(e){console.error(e);W3=window.__jh=null;root.classList.add('plat');$('#laad').classList.add('af');teksten()}}
 if(new URLSearchParams(location.search).has('film'))naarFilm();
