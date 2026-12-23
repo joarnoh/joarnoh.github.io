@@ -19,7 +19,7 @@ h2{font-size:clamp(40px,6.2vw,92px)}a{color:inherit}button,input,textarea{font:i
 :focus-visible{outline:3px solid #fff;outline-offset:3px}
 .knop{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:54px;padding:0 28px;border:0;border-radius:27px;background:var(--grafiet);color:#fff;font-weight:650;text-decoration:none;cursor:pointer;transition:transform .25s var(--e),background-color .25s}
 .knop:active{transform:scale(.96)}@media(hover:hover){.knop:hover{background:#000}}
-#lucht{position:fixed;inset:0;z-index:0;background:#2a78cc url(img/luchtkaart.jpg) 50% 100%/cover}
+#lucht{position:fixed;inset:0 0 auto;height:100vh;height:100lvh;z-index:0;background:#2a78cc url(img/luchtkaart.jpg) 50% 100%/cover}
 #lucht canvas{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .9s}#lucht canvas.aan{opacity:1}
 #lucht>img{display:none}
 #laad{position:absolute;left:50%;bottom:9vh;width:min(260px,60vw);height:4px;margin-left:calc(min(260px,60vw)/-2);border-radius:2px;background:rgba(255,255,255,.35);overflow:hidden;transition:opacity .5s}#laad i{display:block;height:100%;background:#fff;transform:scaleX(0);transform-origin:0 50%;transition:transform .35s}#laad.af{opacity:0}
@@ -154,6 +154,6 @@ footer{background:rgba(6,42,94,.985);padding:26px var(--g);display:flex;flex-wra
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
-<script src="laptop.js?v=2"></script><script src="voorbeelden/koptelefoon.js?v=2"></script><script src="app.js?v=2"></script>
+<script src="laptop.js?v=3"></script><script src="voorbeelden/koptelefoon.js?v=3"></script><script src="ritme-beeld.js?v=3"></script><script src="app.js?v=3"></script>
 </body>
 </html>
