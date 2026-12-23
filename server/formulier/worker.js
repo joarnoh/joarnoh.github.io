@@ -15,7 +15,7 @@ const MAIL = /^[^\s@"<>(),;:\\[\]]{1,64}@(?=.{4,190}$)([a-z0-9]([a-z0-9-]{0,61}[
 const lijst = (s) => String(s || "").split(",").map((x) => x.trim()).filter(Boolean);
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const herkomst = request.headers.get("Origin") || "";
     const mag = lijst(env.HERKOMST).includes(herkomst);
     const antwoord = (status, inhoud, extra = {}) =>
@@ -62,7 +62,10 @@ export default {
 
       const { controle: _c, website2: _w, ...aanvraag } = gegevens;
       const uit = await database(env, "jh_aanvraag_opslaan", { p_aanvraag: aanvraag, p_bezoeker: bezoeker });
-      if (uit?.ok) return antwoord(200, { ok: true });
+      if (uit?.ok) {
+        ctx.waitUntil(meld(env, aanvraag.pakket));
+        return antwoord(200, { ok: true });
+      }
       if (uit?.fout === "limiet") return antwoord(429, { fout: "limiet" }, { "Retry-After": "3600" });
       console.error(JSON.stringify({ gebeurtenis: "opslaan mislukt", fout: uit?.fout || "geen antwoord" }));
       return antwoord(503, { fout: "storing" });
@@ -159,6 +162,32 @@ async function isMens(env, controle, ip) {
   const goed = r.success === true && r.action === env.ACTIE && lijst(env.HOSTS).includes(r.hostname);
   if (!goed) console.warn(JSON.stringify({ gebeurtenis: "controle afgekeurd", codes: r["error-codes"] || [], actie: r.action || "", host: r.hostname || "" }));
   return goed;
+}
+
+// Mailt de eigenaar dat er iets nieuws is. Bewust zonder gegevens van de klant: die staan alleen in het postvak.
+// Mislukt de mail, dan is de aanvraag nog steeds bewaard.
+export async function meld(env, pakket) {
+  if (!env.MELDING) return;
+  try {
+    const { EmailMessage } = await import("cloudflare:email");
+    const tekst = `Er is een nieuwe aanvraag binnen via jhstudio.nl.\r\n\r\nPakket: ${pakket || "niet gekozen"}\r\n\r\nBekijk hem in je postvak:\r\nhttps://jhstudio.nl/postvak.html\r\n`;
+    const b64 = (t) => btoa(String.fromCharCode(...new TextEncoder().encode(t)));
+    const bericht = [
+      `From: JH Studio <${env.MELD_VAN}>`,
+      `To: <${env.MELD_NAAR}>`,
+      "Subject: Nieuwe aanvraag bij JH Studio",
+      `Date: ${new Date().toUTCString().replace("GMT", "+0000")}`,
+      `Message-ID: <${crypto.randomUUID()}@jhstudio.nl>`,
+      "MIME-Version: 1.0",
+      "Content-Type: text/plain; charset=utf-8",
+      "Content-Transfer-Encoding: base64",
+      "",
+      b64(tekst).replace(/.{76}/g, "$&\r\n"),
+    ].join("\r\n");
+    await env.MELDING.send(new EmailMessage(env.MELD_VAN, env.MELD_NAAR, bericht));
+  } catch (e) {
+    console.error(JSON.stringify({ gebeurtenis: "melding mislukt", soort: e?.name || "onbekend", tekst: String(e?.message || "").slice(0, 200) }));
+  }
 }
 
 async function database(env, functie, args) {
