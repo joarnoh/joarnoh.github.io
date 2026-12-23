@@ -13,6 +13,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="ski/snowboard">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,500;0,600;0,700;1,700;1,800&display=swap">
+<script>window.VERSIE='97f2aa5c1a';window.BEST={"bel.mp3": "ffbdd12e", "berg0.webp": "0b17c64b", "berg0a.webp": "7ca0fd9b", "berg1.webp": "9f624e70", "berg1a.webp": "b17e199d", "berg2.webp": "ba7c85eb", "berg2a.webp": "fdc20b2f", "funk.mp3": "175e0602", "hut.mp3": "590d806f", "huttenga-logo.png": "beccaf45", "huttenga.webp": "1b37514a", "icoon-180.png": "24e2364a", "icoon-512.png": "ed76b8b9", "publiek.mp3": "7ab4cb22", "surf.mp3": "6fe5561d", "thema.mp3": "2089232c"}</script>
 <style>
 :root{color-scheme:light;--t:env(safe-area-inset-top,0px);--b:env(safe-area-inset-bottom,0px);--l:env(safe-area-inset-left,0px);--r:env(safe-area-inset-right,0px);--ink:#10263d;--snow:#fff;--hot:#f2401f;--mist:#dce9f4}
 *{box-sizing:border-box;min-width:0}
@@ -67,7 +68,7 @@ input[type=range]:focus-visible{outline:3px solid var(--hot);border-radius:6px}
 .panel:not(#kies) .go{margin-top:18px}
 #rec{margin:0;font-size:16px;text-align:center}
 #door{justify-self:center;margin:-8px 0 -6px;padding:10px 14px;font-size:15px;font-weight:600;color:var(--ink);text-decoration:none}#door:hover{text-decoration:underline}#door:focus-visible{outline:3px solid var(--hot);border-radius:4px}
-@media(max-height:520px){h1{font-size:38px;top:12px;left:auto;right:20px}#kies{bottom:calc(8px + var(--b));gap:5px;padding:8px}.go{min-height:44px;font-size:22px}}
+@media(max-height:520px){.go{min-height:44px;font-size:22px}}
 </style>
 <section id="menu"><h1>ski/snowboard.game</h1>
  <div class="panel" id="kies">
@@ -135,6 +136,28 @@ dd{margin:0;font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
 #uit li{display:flex;gap:10px;padding:5px 8px;border-radius:4px}#uit li span:nth-child(2){flex:1}
 #uit li.ik{background:var(--ink);color:#fff}
 </style>
+<style>
+/* telefoon liggend: menu links, titel en rijder gecentreerd in de ruimte ernaast */
+@media(max-height:520px) and (orientation:landscape){
+:root{--pw:min(53vw,400px);--pl:max(10px,var(--l));--rh:clamp(34px,12.4vh,50px)}
+#kies{left:var(--pl);top:calc((100% - var(--b))/2);bottom:auto;transform:translateY(-50%);width:var(--pw);max-height:calc(100% - var(--b) - 8px);grid-template-columns:1fr 1fr;gap:clamp(4px,1.5vh,7px) 6px;padding:8px}
+#kies>*{grid-column:1/-1}#kies .row{gap:5px}#kies .row button{min-height:var(--rh);padding:1px 2px;font-size:clamp(15px,5vh,19px);line-height:1.02}#kies .row small{margin-top:1px;font-size:clamp(12px,3.7vh,14px)}#kies #mode button{font-size:clamp(14px,4.7vh,17px)}
+#kies .extra{grid-auto-columns:auto;grid-template-columns:auto auto auto}#kies .extra button{font-size:clamp(13px,4.3vh,16px);white-space:nowrap;letter-spacing:-.01em}#kies .extra svg{width:13px;height:13px}
+#kies .go{min-height:clamp(40px,14vh,54px);font-size:clamp(21px,7.4vh,28px)}
+#kies #rec{grid-column:1;align-self:center;font-size:14px;line-height:1.1;text-align:left;padding-left:4px}#kies #door{grid-column:2;justify-self:end;margin:0;padding:6px 4px;font-size:14px;line-height:1.1}
+h1{left:calc(var(--pl) + var(--pw) + 10px);right:max(10px,var(--r));top:calc(clamp(8px,4vh,18px) + var(--t));text-align:center;font-size:min(46px,calc((100vw - var(--pl) - var(--pw) - var(--r) - 24px)/9.6))}
+.panel:not(#kies):not(#adv){padding:12px 16px;width:min(560px,calc(100% - var(--l) - var(--r) - 20px));max-height:calc(100% - var(--b) - 12px)}
+.panel h2{font-size:28px}.panel:not(#kies) .go{margin-top:10px}#big{font-size:44px;margin-top:0}
+#pz:not([hidden]),#end:not([hidden]){display:grid;grid-template-columns:1fr 1fr;gap:0 18px;align-items:start}
+#pz h2,#pz .go{grid-column:1/-1}#pz{row-gap:0}#pz dl{grid-column:1/-1;grid-template-columns:auto 1fr auto 1fr;gap:3px 12px;font-size:16px;margin-top:6px}#pz dd{text-align:left}
+#end h2,#end #big,#end #nr,#end #uit{grid-column:1}#end #st{grid-column:2;grid-row:1/span 3;margin:0;font-size:17px;gap:2px 12px}#end #uit{margin-top:4px;font-size:16px}#end #uit li{padding:2px 8px}
+#end .go{grid-column:1/-1}#end #rl{grid-column:2;grid-row:4;margin-top:4px;padding:6px 8px}#end #rl label{font-size:15px;margin-bottom:3px}#end #rl input,#end #rl button{height:42px;min-height:42px;font-size:17px;padding:0 10px}#end #rl p{font-size:12px;line-height:1.1;margin-top:4px}#end #rls{grid-column:2;grid-row:5;margin-top:4px;font-size:16px}#end #uit{grid-row:4}
+#rang .row{margin-bottom:4px}#rang h2{display:none}#rang #rt{min-height:90px}#rang{width:min(600px,calc(100% - var(--l) - var(--r) - 20px))}#rang .go{margin-top:6px}#rang .row button{min-height:36px}
+#gel #trk{grid-template-columns:repeat(6,minmax(0,1fr))}#gel #trk button{grid-column:span 2;padding:4px;min-height:42px;font-size:17px}#gel #trk button:nth-last-child(-n+2){grid-column:span 3}#gel h2{margin-bottom:4px}#gel label{margin-top:6px}#gel input[type=range]{height:36px}
+#spd{bottom:10px;left:12px}#spd b{font-size:54px}#tl{top:8px;left:12px}#tl b,#tr b{font-size:30px}#tl #rk{font-size:40px;margin-top:6px}#tr{top:8px;right:138px}#pop{top:14%}#hint{bottom:10px;width:min(400px,46%);font-size:16px;padding:6px 12px}
+#jump{right:14px;bottom:16px}#turbo{right:108px;bottom:70px}}
+@supports(height:100dvh){html,body{height:100dvh}}
+</style>
 <div id="wit"></div>
 <div id="hud" hidden>
   <div id="tl"><b id="tm">0:00,0</b>tijd<b id="rk"></b></div>
@@ -157,7 +180,7 @@ dd{margin:0;font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
   <form id="rl" hidden><label for="naam">Zet je score op de ranglijst</label><div><input id="naam" maxlength="12" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="send" placeholder="Bijnaam"><button>Plaatsen</button></div><p>Je bijnaam en score zijn voor iedereen zichtbaar.</p></form>
   <p id="rls" role="status"></p>
   <button class="go" id="again">Nog een keer</button><button class="sec" id="rb2">Ranglijst</button><button class="sec" id="back">Naar menu</button></section>
-<section class="panel" id="adv" hidden aria-labelledby="advt"><figure><img src="huttenga.webp" width="760" height="896" loading="lazy" alt="Monteur van Huttenga Techniek bekijkt een bouwtekening"><figcaption>Advertentie</figcaption></figure>
+<section class="panel" id="adv" hidden aria-labelledby="advt"><figure><img src="huttenga.webp?v=1b37514a" width="760" height="896" loading="lazy" alt="Monteur van Huttenga Techniek bekijkt een bouwtekening"><figcaption>Advertentie</figcaption></figure>
   <div><h2 id="advt">Nog een leven?</h2><p>Bekijk deze advertentie en ga verder waar je was.</p>
   <h3>Huttenga Techniek</h3><p>Elektra, water, meterkasten, domotica en laadpalen. Voor woningen en bedrijven.</p>
   <a href="https://huttengatechniek.nl/" target="_blank" rel="noopener sponsored">Bekijk huttengatechniek.nl</a>
@@ -178,8 +201,8 @@ dd{margin:0;font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
 <section class="panel" id="err" hidden><h2>Geen 3D</h2><p id="em"></p></section>
 
 <script src="three.min.js"></script>
-<script src="figuren.js"></script>
-<script src="decor.js"></script>
+<script src="figuren.js?v=1c1f5134"></script>
+<script src="decor.js?v=15b33062"></script>
 <script>
 {
 const $=i=>document.getElementById(i);
@@ -211,6 +234,7 @@ const HUT=5;
 let pref={mode:'race',sens:.5,track:'surf',vm:.6,vf:.7,gear:'ski',piste:0,kleur:0,mute:false,best:{}};
 try{Object.assign(pref,JSON.parse(localStorage.poederkoorts||'{}'))}catch(e){}
 if(!PISTES[pref.piste])pref.piste=0;if(!['race','lawine','eind','vrij'].includes(pref.mode))pref.mode='race';if(!pref.best)pref.best={};if(!['surf','funk','hut','uit'].includes(pref.track))pref.track='surf';if(!(pref.sens>=0&&pref.sens<=1))pref.sens=.5;for(const k of['vm','vf'])if(!(pref[k]>=0&&pref[k]<=1))pref[k]=.6;if(!JAS[pref.kleur])pref.kleur=0;
+const VF=f=>window.BEST?.[f]?f+'?v='+BEST[f]:f;
 const save=()=>{try{localStorage.poederkoorts=JSON.stringify(pref)}catch(e){}};
 let C=PISTES[pref.piste];
 
@@ -275,14 +299,15 @@ const post=(()=>{const sc=new T.Scene(),cm=new T.Camera(),q=new T.Mesh(new T.Pla
  const down=mk(`uniform sampler2D t;uniform vec2 p;void main(){vec3 c=texture2D(t,u).rgb*4.;for(int i=0;i<4;i++){vec2 o=vec2(i<2?-1.:1.,i==0||i==2?-1.:1.);c+=texture2D(t,u+o*p).rgb;}gl_FragColor=vec4(c/8.,1.);}`,{t:tex(),p:px()});
  const up=mk(`uniform sampler2D t;uniform vec2 p;void main(){vec3 c=vec3(0.);for(int i=0;i<4;i++){vec2 o=vec2(i<2?-1.:1.,i==0||i==2?-1.:1.);c+=texture2D(t,u+o*p).rgb*2.;c+=texture2D(t,u+(i<2?vec2(o.y,0.):vec2(0.,o.y))*p*2.).rgb;}gl_FragColor=vec4(c/12.*.85,1.);}`,{t:tex(),p:px()},1);
  const rays=mk(`\n#define RN ${coarse?12:26}\nuniform sampler2D t;uniform vec2 s;uniform float asp,k;void main(){vec2 d=(s-u)/float(RN);vec2 q=u;vec3 c=vec3(0.);float w=1.;for(int i=0;i<RN;i++){q+=d;vec2 e=(q-s)*vec2(asp,1.);c+=texture2D(t,q).rgb*w*smoothstep(.55,.0,length(e));w*=RN>20?.965:.925;}gl_FragColor=vec4(c/float(RN)*k,1.);}`,{t:tex(),s:px(),asp:{value:1},k:{value:0}});
- const comp=mk(`\n#define NT ${coarse?5:8}\nuniform sampler2D t,b,r;uniform float sp,bl,tm,asp,ni;uniform vec3 tint;
+ const comp=mk(`\n#define NT ${coarse?5:8}\nuniform sampler2D t,b,r;uniform float sp,bl,tm,asp,ni;uniform vec2 px;uniform vec3 tint;
  float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
  void main(){vec2 c=u-vec2(.5,.45);float R=length(c*vec2(asp,1.));vec3 a;
  if(sp>.01){a=vec3(0.);float m=sp*.055*smoothstep(.18,.85,R);float j=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));for(int i=0;i<NT;i++){a+=texture2D(t,u-c*m*(float(i)+j)/float(NT)).rgb;}a/=float(NT);}else a=texture2D(t,u).rgb;
+ float ks=1.-min(sp*smoothstep(.18,.85,R)*14.,1.);if(ks>0.){vec3 n1=texture2D(t,u+vec2(px.x,0.)).rgb,n2=texture2D(t,u-vec2(px.x,0.)).rgb,n3=texture2D(t,u+vec2(0.,px.y)).rgb,n4=texture2D(t,u-vec2(0.,px.y)).rgb;n1/=1.+n1;n2/=1.+n2;n3/=1.+n3;n4/=1.+n4;vec3 q=a/(1.+a),lo=min(q,min(min(n1,n2),min(n3,n4))),hi=max(q,max(max(n1,n2),max(n3,n4)));q=clamp(q+(q-(n1+n2+n3+n4)*.25)*.3*ks,lo,hi);q=min(q,vec3(.985));a=q/(1.-q);}
  a+=texture2D(b,u).rgb*bl+texture2D(r,u).rgb;
  a=clamp((a*(2.51*a+.03))/(a*(2.43*a+.59)+.14),0.,1.);a=pow(a,vec3(1./2.2));
  float l=dot(a,vec3(.3,.59,.11));a=mix(vec3(l),a,1.13);a+=(a-.5)*a*(1.-a)*.35;a*=mix(tint,vec3(1.),smoothstep(0.,.6,l));
- a*=1.-smoothstep(.55,1.35,R)*.38;a+=(h(gl_FragCoord.xy)-.5)*.008;gl_FragColor=vec4(a,1.);}`,{t:tex(),b:tex(),r:tex(),sp:{value:0},bl:{value:.8},tm:{value:0},asp:{value:1},ni:{value:0},tint:{value:V(1,1,1)}});
+ a*=1.-smoothstep(.55,1.35,R)*.38;a+=(h(gl_FragCoord.xy)-.5)*.008;gl_FragColor=vec4(a,1.);}`,{t:tex(),b:tex(),r:tex(),sp:{value:0},bl:{value:.8},tm:{value:0},asp:{value:1},ni:{value:0},px:px(),tint:{value:V(1,1,1)}});
  let main,lv=[],rr,W=0,H=0;const o={type:T.HalfFloatType,depthBuffer:false};
  const run=(m,to,clear=true)=>{q.material=m;renderer.autoClear=clear;renderer.setRenderTarget(to);renderer.render(sc,cm);renderer.autoClear=true};
  return{on:true,sp:0,size(w,h){if(w===W&&h===H)return;W=w;H=h;main?.dispose();rr?.dispose();lv.forEach(x=>x.dispose());
@@ -293,7 +318,7 @@ const post=(()=>{const sc=new T.Scene(),cm=new T.Camera(),q=new T.Mesh(new T.Pla
    const s=t0.copy(U.sunD.value).multiplyScalar(1000).add(cam.position).project(cam),front=t1.copy(U.sunD.value).transformDirection(cam.matrixWorldInverse).z<-.1;
    const k=front?ss(1.7,.9,max(abs(s.x),abs(s.y)))*(C.night?.2:.34):0;rays.uniforms.t.value=lv[1].texture;rays.uniforms.s.value.set(s.x*.5+.5,s.y*.5+.5);rays.uniforms.asp.value=A;rays.uniforms.k.value=k;if(k>0||this.kk){this.kk=k>0;run(rays,rr)}
    for(let i=5;i>0;i--){up.uniforms.t.value=lv[i].texture;up.uniforms.p.value.set(.5/lv[i].width,.5/lv[i].height);run(up,lv[i-1],false)}
-   const z=comp.uniforms;z.t.value=main.texture;z.b.value=lv[0].texture;z.r.value=rr.texture;z.asp.value=A;z.sp.value=calm?0:this.sp;z.tm.value=U.time.value%10;z.tint.value.set(...C.tint);z.bl.value=C.night?.75:.4;run(comp,null)}}})();
+   const z=comp.uniforms;z.t.value=main.texture;z.b.value=lv[0].texture;z.r.value=rr.texture;z.asp.value=A;z.px.value.set(1/W,1/H);z.sp.value=calm?0:this.sp;z.tm.value=U.time.value%10;z.tint.value.set(...C.tint);z.bl.value=C.night?.75:.4;run(comp,null)}}})();
 /* lucht */
 U.disk={value:1};U.pa={value:null};U.pb={value:null};U.pf={value:0};
 const skyMat=new T.ShaderMaterial({side:T.BackSide,depthWrite:false,fog:false,uniforms:U,
@@ -323,7 +348,7 @@ function makeEnv(){U.disk.value=0;const o=envT;envT=pm.fromScene(envS,.02,.1,300
 // Vooraf gerenderd: hoogteveld, waterslijtage, sneeuw, bos en pistes. Eén beeld per stemming; de voorkant scherper dan de achterkant.
 let panoNr=-1;const panoT=[],TL=new T.TextureLoader();
 function panorama(k){if(panoNr===k)return;panoNr=k;U.pf.value=0;const laad=n=>new Promise((y,f)=>TL.load(n,t=>{t.colorSpace=T.NoColorSpace;t.wrapS=t.wrapT=T.ClampToEdgeWrapping;t.minFilter=T.LinearMipmapLinearFilter;t.anisotropy=coarse?2:8;y(t)},undefined,f));
- (panoT[k]||=Promise.all([laad(`berg${k}.webp`),laad(`berg${k}a.webp`)])).then(([a,b])=>{if(panoNr!==k)return;U.pa.value=a;U.pb.value=b;panoIn=1;panoT.forEach((q,i)=>{if(i!==k&&q)q.then(z=>z.forEach(t=>t.dispose())).catch(()=>{})})}).catch(()=>{panoT[k]=null;panoNr=-1})}
+ (panoT[k]||=Promise.all([laad(VF(`berg${k}.webp`)),laad(VF(`berg${k}a.webp`))])).then(([a,b])=>{if(panoNr!==k)return;U.pa.value=a;U.pb.value=b;panoIn=1;panoT.forEach((q,i)=>{if(i!==k&&q)q.then(z=>z.forEach(t=>t.dispose())).catch(()=>{})})}).catch(()=>{panoT[k]=null;panoNr=-1})}
 let panoIn=0;
 
 /* sneeuwdek in stukken */
@@ -623,7 +648,7 @@ const bindG=merge([[box(.066,.03,.10),0x15191f,M4(0,.022,-.13)],[box(.052,.035,.
 const strapG=merge([[box(.25,.03,.13),0x15191f],[box(.03,.20,.12),0x1c222a,M4(.12,.10,0,0,0,-.18)],[box(.17,.022,.05),0xf2401f,M4(-.02,.135,0,0,0,.25)],[box(.12,.02,.045),0x2a313a,M4(-.10,.085,0,0,0,.5)]]);
 const poleG=merge([[cyl(.0085,.0065,1.02,8),0xd8dee6,M4(0,-.53)],[cyl(.0135,.0135,.13,10),0x12161c,M4(0,0)],[cyl(.019,.015,.022,10),0x12161c,M4(0,.072)],[new T.TorusGeometry(.036,.004,6,16),0x12161c,M4(0,-.965,0,PI/2)],[box(.07,.004,.006),0x12161c,M4(0,-.965)],[box(.006,.004,.07),0x12161c,M4(0,-.965)],[cyl(.006,.002,.05,6),0x8a929c,M4(0,-1.055)],[new T.TorusGeometry(.045,.004,5,14),0x12161c,M4(0,.03,.045,0,PI/2)]]);
 const lin=h=>{const c=new T.Color(h);return V(c.r,c.g,c.b)};
-const logoTex=(t=>{t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;return t})(new T.TextureLoader().load('huttenga-logo.png'));
+const logoTex=(t=>{t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;return t})(new T.TextureLoader().load(VF('huttenga-logo.png')));
 function makeRider(jas,riv,o={}){
  const u={cJ:{value:lin(jas[0])},cP:{value:lin(jas[1])},cJ2:{value:lin(0xf1f3f6)},cH:{value:lin(o.helm??0xf4f6f8)},cSk:{value:lin(o.huid??0xe0a583)},cHr:{value:lin(o.haar??0x3a2416)},cEy:{value:lin(0x3b2a1c)},vl:{value:o.haar?1:0},uf:{value:0},lg:{value:logoTex}};
  const m=figMat(u,['',''],RBODY,HY,'\n#define AOK (uf>.5&&vS.x<.5&&vR.z>0.?max(vS.y,.88):vS.y)\nuniform vec3 cJ,cJ2,cP,cH,cSk,cHr,cEy;uniform float vl,uf;uniform sampler2D lg;'),obc=m.onBeforeCompile;m.onBeforeCompile=s=>{obc(s);s.fragmentShader=s.fragmentShader.replace('#include <clipping_planes_fragment>','if(vS.x>10.5&&vS.x<11.5&&vl<.5)discard;if(uf>.5&&(vS.x>8.5&&vS.x<9.5||vS.x>1.5&&vS.x<2.5&&vR.y>1.18&&vR.y<1.74&&abs(vR.x)<.2))discard;\n#include <clipping_planes_fragment>');if(riv)nearFade(s)};m.customProgramCacheKey=()=>'rijder'+(riv?1:0);
@@ -744,7 +769,7 @@ const av={d:0,v:0,on:false};
 const TRACKS={surf:['Surf','gitaar en drums',46.26506],funk:['Funk','bas en blazers',53.33333],hut:['Berghut','rustig, akoestisch',61.2766]};
 const THEMA=64.61538,songs=new Map();
 let AC,wind,carve,wF,rum,out,musG,nb,bel,cheer,cur=null,own=null,ownUrl='',want='';
-const buf=f=>fetch(f).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(b=>new Promise((y,n)=>AC.decodeAudioData(b,y,n)));
+const buf=f=>fetch(VF(f)).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(b=>new Promise((y,n)=>AC.decodeAudioData(b,y,n)));
 function volumes(){if(!AC)return;const n=AC.currentTime;musG.gain.setTargetAtTime(pref.vm**1.7*(state==='pause'?.35:state==='menu'?.8:.85),n,.12);out.gain.setTargetAtTime(pref.vf**1.7,n,.05)}
 function audio(){if(AC){AC.resume();playTrack();return}try{AC=new(window.AudioContext||window.webkitAudioContext)();const lim=AC.createDynamicsCompressor();lim.threshold.value=-10;lim.ratio.value=8;lim.connect(AC.destination);out=AC.createGain();out.connect(lim);out.gain.value=0;musG=AC.createGain();musG.gain.value=0;musG.connect(lim);
  nb=AC.createBuffer(1,AC.sampleRate*2,AC.sampleRate);const d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
@@ -880,7 +905,7 @@ function lose(){state='over';lost=true;shake=1;$('wit').style.opacity=1;tone(70,
 const cp=V(),cl=V();let camYaw=0,fov=62,wide=1,floorY=-1e9,camL=0;
 function camera(dt,snap){const t=U.time.value;
  if(state==='menu'){const port=innerWidth<innerHeight,a=2.5+.14*sin(t*.16),R=port?4.1:4;cam.fov=port?64:52;cam.position.set(P.x+sin(a)*R,P.y+(port?1.35:1.25),-P.d-cos(a)*R);cam.position.y=max(cam.position.y,base(cam.position.x,-cam.position.z)+.7);
-  cl.set(P.x,P.y+(port?-.05:1.2),-P.d);if(!port){const o=innerWidth>760?1.25:.9;cl.x+=cos(a)*o;cl.z+=sin(a)*o}else{cl.x+=cos(a)*.25;cl.z+=sin(a)*.25}cam.up.set(0,1,0);cam.lookAt(cl);cam.updateProjectionMatrix();return}
+  cl.set(P.x,P.y+(port?-.05:1.05),-P.d);if(port){cl.x+=cos(a)*.25;cl.z+=sin(a)*.25}cam.up.set(0,1,0);cam.lookAt(cl);cam.updateProjectionMatrix();if(!port){if(!$('menu').hidden&&midT!==size.n){midT=size.n;mid=clamp(($('kies').getBoundingClientRect().right+12)/innerWidth,0,.7)}cam.projectionMatrix.elements[8]=-mid;cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert()}return}
  camYaw=damp(camYaw,P.va*.62,4.5,snap?9:dt);const s=clamp(P.v/34,0,1),R=4.9+1.5*s+(P.air?1.3:0),H=2.05+(P.air?.55:0)+.15*s;
  let tx=P.x-sin(camYaw)*R,td=P.d-cos(camYaw)*R,k=0;
  if(state==='intro'){const law=pref.mode==='lawine',q=introT/3;k=1-ss(law?.5:.12,.95,q);const a=k*(law?3.05:2.45),r=lerp(R,law?6.2:7.4,k);tx=P.x+sin(a)*r;td=P.d-cos(a)*r;const y=max(P.y+lerp(H,law?1.1:1.5,k),base(tx,td)+.6);cp.set(tx,y,-td)}
@@ -891,9 +916,18 @@ function camera(dt,snap){const t=U.time.value;
  camL=damp(camL,P.lean,6,dt);cam.up.set(calm?0:sin(camL*.17),1,0);cam.lookAt(cl);
  fov=damp(fov,(wide<1?74:60)+(calm?0:15*s*s+(P.tb?9:0)),4,dt);cam.fov=fov;cam.updateProjectionMatrix()}
 // Het canvas houdt een vaste maat; alleen het 3D-beeld erachter schaalt mee. Zo wist een kwaliteitsstap nooit het scherm.
-const QS=[1,.86,.74,.62,.52];let qi=clamp(pref.q??(coarse?1:0),0,4),dirty=true;
-const canvasR=min(devicePixelRatio||1,coarse?1.7:1.75);
-function size(){dirty=false;const w=innerWidth,h=innerHeight,k=canvasR*QS[qi];if(size.w!==w||size.h!==h){size.w=w;size.h=h;renderer.setPixelRatio(canvasR);renderer.setSize(w,h,false)}post.size(max(2,floor(w*k)),max(2,floor(h*k)));wide=w/h;cam.aspect=wide;cam.updateProjectionMatrix();pxU.value=h*k*.9}
+const cv=$('cv');
+const QS=coarse?[1,.85,.72,.61,.5,.39]:[1,.86,.74,.62,.52],QM=QS.length-1,DPR=devicePixelRatio||1,topR=min(DPR,coarse?2.3:1.75);
+// Elke start probeert één stap scherper dan de vorige keer; te zwaar, dan zakt hij binnen een seconde terug.
+let qi=clamp((pref.q2??(coarse?3:1))-1,0,QM),dirty=true,mid=0,midT=-1,hold=0;
+// Het canvas heeft waar het kan precies de pixels van het scherm. Alleen een toestel dat eerder te traag bleek krijgt minder.
+const zwak=(pref.q2??0)>=QM-1,canvasR=(w,h)=>zwak?min(DPR,1.7):min(DPR,Math.sqrt((coarse?3.4e6:5e6)/(w*h)));
+function size(){dirty=false;const w=cv.clientWidth||innerWidth,h=cv.clientHeight||innerHeight,R=canvasR(w,h),k=min(R,topR*QS[qi]);if(size.w!==w||size.h!==h){size.w=w;size.h=h;size.n=(size.n||0)+1;renderer.setPixelRatio(R);renderer.setSize(w,h,false)}post.size(max(2,floor(w*k)),max(2,floor(h*k)));wide=w/h;cam.aspect=wide;cam.updateProjectionMatrix();pxU.value=h*k*.9}
+if(window.ResizeObserver)new ResizeObserver(()=>dirty=true).observe($('cv'));window.visualViewport?.addEventListener('resize',()=>dirty=true);
+// Draaien: het toestel geeft de nieuwe maat soms pas later door, dus een paar keer nameten. Tijdens het draaien staat de rit even stil.
+let staand=innerHeight>innerWidth;
+function gedraaid(){dirty=true;for(const t of[80,250,500,900])setTimeout(()=>{dirty=true;midT=-1;scrollTo(0,0)},t);const v=matchMedia('(orientation:portrait)').matches;if(v===staand)return;staand=v;if(coarse&&(state==='play'||state==='intro')){hold=.9;drop();P.tbtn=0}fsDraai(v)}
+addEventListener('orientationchange',gedraaid);screen.orientation?.addEventListener?.('change',gedraaid);matchMedia('(orientation:portrait)').addEventListener?.('change',gedraaid);
 addEventListener('resize',()=>dirty=true);
 let hudT=0;
 function draw(dt){U.time.value+=dt;streamChunks();placeLift(U.time.value);verLift.step(U.time.value);const m=state==='menu',i=state==='intro';
@@ -910,13 +944,14 @@ function draw(dt){U.time.value+=dt;streamChunks();placeLift(U.time.value);verLif
   const w=$('warn');w.hidden=!av.on;if(av.on)w.textContent='Lawine op '+max(0,round(P.d-av.d))+' m'}}
 function show(){sky.position.copy(cam.position);verLift.g.position.copy(cam.position);if(panoIn&&U.pf.value<1)U.pf.value=min(1,U.pf.value+.04);flakes.material.uniforms.c.value.copy(cam.position);cam.updateMatrixWorld();U.fSun.value.copy(U.sunD.value).transformDirection(cam.matrixWorldInverse);U.ld.value.set(U.fSun.value.x,U.fSun.value.y+.35).normalize();
  post.sp=state==='play'?ss(16,40,P.v)*.75+(P.tb?.55:0):0;post.render()}
-let prev=0,run=true,sm=1/60,ts=1,n0=0,ft=[],lastM=0,capped=false;
+let prev=0,run=true,sm=1/60,ts=1,n0=0,ft=[],lastM=0,capped=false,goed=0;
 function tune(ms){if(capped||n0-->0)return;ft.push(ms);if(ft.length<50)return;const m=ft.sort((a,b)=>a-b)[30];ft=[];
- if(lastM&&m>lastM*.94&&m>19){capped=true;qi=max(0,qi-1);dirty=true;return}   // lager helpt niet: het toestel begrenst zelf
- lastM=0;if(m>19.5&&qi<4){lastM=m;qi++;dirty=true;n0=12;pref.q=qi;save()}else if(m>24&&U.nd.value>40){U.nd.value=36;plAt=1e9;n0=12}}
-function frame(now){if(!run)return;requestAnimationFrame(frame);const real=(now-prev)/1000;prev=now;if(state==='pause')return;if(dirty)size();
+ if(lastM&&m>lastM*.94&&m>19){capped=true;qi=max(0,qi-1);pref.q2=qi;save();dirty=true;return}   // lager helpt niet: het toestel begrenst zelf
+ lastM=0;if(m>19.5&&qi<QM){lastM=m;qi++;dirty=true;n0=12;pref.q2=qi;save();goed=0}else if(m<18.5&&++goed===4&&pref.q2!==qi){pref.q2=qi;save()}else if(m>24&&U.nd.value>40){U.nd.value=36;plAt=1e9;n0=12}}
+function frame(now){if(!run)return;requestAnimationFrame(frame);const real=(now-prev)/1000;prev=now;if(state==='pause'){if(dirty){size();camera(0);show()}return}if(dirty)size();
  if(real>0&&real<.2)tune(real*1000);sm=real>.12||real<=0?1/60:lerp(sm,real,.25);let dt=min(sm,.05);
  if(slowmo>0)slowmo-=dt;ts=damp(ts,slowmo>0?.4:1,9,dt);dt*=ts;
+ if(hold>0){hold-=min(real,.1);draw(0);camera(dt);show();return}
  if(state==='intro'){const a=floor(introT),z=introT===0;introT+=dt;if(z||introT<3&&floor(introT)!==a){pop(String(3-floor(introT)));tone(523,.15,.2)}if(av.on)av.d+=dt*22;if(introT>=3){state='play';plAt=1e9;pop('Gaan!');tone(1047,.4,.24);if(av.on)av.d=min(av.d,-52)}}
  else if(state!=='menu'){const n=max(1,Math.ceil(dt*120));for(let i=0;i<n;i++)step(dt/n)}
  draw(dt);camera(dt);show()}
@@ -927,7 +962,7 @@ addEventListener('keydown',e=>{if(e.target.closest?.('input'))return;if(!['play'
  if(state==='play'&&e.code==='Space'){if(!e.repeat)jumpQ=.18;e.preventDefault()}
  if(!e.repeat&&(e.code==='KeyP'||e.code==='Escape'))setPause(state!=='pause')});
 addEventListener('keyup',e=>{if(KM[e.code])keys[KM[e.code]]=0});
-const cv=$('cv'),sk=$('stick');
+const sk=$('stick');
 cv.addEventListener('pointerdown',e=>{if(state!=='play'&&state!=='intro'||stick.id!==null)return;stick.id=e.pointerId;try{cv.setPointerCapture(e.pointerId)}catch(_){}stick.x0=stick.px=e.clientX;stick.y0=stick.py=e.clientY;sk.style.left=e.clientX+'px';sk.style.top=e.clientY+'px';sk.hidden=false;sk.firstElementChild.style.transform=''});
 cv.addEventListener('pointermove',e=>{if(e.pointerId!==stick.id)return;stick.px=e.clientX;stick.py=e.clientY;const R=64-24*pref.sens,cl1=(v,z)=>{v=clamp(v,-1,1);const a=abs(v);return a<z?0:Math.sign(v)*Math.pow((a-z)/(1-z),1.15)};
  // de basis schuift mee met je duim, zodat terugsturen meteen werkt
@@ -958,7 +993,7 @@ function paint(){for(const id of['mode','gear','piste'])for(const b of $(id).chi
  $('jas').firstChild.textContent=pref.kleur===HUT?'Huttenga':'Jas';const o=pref.best[key()];$('rec').textContent=o?o.m?`Jouw record: ${nf(o.s)} punten, ${nf(o.m)} m`:`Jouw record: ${nf(o.s)} punten, ${fmt(o.t)}`:eind()?'Drie levens, steeds moeilijker':`${nf(PISTES[pref.piste].L)} meter afdaling`}
 for(const id of['mode','gear','piste'])$(id).onclick=e=>{const b=e.target.closest('button');if(!b||!b.dataset.v)return;const v=id==='piste'?+b.dataset.v:b.dataset.v;if(pref[id]===v)return;const was=eind();pref[id]=v;paint();save();if(id==='piste'||was!==eind())loadPiste()};
 $('jas').onclick=()=>{pref.kleur=(pref.kleur+1)%JAS.length;paint();save()};
-function menu(){clearTimeout(endT);state='menu';av.on=false;for(const i of['hud','end','pz','rang'])$(i).hidden=true;$('menu').hidden=false;AC?.resume();reset();paint();plAt=1e9;volumes();playTrack();camera(.01)}
+function menu(){clearTimeout(endT);state='menu';av.on=false;for(const i of['hud','end','pz','rang'])$(i).hidden=true;$('menu').hidden=false;AC?.resume();reset();paint();plAt=1e9;volumes();playTrack();camera(.01);kijkVersie()}
 function play(){clearTimeout(endT);nieuweRit();state='intro';if(eind())loadPiste();audio();volumes();reset();plAt=1e9;n0=30;ft=[];introT=0;acc=0;jumpQ=0;draw.r=draw.n=-1;av.on=pref.mode==='lawine';for(const i of['menu','end','pz'])$(i).hidden=true;$('hud').hidden=false;$('pop').className='';$('rk').hidden=!racing()&&!eind();$('prog').hidden=eind();for(const r of RIV)r.dot.hidden=!racing();$('warn').hidden=!av.on;camYaw=0;camera(.01,true);document.activeElement?.blur();
  const h=$('hint');h.textContent=coarse?'Sleep om te sturen: omhoog hurken, omlaag remmen. In de lucht maak je zo trucs, en die vullen je turbo.':'Pijltjes: sturen, hurken, remmen. Spatie: springen. Shift: turbo. In de lucht maak je met de pijltjes trucs.';h.style.opacity=1;h.hidden=(pref.n||0)>2;pref.n=(pref.n||0)+1;save();clearTimeout(play.t);play.t=setTimeout(()=>h.style.opacity=0,7000)}
 /* volledig scherm; sommige browsers (vooral op iPhone) staan het websites niet toe, dan volgt uitleg */
@@ -968,6 +1003,10 @@ let volFrom='';function fsHelp(){if(state==='play'||state==='intro')setPause(tru
  $('volt').textContent='Deze browser laat een website niet zelf het hele scherm vullen. Zo lukt het wel:';
  $('voll').replaceChildren(...[...(frame?['Open de game via de eigen link in je browser.']:[]),...(ios?['Tik in Safari op de deelknop.','Kies "Zet op beginscherm".','Open de game met het nieuwe icoon. Dan vult hij het hele scherm.']:frame?['Tik daar op Volledig scherm.']:['Open het menu van je browser.','Kies "Toevoegen aan startscherm" of "App installeren".','Open de game met het nieuwe icoon.'])].map(t=>{const l=doc.createElement('li');l.textContent=t;return l}));$('vol').hidden=false}
 async function fsToggle(){try{if(isFs()){await(doc.exitFullscreen||doc.webkitExitFullscreen).call(doc);return}const f=de.requestFullscreen||de.webkitRequestFullscreen;if(!f)return fsHelp();await f.call(de,{navigationUI:'hide'});if(!('onfullscreenchange'in doc))setTimeout(fsUI,300)}catch(e){fsHelp()}}
+// Android: liggend vanzelf volledig scherm, staand weer terug. Wie het zelf sluit, houdt de balken.
+let fsAuto=false,fsNee=false;const fsKan=()=>coarse&&!app&&!fsNee&&window.top===window&&min(screen.width,screen.height)<600&&de.requestFullscreen;
+function fsDraai(v){try{if(!v&&!isFs()&&fsKan()){fsAuto=true;de.requestFullscreen({navigationUI:'hide'}).catch(()=>fsAuto=false)}else if(v&&fsAuto&&isFs()){fsAuto=false;doc.exitFullscreen().catch(()=>{})}}catch(e){}}
+doc.addEventListener('fullscreenchange',()=>{if(!isFs()&&fsAuto){fsAuto=false;if(innerWidth>innerHeight)fsNee=true}});
 $('fs').onclick=e=>{e.currentTarget.blur();fsToggle()};$('fsm').onclick=fsToggle;$('vok').onclick=()=>{$('vol').hidden=true;$(volFrom==='pause'?'pz':'menu').hidden=false};
 for(const e of['fullscreenchange','webkitfullscreenchange'])doc.addEventListener(e,()=>{fsUI();dirty=true;for(const k in keys)keys[k]=0});fsUI();
 addEventListener('keydown',e=>{if(e.code==='KeyF'&&!e.target.closest?.('input')&&!e.repeat&&!e.ctrlKey&&!e.metaKey)fsToggle()});
@@ -999,9 +1038,16 @@ for(const[i,k]of[['rv','vorm'],['rp','piste'],['rw','periode']])$(i).onclick=e=>
 const openRang=van=>{rVan=van;const q=van==='end'&&rit?rit:{vorm:pref.mode,piste:pref.piste};rv.vorm=q.vorm;rv.piste=q.piste;$(van).hidden=true;$('rang').hidden=false;$('rt').replaceChildren();toonRang()};
 $('rb1').onclick=()=>openRang('menu');$('rb2').onclick=()=>openRang('end');$('rok').onclick=()=>{rNr++;$('rang').hidden=true;$(rVan).hidden=false};
 $('advja').onclick=verderRijden;$('advnee').onclick=()=>{advDicht();eindRit(true)};
-$('start').onclick=play;$('again').onclick=play;$('back').onclick=$('quit').onclick=menu;
+$('start').onclick=()=>{play();if(!staand)fsDraai(false)};$('again').onclick=play;$('back').onclick=$('quit').onclick=menu;
 
-function boot(){size();loadPiste();menu();
+/* Vanzelf de nieuwste versie, ook via een icoon op het beginscherm. Ververst alleen in het startmenu, nooit tijdens een rit. */
+const VERS=window.VERSIE;let nieuw='',keek=-1e9;
+async function kijkVersie(){if(!VERS||doc.hidden)return;if(!nieuw){if(performance.now()-keek<20000)return;keek=performance.now();try{const q=await fetch('versie.txt?t='+Date.now(),{cache:'no-store'});const v=q.ok?(await q.text()).trim():'';if(!/^[0-9a-f]{10}$/.test(v)||v===VERS)return;nieuw=v}catch(e){return}}
+ const mag=()=>state==='menu'&&!$('menu').hidden&&!ownUrl&&!isFs();if(!mag())return;
+ try{if(sessionStorage.ververst===nieuw)return;const q=await fetch(location.pathname,{cache:'reload'});if(!q.ok||!(await q.text()).includes("VERSIE='"+nieuw+"'")){nieuw='';return}if(!mag())return;sessionStorage.ververst=nieuw;location.reload()}catch(e){}}
+doc.addEventListener('visibilitychange',kijkVersie);addEventListener('pageshow',kijkVersie);setInterval(kijkVersie,120000);
+
+function boot(){size();kijkVersie();loadPiste();menu();
  // alle materialen één keer tekenen, zodat er later niets hapert
  avM.visible=true;for(const r of RIV)r.R.root.visible=true;for(const g of gates.slice(0,2))g.m.geometry=passGeo[g.k];streamChunks();show();avM.visible=false;for(const r of RIV)r.R.root.visible=false;for(const g of gates)g.m.geometry=gateGeo[g.k];
  n0=60;prev=performance.now();requestAnimationFrame(frame);
