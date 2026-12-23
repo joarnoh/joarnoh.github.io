@@ -26,6 +26,12 @@ export default {
     let bron;
     try {
       bron = await fetch(BRON + MAP + url.pathname + url.search, { method: request.method, headers: vraag, redirect: "manual" });
+      // Een oude "niet gevonden" kan in de cache blijven hangen terwijl het bestand er nu wel is: vraag het dan vers op.
+      if (bron.status === 404) {
+        const vers = new URL(BRON + MAP + url.pathname + url.search);
+        vers.searchParams.set("vers", String(Math.floor(Date.now() / 60000)));
+        bron = await fetch(vers, { method: request.method, headers: vraag, redirect: "manual" });
+      }
     } catch (fout) {
       console.error(JSON.stringify({ wat: "bron onbereikbaar", pad: url.pathname, fout: String(fout) }));
       return new Response("De site is even niet bereikbaar. Probeer het zo nog eens.", { status: 502, headers: { "Content-Type": "text/plain; charset=utf-8" } });
@@ -36,6 +42,7 @@ export default {
     kop.set("X-Content-Type-Options", "nosniff");
     kop.set("X-Frame-Options", "SAMEORIGIN");
     kop.set("Referrer-Policy", "strict-origin-when-cross-origin");
+    if (bron.status === 404) kop.set("Cache-Control", "no-store");
     const naar = kop.get("Location");
     if (naar) {
       const doel = new URL(naar, BRON);
