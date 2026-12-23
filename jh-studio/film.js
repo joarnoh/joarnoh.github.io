@@ -121,8 +121,8 @@ window.maakFilm=async function({$,clamp,glad,lerp,nogEens,sleutels,tekenaar,staa
     const typt=staat.vers&&sB===4;if(scherpNu){if(scrollY===vy&&Math.abs(mx-sx)<.02&&trap){if(typt)frame(.016);return}scherpNu=false;zetTrap(trap)}
     if(staat.still&&scrollY===vy&&!vers&&!typt)return;
     if(trap>1&&stilT>.28&&scrollY===vy&&!staat.still){scherpNu=true;zetTrap(0);frame(.001);return}
-    vy=scrollY;vers=false;frame(Math.min(.06,raw));if(!staat.still)meetTempo(raw)}
-  let rw=innerWidth,rh=innerHeight;addEventListener('resize',()=>{if(innerWidth!==rw||Math.abs(innerHeight-rh)>150||innerWidth>900){rw=innerWidth;rh=innerHeight;maat()}});
+    if(!staat.still)meetTempo(raw);vy=scrollY;vers=false;frame(Math.min(.06,raw))}
+  let rw=innerWidth,rh=innerHeight;addEventListener('resize',()=>{if(innerWidth!==rw||Math.abs(innerHeight-rh)>150||innerWidth>900){rw=innerWidth;rh=innerHeight;maat();vers=true;scherpNu=false}});
   document.fonts?.ready.then(()=>{tekenBalk();staat.vers=true;meet()});
   maat();frame(.001);oud.replaceWith(cv);requestAnimationFrame(t=>{cv.classList.add('aan');last=t;lus(t)});setTimeout(straks,60);
   return{soort:'film',frame,meet,wek(){vers=true},cur,B,K:()=>KF,licht(k){trap=k;zetTrap(k)},get trap(){return trap},get scherpNu(){return scherpNu}}
