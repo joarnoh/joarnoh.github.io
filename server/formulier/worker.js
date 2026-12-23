@@ -7,7 +7,7 @@
 const MAX_BYTES = 8 * 1024;
 const WAT = ["Website", "Motion", "3D"];
 const TIJD = ["zo snel mogelijk", "binnen drie maanden", "ik oriënteer me nog"];
-const PAKKET = ["", "Eén pagina", "Website", "Motion", "3D"];
+const PAKKET = ["", "Eén pagina", "Website", "Motion", "3D", "Automatisering"];
 const VELDEN = ["id", "naam", "mail", "idee", "wat", "tijd", "pakket", "website2", "controle"];
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const MAIL = /^[^\s@"<>(),;:\\[\]]{1,64}@(?=.{4,190}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]{0,61}[a-z0-9]$/i;

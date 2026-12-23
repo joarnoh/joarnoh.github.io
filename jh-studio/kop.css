@@ -1,0 +1,42 @@
+/* Eén kop, één menu, één duimbalk en één voet voor alle pagina's */
+#kop{position:fixed;z-index:20;inset:0 0 auto;pointer-events:none}
+#kop .in{max-width:calc(var(--breed,1240px) + 2*var(--g));margin:0 auto;padding:10px var(--g);display:flex;align-items:center;justify-content:space-between;gap:20px}
+#kop a{pointer-events:auto}
+/* zodra je scrolt schuift er glas achter de kop, zodat tekst er niet doorheen loopt */
+#kop::before{content:"";position:absolute;inset:0;z-index:-1;background:rgba(40,43,49,.60);-webkit-backdrop-filter:blur(22px) saturate(180%);backdrop-filter:blur(22px) saturate(180%);box-shadow:inset 0 -1px 0 rgba(255,255,255,.12);opacity:0;transition:opacity .3s}#kop.los::before{opacity:1}
+.logo{font:820 20px/44px Anybody,"Arial Black",sans-serif;font-stretch:125%;letter-spacing:-.02em;text-decoration:none;color:#fff;white-space:nowrap}
+#kop nav{display:flex;align-items:center;gap:2px;margin-right:-6px}
+#kop nav a{display:flex;align-items:center;height:44px;padding:0 14px;border-radius:22px;color:#fff;text-decoration:none;font:600 16px/1 "Hanken Grotesk",system-ui,sans-serif;white-space:nowrap;transition:background-color .2s}
+#kop nav a[aria-current]{background:rgba(255,255,255,.16)}@media(hover:hover){#kop nav a:hover{background:rgba(255,255,255,.16)}}
+#kop nav a.actie{background:#fff;color:#1d1f23;margin-left:10px;padding:0 20px}@media(hover:hover){#kop nav a.actie:hover{background:#dfe3ea}}
+#kop .kort{display:none}
+@media(max-width:1020px){#kop .lang{display:none}#kop .kort{display:inline}}
+/* telefoon: alles onder je duim */
+#duim{display:none}
+@media(max-width:760px){
+ #kop{position:absolute}#kop::before,#kop nav{display:none}
+ #duim{display:flex;position:fixed;z-index:20;left:50%;bottom:max(12px,env(safe-area-inset-bottom,0px));transform:translateX(-50%);gap:2px;padding:5px;border-radius:30px;width:max-content;max-width:calc(100vw - 20px);
+  background:rgba(38,41,47,.74);-webkit-backdrop-filter:blur(22px) saturate(180%);backdrop-filter:blur(22px) saturate(180%);box-shadow:inset 0 1px 0 rgba(255,255,255,.30),inset 0 0 0 1px rgba(255,255,255,.12),0 12px 34px rgba(10,14,22,.42)}
+ #duim>*{display:flex;align-items:center;justify-content:center;gap:9px;height:48px;padding:0 20px;border:0;border-radius:24px;background:none;color:#fff;font:620 16px/1 "Hanken Grotesk",system-ui,sans-serif;text-decoration:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+ #duim>[aria-current]{background:rgba(255,255,255,.16)}#duim>.actie{background:#fff;color:#1d1f23}
+ #duim i{width:17px;height:9px;border-top:2px solid;border-bottom:2px solid}}
+/* op de pagina's met 3D zonder matglas, dat scrolt soepeler op een telefoon */
+@media(max-width:760px){body:has(#lucht) #duim{background:rgba(38,41,47,.94);-webkit-backdrop-filter:none;backdrop-filter:none}}
+/* menu als vel van glas */
+#menu{border:0;padding:0;margin:auto auto max(12px,env(safe-area-inset-bottom,0px));width:min(460px,calc(100vw - 20px));max-width:none;color:#fff;border-radius:34px;background:rgba(44,47,54,.80);-webkit-backdrop-filter:blur(34px) saturate(180%);backdrop-filter:blur(34px) saturate(180%);box-shadow:inset 0 1px 0 rgba(255,255,255,.34),inset 0 0 0 1px rgba(255,255,255,.12),0 30px 80px rgba(8,11,18,.55);font:600 19px/1.25 "Hanken Grotesk",system-ui,sans-serif;overscroll-behavior:contain}
+#menu::backdrop{background:rgba(16,18,22,.46)}
+#menu[open]{animation:menuop .38s cubic-bezier(.2,.9,.25,1)}@keyframes menuop{from{transform:translateY(40px) scale(.97);opacity:0}}
+#menu nav{display:grid;padding:14px 14px 0}#menu nav a{position:relative;display:grid;gap:3px;padding:13px 16px;border-radius:20px;color:#fff;text-decoration:none}#menu nav a+a::before{content:"";position:absolute;left:16px;right:16px;top:0;height:1px;background:rgba(255,255,255,.14)}#menu nav a[aria-current]::before,#menu nav a[aria-current]+a::before{display:none}
+#menu nav a small{font-size:16px;font-weight:450;color:#c9ccd3}#menu nav a[aria-current]{background:rgba(255,255,255,.14)}
+#menu .dicht{display:flex;width:calc(100% - 28px);margin:10px 14px 14px;height:54px;align-items:center;justify-content:center;border:0;border-radius:27px;background:#fff;color:#1d1f23;font:650 17px/1 "Hanken Grotesk",system-ui,sans-serif;cursor:pointer}
+/* voet */
+#voet{position:relative;z-index:1;background:#1f2226;color:#c3c7cf;padding:44px 0;font:450 16px/1.5 "Hanken Grotesk",system-ui,sans-serif}
+#voet .in{max-width:calc(var(--breed,1240px) + 2*var(--g));margin:0 auto;padding:0 var(--g);display:grid;grid-template-columns:1.2fr 1fr 1fr 1fr;gap:32px}
+#voet h2{font:650 16px/1.4 "Hanken Grotesk",system-ui,sans-serif;letter-spacing:0;color:#fff;margin:0 0 6px}#voet p{margin:0}#voet .merk p+p{margin-top:4px}
+#voet a,#voet button{display:flex;align-items:center;min-height:44px;width:fit-content;color:inherit;text-decoration:none;background:none;border:0;padding:0;font:inherit;cursor:pointer;text-align:left}@media(hover:hover){#voet a:hover,#voet button:hover{color:#fff;text-decoration:underline;text-underline-offset:5px}}#voet :focus-visible{outline:3px solid #fff;outline-offset:2px}
+@media(max-width:860px){#voet .in{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:760px){#voet{padding-bottom:calc(100px + env(safe-area-inset-bottom,0px))}}
+#kop a:focus-visible,#duim>*:focus-visible,#menu a:focus-visible,#menu button:focus-visible{outline:3px solid #fff;outline-offset:2px}#menu .dicht:focus-visible,#duim>.actie:focus-visible,#kop a.actie:focus-visible{outline-color:#8fd0ff}
+@media(prefers-reduced-motion:reduce){#menu[open]{animation:none}}
+@media(prefers-reduced-transparency:reduce){#kop::before,#duim,#menu{background:#2c2f36;-webkit-backdrop-filter:none;backdrop-filter:none}}
+/* op de hoofdpagina staan alle knoppen al in beeld: de duimbalk komt pas als je erlangs bent */
+#duim{transition:transform .45s cubic-bezier(.2,.8,.2,1),visibility .45s}#duim.weg{transform:translate(-50%,120px);visibility:hidden}@media(prefers-reduced-motion:reduce){#duim{transition:none}}
