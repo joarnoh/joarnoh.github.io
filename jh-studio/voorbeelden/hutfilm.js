@@ -1,7 +1,7 @@
 /* Rondleiding zonder 3D-kaart: rondom-foto's op vaste plekken, als kubus om je heen gevouwen met gewone CSS.
    Je draait vloeiend rond en loopt van plek naar plek; per plek worden alleen de zijden geladen die je kunt zien. */
 window.hutFilm=async function({beeld,pad,HUT,klein,voortgang}){
-  const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),glad=t=>t*t*(3-2*t),{LEN,wg,stand,extra}=maakRoute(HUT),k=klein?'k':'',R=klein?Math.round(590/Math.min(3,devicePixelRatio||1)):1000,TG=2*R/3,TM=TG+Math.max(.8,R*.0016),BS=2*R*1.004;
+  const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),glad=t=>t*t*(3-2*t),{LEN,wg,stand,extra}=maakRoute(HUT),k=klein?'k':'',R=klein?Math.round(590/Math.min(3,devicePixelRatio||1)):1000,TG=2*R/3,TM=TG+Math.max(3,R*.005),BS=2*R*1.004;
   const nog=async(f,n=3)=>{for(let i=1;;i++)try{return await f()}catch(e){if(i>=n)throw e;await new Promise(o=>setTimeout(o,500*i))}};
   const kop=await nog(async()=>{const r=await fetch(pad+'/kubus.json');if(!r.ok)throw new Error(r.status);return r.json()});
   const stijl=document.createElement('style');stijl.textContent='.ruimte{position:absolute;inset:0;z-index:0;overflow:hidden;background:#16110d}.kubus{position:absolute;inset:0;overflow:hidden}.kubus i{position:absolute;left:50%;top:50%;will-change:transform;width:'+TM+'px;height:'+TM+'px;margin:'+-TM/2+'px 0 0 '+-TM/2+'px;background-repeat:no-repeat;background-size:'+BS+'px '+BS+'px}';document.head.append(stijl);
