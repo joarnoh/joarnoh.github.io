@@ -14,9 +14,9 @@ window.hutFilm=async function({beeld,pad,HUT,klein,voortgang}){
   const laad=n=>n.bezig||(n.bezig=(async()=>{const el=document.createElement('div');el.className='kubus';el.style.visibility='hidden';n.t=[];const im=[...n.z].map(z=>{const i=new Image();i.decoding='async';i.alt='';i.src=`${pad}/k/${n.i}${z}${k}.webp`;return i});[...n.z].forEach((z,j)=>{for(let a=0;a<3;a++)for(let b=0;b<3;b++){const t=document.createElement('i'),x=(a-1)*TG,y=(b-1)*TG,rs_=(TM-TG)/2-(BS-2*R)/2,bx_=rs_-a*TG,by_=rs_-b*TG;t.style.cssText=`background-image:url(${im[j].src});background-position:${bx_}px ${by_}px`;el.append(t);n.t.push({t,z:1,v:`${ZIJ[z]}translate3d(${x}px,${y}px,-${R}px)`,h:[[-1,-1],[1,-1],[1,1],[-1,1]].map(([p,q])=>DR[z]([x+p*TG/2,y+q*TG/2,-R]))})}});await Promise.all(im.map(i=>nog(()=>i.decode().catch(e=>{const u=i.src;i.src='';i.src=u;throw e}))));n.el=el;n.ok=true;vak.append(el)})().catch(e=>{n.bezig=null;throw e}));
   const weg=n=>{if(n.el){n.el.remove();n.el=null}n.ok=false;n.bezig=null;n.v=undefined};
   voortgang&&voortgang(.2);await laad(N[0]);voortgang&&voortgang(.8);laad(N[1]).catch(()=>{});
-  let W=1,H=1,bx=0,by=0,rich=1,vs=0,tijd=0;
+  let W=1,H=1,bx=0,by=0,rich=1,vs=0,tijd=0,mix=0,oi=-9,stil=0;
   const maat=(w,h)=>{W=w;H=h},deg=v=>(v*180/Math.PI).toFixed(3)+'deg';
-  function teken(s,dt,adem=1){tijd+=dt;if(Math.abs(s-vs)>1e-4)rich=s>vs?1:-1;vs=s;const q=stand(s),x=extra(s),a=W/H,w=q.w+x.zij*clamp((a-1)/.6)+clamp(bx,-.5,.5)+.004*Math.sin(tijd*.41)*adem,p=clamp(q.p+clamp(by,-.35,.35),-1.2,1.2);
+  function teken(s,dt,adem=1){tijd+=dt;const gaat=Math.abs(s-vs)>1e-4;if(gaat)rich=s>vs?1:-1;stil=gaat?0:stil+dt;vs=s;const q=stand(s),x=extra(s),a=W/H,w=q.w+x.zij*clamp((a-1)/.6)+clamp(bx,-.5,.5)+.004*Math.sin(tijd*.41)*adem,p=clamp(q.p+clamp(by,-.35,.35),-1.2,1.2);
     let fv=x.f;if(a<1){const hf=2*Math.atan(Math.tan(x.f*Math.PI/360)*(1.18+(.92-1.18)*clamp((a-.45)/.55)));fv=clamp(2*Math.atan(Math.tan(hf/2)/Math.max(a,.62))*180/Math.PI,x.f,84)}
     const P=H/2/Math.tan(fv*Math.PI/360);
     let i=0;while(i<N.length-2&&s>=N[i+1].s)i++;const A=N[i],B=N[i+1],t=clamp((s-A.s)/Math.max(1e-6,B.s-A.s));
@@ -24,7 +24,9 @@ window.hutFilm=async function({beeld,pad,HUT,klein,voortgang}){
     const th=Math.PI/2-w,basis=`translateZ(${P.toFixed(1)}px) rotateX(${deg(p)}) rotateY(${deg(th)}) `,zet=(n,o,z)=>{const m=R/n.d,dx=(q.x-n.p[0])*m,dy=(q.y-n.p[1])*m,dz=(q.z-n.p[2])*m;const v=o.toFixed(3);if(n.v!==v){n.v=v;n.el.style.opacity=v;n.el.style.visibility=o>.002?'visible':'hidden'}if(o<=.002)return;n.el.style.perspective=P.toFixed(1)+'px';n.el.style.zIndex=z;const hier=basis+`translate3d(${(-dx).toFixed(1)}px,${dz.toFixed(1)}px,${dy.toFixed(1)}px) `,ct=Math.cos(th),st=Math.sin(th),cp=Math.cos(p),sp=Math.sin(p);
       for(const t of n.t){let vis=1;for(const h of t.h){const X=h[0]-dx,Y=h[1]+dz,Z=h[2]+dy;if(Y*sp+(-X*st+Z*ct)*cp>-R*.045){vis=0;break}}if(vis!==t.z){t.z=vis;t.t.style.display=vis?'':'none'}if(vis)t.t.style.transform=hier+t.v}};
     /* tweede plek vloeit over de eerste; ontbreekt er nog een, dan blijft de dichtstbijzijnde staan */
-    const ov=glad(clamp((t-.28)/.44));let een=A.ok?A:null,twee=B.ok?B:null;if(!een&&!twee){let m=1e9;for(const n of N)if(n.ok&&Math.abs(n.s-s)<m){m=Math.abs(n.s-s);een=n}}
-    for(const n of N)if(n.ok&&n!==een&&n!==twee&&n.v!=='0'){n.v='0';n.el.style.visibility='hidden'}if(een)zet(een,1,1);if(twee)zet(twee,een&&een===A?ov:1,2)}
+    const ov=glad(clamp((t-.28)/.44));
+    /* sta je stil tussen twee plekken, dan wint de dichtstbijzijnde: één scherp beeld */
+    if(i!==oi){mix=Math.abs(i-oi)>1?ov:clamp(mix+oi-i);oi=i}mix+=((stil>.1?Math.round(ov):ov)-mix)*(1-Math.exp(-dt*(stil>.1?6:16)));if(Math.abs(mix-Math.round(mix))<.004)mix=Math.round(mix);let een=A.ok?A:null,twee=B.ok?B:null;if(!een&&!twee){let m=1e9;for(const n of N)if(n.ok&&Math.abs(n.s-s)<m){m=Math.abs(n.s-s);een=n}}
+    for(const n of N)if(n.ok&&n!==een&&n!==twee&&n.v!=='0'){n.v='0';n.el.style.visibility='hidden'}if(een)zet(een,1,1);if(twee)zet(twee,een&&een===A?mix:1,2)}
   return{soort:'film',LEN,wg,stand,maat,teken,kijk(x,y){bx=x;by=y},N}
 };

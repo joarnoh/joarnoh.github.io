@@ -234,8 +234,12 @@ async function maakWereld(){
   addEventListener('pointermove',e=>{if(e.pointerType==='mouse'){mx=e.clientX/W*2-1;my=e.clientY/H*2-1}if(wacht){const ax=Math.abs(e.clientX-px0),ay=Math.abs(e.clientY-py0);if(ay>9&&ay>ax){wacht=false}else if(ax>12&&ax>ay*1.6){wacht=false;pak=true;lx=e.clientX}}if(pak){const d=(e.clientX-lx)/W*5;lx=e.clientX;dr+=d;vd=lerp(vd,d*36,.4)}},{passive:true});
   addEventListener('pointerdown',e=>{if(e.target.closest('a,button,input,label,textarea,#form,footer,.stap,dialog')||!e.target.closest('#top,.dienst'))return;px0=e.clientX;py0=e.clientY;lx=px0;if(e.pointerType==='mouse')pak=true;else wacht=true},{passive:true});
   addEventListener('pointerup',()=>pak=wacht=false,{passive:true});addEventListener('pointercancel',()=>{pak=wacht=false},{passive:true});
-  let last=0,vy=-1;let k0=0;const TR=[1,.8,.66,.66,.5],meetTempo=tempo(4,k=>{const q=Math.min(4,k0+k);dpr=TR[q];maat();const sw=q<3;if(key.castShadow!==sw){key.castShadow=sw;lap.groep.traverse(o=>o.material&&(o.material.needsUpdate=true))}});
-  let traag=0,telt=0;function lus(now){if(opFilm&&W3&&W3.R!==R){R.dispose();return}requestAnimationFrame(lus);if(window.__film)return;const raw=(now-last)/1000;last=now;if(dlg.open)return;if(++telt>8&&raw<2&&!opFilm){traag=raw>.14?traag+1:Math.max(0,traag-2);if(traag>14)naarFilm()}const dt=Math.min(.05,raw);if(still&&scrollY===vy&&!vuil&&!pak&&Math.abs(dr)<.002)return;vy=scrollY;vuil=false;frame(dt);
+  let last=0,vy=-1;let k0=0,scherpNu=false,stilT=0,trapD=1,vorS=new Array(9).fill(0);const TR=[1,.8,.66,.66,.5],meetTempo=tempo(4,k=>{const q=Math.min(4,k0+k);dpr=TR[q];maat();const sw=q<3;if(key.castShadow!==sw){key.castShadow=sw;lap.groep.traverse(o=>o.material&&(o.material.needsUpdate=true))}});
+  let traag=0,telt=0;function lus(now){if(opFilm&&W3&&W3.R!==R){R.dispose();return}requestAnimationFrame(lus);if(window.__film)return;const raw=(now-last)/1000;last=now;if(dlg.open)return;if(++telt>8&&raw<2&&!opFilm){traag=raw>.14?traag+1:Math.max(0,traag-2);if(traag>14)naarFilm()}const dt=Math.min(.05,raw);if(still&&scrollY===vy&&!vuil&&!pak&&Math.abs(dr)<.002)return;
+    /* traag toestel: onderweg lichter, maar zodra alles stilstaat één beeld op volle scherpte */
+    if(scherpNu){if(scrollY===vy&&!vuil&&!pak&&Math.abs(mx-sx)<.02){if(voorbeeldVers&&us.uBk.value===4)frame(.016);return}scherpNu=false;stilT=0;dpr=trapD;maat()}
+    vy=scrollY;vuil=false;frame(dt);
+    if(dpr<1&&!still){const nu=[cur.x,cur.y,cur.z*.3,cur.ry*20,cur.rx*20,cur.l*.2,us.uSc.value*400,sx*9,dr*20];let b=0;nu.forEach((v,i)=>b+=Math.abs(v-vorS[i]));vorS=nu;const n=us.uBk.value;stilT=b<.03&&wis>=1&&intro>=1&&n!==2&&!(n===4&&toon==='Motion')?stilT+dt:0;if(stilT>.3){trapD=dpr;dpr=1;maat();frame(.001);vuil=false;scherpNu=true}}
     if(!still&&tm>3)meetTempo(raw)}
   let rw=innerWidth,rh=innerHeight;addEventListener('resize',()=>{if(innerWidth!==rw||Math.abs(innerHeight-rh)>150||innerWidth>900){rw=innerWidth;rh=innerHeight;maat()}});
   document.fonts?.ready.then(()=>{tekenBalk();tBalk.needsUpdate=true;voorbeeldVers=true;meet()});document.fonts?.load('800 40px Anybody').then(()=>voorbeeldVers=true);
@@ -283,7 +287,7 @@ const klaar=w=>{W3=window.__jh=w;w.meet();window.ScrollTrigger?.addEventListener
 const staat={get still(){return still},get toon(){return toon},get vers(){return voorbeeldVers},set vers(v){voorbeeldVers=v},get getypt(){return!!(F.naam.value.trim()||F.idee.value.trim())}};
 let opFilm=false;
 async function naarFilm(){if(opFilm)return;opFilm=true;
-  try{if(!window.maakFilm)await nogEens(()=>new Promise((ok,nee)=>{const s=document.createElement('script');s.src='film.js?v=3';s.onload=ok;s.onerror=nee;document.head.append(s)}));
+  try{if(!window.maakFilm)await nogEens(()=>new Promise((ok,nee)=>{const s=document.createElement('script');s.src='film.js?v=4';s.onload=ok;s.onerror=nee;document.head.append(s)}));
     klaar(await window.maakFilm({$,clamp,glad,lerp,nogEens,sleutels,tekenaar,staat,MT,tempo,balkKaart,scrolHoog,muisBij,stilKleur,STILBG,siteOp}))}
   catch(e){console.error(e);W3=window.__jh=null;root.classList.add('plat');$('#laad').classList.add('af');teksten()}}
 if(new URLSearchParams(location.search).has('film'))naarFilm();
