@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>ski/snowboard.game</title>
-<meta name="claude:search" content="A playable 3D downhill skiing and snowboarding game in Dutch. Race three computer rivals, outrun an avalanche, ride endlessly with three lives or ride freely on a blue, red or black piste, with gates, jumps, spins, flips and a turbo. Cinematic alpine light with morning sun, sunset and an aurora night, with an orchestral title theme in the menu, plus surf, funk and acoustic music with volume sliders, or your own music file. Works with keyboard and touch. Also: ski game, snowboard game, winter sports arcade racer.">
+<meta name="claude:search" content="A playable 3D downhill skiing and snowboarding game in Dutch. Race three computer rivals, outrun an avalanche, ride endlessly with three lives, compare scores on an online leaderboard or ride freely on a blue, red or black piste, with gates, jumps, spins, flips and a turbo. Cinematic alpine light with morning sun, sunset and an aurora night, with an orchestral title theme in the menu, plus surf, funk and acoustic music with volume sliders, or your own music file. Works with keyboard and touch. Also: ski game, snowboard game, winter sports arcade racer.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="manifest" href="app.webmanifest">
 <link rel="apple-touch-icon" href="icoon-180.png">
@@ -40,7 +40,16 @@ h2{font-size:40px}
 .row button{background:var(--mist);border-radius:5px;font-weight:600;font-size:20px;line-height:1.1;padding:8px 4px;transition:background .15s}
 .row button[aria-pressed=true]{background:var(--ink);color:#fff}
 .row small{display:block;font-size:14px;font-weight:500;margin-top:2px}
-.row.extra button{font-size:18px}.vs svg{vertical-align:-3px}
+.row.extra button{font-size:17px;padding-inline:2px}
+#rl{margin-top:16px;padding:12px;background:var(--mist);border-radius:6px}#rl label{display:block;font-weight:600;font-size:18px;margin-bottom:6px}
+#rl div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px}
+#naam{font:inherit;font-size:20px;font-weight:600;color:var(--ink);background:#fff;border:2px solid var(--ink);border-radius:5px;padding:0 10px;height:48px;width:100%;-webkit-user-select:text;user-select:text}
+#naam:focus-visible{outline:3px solid var(--hot);outline-offset:1px}#rl button{background:var(--ink);color:#fff;border-radius:5px;font-weight:700;padding:0 16px}#rl button:disabled{opacity:.6}
+#rl p,#rls{margin:6px 0 0;font-size:15px}#rls{font-size:18px;font-weight:600;margin-top:12px}#rls:empty{display:none}
+#rang{left:50%;top:50%;transform:translate(-50%,-50%);width:min(440px,calc(100% - 24px))}#rang h2{margin-bottom:12px}#rang .row{margin-bottom:6px}#rang .row button{min-height:44px;font-size:17px;padding:4px 1px;letter-spacing:-.01em}
+#rang:not([hidden]){display:flex;flex-direction:column;overflow:hidden}#rang>*{flex:none}#rang #rt{flex:1 1 auto;min-height:150px;margin-top:6px;overflow-y:auto;overscroll-behavior:contain}#rang .go{margin-top:12px}#rt ol{margin:0;padding:0;list-style:none}#rt li{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:2px 8px;align-items:baseline;padding:6px 8px;border-radius:4px;font-size:19px}
+#rt li+li{border-top:1px solid var(--mist)}#rt li b{font-variant-numeric:tabular-nums}#rt li span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}#rt li small{grid-column:2/-1;font-size:15px}
+#rt li.ik{background:var(--ink);color:#fff}#rt li.los{border:0;position:sticky;bottom:0}#rt p{margin:0;padding:28px 8px;text-align:center}#rt a{color:inherit;font-weight:700}.vs svg{vertical-align:-3px}
 #vol{left:50%;top:50%;transform:translate(-50%,-50%)}#vol ol{margin:12px 0 0;padding-left:22px;font-size:19px}#vol li{margin-top:6px}
 #gel{left:50%;top:50%;transform:translate(-50%,-50%)}#gel label{display:flex;justify-content:space-between;font-weight:600;font-size:20px;margin-top:16px}
 #gel h2{margin-bottom:14px}#trk{grid-auto-flow:row;grid-template-columns:repeat(2,minmax(0,1fr))}#trk button:last-child{grid-column:1/-1}#gnote{margin:8px 0 0;font-size:16px;overflow-wrap:anywhere}
@@ -75,7 +84,7 @@ input[type=range]:focus-visible{outline:3px solid var(--hot);border-radius:6px}
     <button data-v="board">Snowboard<small>meer lucht</small></button>
     <button id="jas" aria-label="Andere jas">Jas<span></span></button></div>
   <button class="go" id="start">Naar beneden</button>
-  <div class="row extra"><button id="gb1">Instellingen</button><button id="fsm" class="vs"></button></div>
+  <div class="row extra"><button id="rb1">Ranglijst</button><button id="gb1">Instellingen</button><button id="fsm" class="vs"></button></div>
   <p id="rec">&nbsp;</p></div>
 </section>
 
@@ -137,7 +146,14 @@ dd{margin:0;font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
   <button class="go" id="res">Verder</button>
   <button class="sec" id="gb2">Instellingen</button><button class="sec" id="quit">Terug naar menu</button></section>
 <section class="panel" id="end" hidden><h2 id="et">Beneden!</h2><div id="big"></div><p id="nr"></p><ol id="uit"></ol><dl id="st"></dl>
-  <button class="go" id="again">Nog een keer</button><button class="sec" id="back">Naar menu</button></section>
+  <form id="rl" hidden><label for="naam">Zet je score op de ranglijst</label><div><input id="naam" maxlength="12" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="send" placeholder="Bijnaam"><button>Plaatsen</button></div><p>Je bijnaam en score zijn voor iedereen zichtbaar.</p></form>
+  <p id="rls" role="status"></p>
+  <button class="go" id="again">Nog een keer</button><button class="sec" id="rb2">Ranglijst</button><button class="sec" id="back">Naar menu</button></section>
+<section class="panel" id="rang" hidden><h2>Ranglijst</h2>
+  <div class="row" id="rv" role="group" aria-label="Spelvorm"><button data-v="race">Race</button><button data-v="lawine">Lawine</button><button data-v="eind">Eindeloos</button><button data-v="vrij">Vrij</button></div>
+  <div class="row" id="rp" role="group" aria-label="Piste"><button data-v="0"><i style="background:#1c74e8"></i>Blauw</button><button data-v="1"><i style="background:#e8281c"></i>Rood</button><button data-v="2"><i style="background:#000"></i>Zwart</button></div>
+  <div class="row" id="rw" role="group" aria-label="Periode"><button data-v="ooit">Beste ooit</button><button data-v="week">Deze week</button></div>
+  <div id="rt" aria-live="polite"></div><button class="go" id="rok">Terug</button></section>
 <section class="panel" id="gel" hidden><h2>Instellingen</h2>
   <p style="margin:0 0 6px;font-weight:600">Muziek tijdens het rijden</p>
   <div class="row" id="trk" role="group" aria-label="Nummer tijdens het rijden"></div><input type="file" id="ownf" accept="audio/*" hidden><p id="gnote" aria-live="polite"></p>
@@ -749,7 +765,7 @@ function land(Q){const nS=round(Q.spin/PI),nF=round(Q.flip/(2*PI)),eS=abs(Q.spin
  Q.kant=Q.flip-nF*2*PI;
  Q.rest=Q.spin-floor(Q.spin/(2*PI)+.5)*2*PI;Q.flip=0;Q.spin=0;if(Q!==P)return;
  const n=[],deg=abs(nS)*180;if(deg)n.push(String(deg));if(nF){const f=nF>0?'frontflip':'backflip';n.push(abs(nF)>1?(abs(nF)===2?'dubbele ':abs(nF)+'× ')+f:f)}
- if(n.length){combo++;const s=n.join(' + '),v=(deg/180*120+abs(nF)*400+P.at*80)*(1+.1*combo);pts(v);fuel(.18+deg/1800+abs(nF)*.25);if(v>bestPts){bestPts=v;bestTrick=s}pop(s[0].toUpperCase()+s.slice(1),'+'+round(v));[660,880,1175].forEach((f,i)=>tone(f,.16,.12,'triangle',f,i*.07));P.v+=2.5}
+ if(n.length){combo++;const s=n.join(' + '),v=(deg/180*120+abs(nF)*400+P.at*80)*(1+.1*min(combo,20));pts(v);fuel(.18+deg/1800+abs(nF)*.25);if(v>bestPts){bestPts=v;bestTrick=s}pop(s[0].toUpperCase()+s.slice(1),'+'+round(v));[660,880,1175].forEach((f,i)=>tone(f,.16,.12,'triangle',f,i*.07));P.v+=2.5}
  else if(P.at>.9){const v=P.at*90;pts(v);fuel(.1);pop('Mooie sprong','+'+round(v))}}
 /* natuurkunde, gelijk voor speler en rivalen */
 function phys(Q,gear,ix,iy,dt,stop){const g=G[gear],B=gear==='board',my=Q===P;Q.safe-=dt;
@@ -821,15 +837,16 @@ function step(dt){const fin=state==='fin',ix=fin?0:inX(),iy=fin?(P.air?0:1):inY(
  if(!fin&&P.d>=C.L)finish()}
 const fmt=t=>floor(t/60)+':'+(t%60<10?'0':'')+(floor(t*10)/10%60).toFixed(1).replace('.',',');
 const nf=n=>round(n).toLocaleString('nl-NL'),key=()=>pref.mode+pref.gear+pref.piste;
-function sheet(title,ex,ver){const o=pref.best[key()],rec=!lost&&(!o||score>o.s);if(!lost){pref.best[key()]={s:max(score,o?o.s:0),t:min(tm,o?o.t:1e9),...(ver?{m:max(ver,o?.m||0)}:{})};save()}const list=racing()?[{n:'Jij',t:tm,ik:1},...RIV.map(r=>({n:r.n,t:r.P.done||tm+(C.L-r.P.d)/max(15,r.P.v)}))].sort((a,b)=>a.t-b.t):[],T1=tm,S1=score;
- return()=>{$('hud').hidden=true;$('end').hidden=false;$('et').textContent=title;$('big').textContent=nf(S1);$('nr').textContent=lost?'punten. '+ex:rec?'punten, een nieuw record':'punten. Record: '+nf(o.s);
+let rit=null,uitslag=null;
+function sheet(title,ex,ver){const o=pref.best[key()],rec=!lost&&(!o||score>o.s);if(!lost){pref.best[key()]={s:max(score,o?o.s:0),t:min(tm,o?o.t:1e9),...(ver?{m:max(ver,o?.m||0)}:{})};save()}uitslag=lost?null:{rit,score,tijd:round(tm*10)/10,...(ver?{afstand:ver}:{})};const list=racing()?[{n:'Jij',t:tm,ik:1},...RIV.map(r=>({n:r.n,t:r.P.done||tm+(C.L-r.P.d)/max(15,r.P.v)}))].sort((a,b)=>a.t-b.t):[],T1=tm,S1=score;
+ return()=>{$('hud').hidden=true;$('end').hidden=false;scoreForm();$('et').textContent=title;$('big').textContent=nf(S1);$('nr').textContent=lost?'punten. '+ex:rec?'punten, een nieuw record':'punten. Record: '+nf(o.s);
   $('uit').replaceChildren(...list.map((r,i)=>{const l=document.createElement('li');if(r.ik)l.className='ik';for(const t of[i+1+'.',r.n,fmt(r.t)]){const s=document.createElement('span');s.textContent=t;l.append(s)}return l}));
   $('st').replaceChildren(...[...(ver?[['Afstand',nf(ver)+' m']]:[]),...(racing()?[]:[['Tijd',fmt(T1)]]),['Poortjes',ver?nf(hit):hit+' van '+gates.length],['Topsnelheid',round(maxV*3.6)+' km/u'],['Beste truc',bestTrick||'geen']].flatMap(([a,b])=>{const x=document.createElement('dt'),y=document.createElement('dd');x.textContent=a;y.textContent=b;return[x,y]}));$('again').focus({preventScroll:true})}}
 let endT=0;
 function finish(){P.done=tm;state='fin';P.tb=false;const r=rank();score+=max(0,round((C.L/17*1.15-tm)*25))+(racing()?[1500,700,300,0][r-1]:pref.mode==='lawine'?1500:0);
  [523,659,784,1047].forEach((f,i)=>tone(f,.35,.18,'triangle',f,i*.12));fw=.01;smp(cheer,1,.7);smp(cheer,.94,.5,3);pop(racing()?(r===1?'Gewonnen!':r+'e plaats'):pref.mode==='lawine'?'Ontsnapt!':'Beneden!');
  const s=sheet(racing()?(r===1?'Gewonnen!':r+'e plaats'):pref.mode==='lawine'?'Ontsnapt!':'Beneden!','');clearTimeout(endT);endT=setTimeout(()=>{if(state==='fin')s()},4200)}
-function eindRit(){const m=round(P.d),s=sheet('Rit voorbij','',m);clearTimeout(endT);endT=setTimeout(()=>{if(state!=='play'&&state!=='pause')return;state='over';s()},1500)}
+function eindRit(){const m=max(1,floor(P.d)),s=sheet('Rit voorbij','',m);clearTimeout(endT);endT=setTimeout(()=>{if(state!=='play'&&state!=='pause')return;state='over';s()},1500)}
 function lose(){state='over';lost=true;shake=1;$('wit').style.opacity=1;tone(70,1.4,.6,'sine',28);const s=sheet('Ingesneeuwd',`Nog ${nf(max(0,C.L-P.d))} meter tot het dal`);clearTimeout(endT);endT=setTimeout(()=>{if(state!=='over')return;s();$('wit').style.opacity=.55},1300)}
 
 /* ---------- beeld per frame ---------- */
@@ -879,7 +896,7 @@ function frame(now){if(!run)return;requestAnimationFrame(frame);const real=(now-
 
 /* ---------- bediening ---------- */
 const KM={ArrowLeft:'l',KeyA:'l',ArrowRight:'r',KeyD:'r',ArrowUp:'u',KeyW:'u',ArrowDown:'d',KeyS:'d',ShiftLeft:'b',ShiftRight:'b'};
-addEventListener('keydown',e=>{if(!['play','intro','pause','fin'].includes(state))return;if(KM[e.code]){keys[KM[e.code]]=1;e.preventDefault()}
+addEventListener('keydown',e=>{if(e.target.closest?.('input'))return;if(!['play','intro','pause','fin'].includes(state))return;if(KM[e.code]){keys[KM[e.code]]=1;e.preventDefault()}
  if(state==='play'&&e.code==='Space'){if(!e.repeat)jumpQ=.18;e.preventDefault()}
  if(!e.repeat&&(e.code==='KeyP'||e.code==='Escape'))setPause(state!=='pause')});
 addEventListener('keyup',e=>{if(KM[e.code])keys[KM[e.code]]=0});
@@ -914,8 +931,8 @@ function paint(){for(const id of['mode','gear','piste'])for(const b of $(id).chi
  const o=pref.best[key()];$('rec').textContent=o?o.m?`Jouw record: ${nf(o.s)} punten, ${nf(o.m)} m`:`Jouw record: ${nf(o.s)} punten, ${fmt(o.t)}`:eind()?'Drie levens, steeds moeilijker':`${nf(PISTES[pref.piste].L)} meter afdaling`}
 for(const id of['mode','gear','piste'])$(id).onclick=e=>{const b=e.target.closest('button');if(!b||!b.dataset.v)return;const v=id==='piste'?+b.dataset.v:b.dataset.v;if(pref[id]===v)return;const was=eind();pref[id]=v;paint();save();if(id==='piste'||was!==eind())loadPiste()};
 $('jas').onclick=()=>{pref.kleur=(pref.kleur+1)%JAS.length;paint();save()};
-function menu(){clearTimeout(endT);state='menu';av.on=false;for(const i of['hud','end','pz'])$(i).hidden=true;$('menu').hidden=false;AC?.resume();reset();paint();plAt=1e9;volumes();playTrack();camera(.01)}
-function play(){clearTimeout(endT);state='intro';if(eind())loadPiste();audio();volumes();reset();plAt=1e9;n0=30;ft=[];introT=0;acc=0;jumpQ=0;draw.r=draw.n=-1;av.on=pref.mode==='lawine';for(const i of['menu','end','pz'])$(i).hidden=true;$('hud').hidden=false;$('pop').className='';$('rk').hidden=!racing()&&!eind();$('prog').hidden=eind();for(const r of RIV)r.dot.hidden=!racing();$('warn').hidden=!av.on;camYaw=0;camera(.01,true);document.activeElement?.blur();
+function menu(){clearTimeout(endT);state='menu';av.on=false;for(const i of['hud','end','pz','rang'])$(i).hidden=true;$('menu').hidden=false;AC?.resume();reset();paint();plAt=1e9;volumes();playTrack();camera(.01)}
+function play(){clearTimeout(endT);nieuweRit();state='intro';if(eind())loadPiste();audio();volumes();reset();plAt=1e9;n0=30;ft=[];introT=0;acc=0;jumpQ=0;draw.r=draw.n=-1;av.on=pref.mode==='lawine';for(const i of['menu','end','pz'])$(i).hidden=true;$('hud').hidden=false;$('pop').className='';$('rk').hidden=!racing()&&!eind();$('prog').hidden=eind();for(const r of RIV)r.dot.hidden=!racing();$('warn').hidden=!av.on;camYaw=0;camera(.01,true);document.activeElement?.blur();
  const h=$('hint');h.textContent=coarse?'Sleep om te sturen: omhoog hurken, omlaag remmen. In de lucht maak je zo trucs, en die vullen je turbo.':'Pijltjes: sturen, hurken, remmen. Spatie: springen. Shift: turbo. In de lucht maak je met de pijltjes trucs.';h.style.opacity=1;h.hidden=(pref.n||0)>2;pref.n=(pref.n||0)+1;save();clearTimeout(play.t);play.t=setTimeout(()=>h.style.opacity=0,7000)}
 /* volledig scherm; sommige browsers (vooral op iPhone) staan het websites niet toe, dan volgt uitleg */
 const doc=document,de=doc.documentElement,isFs=()=>doc.fullscreenElement||doc.webkitFullscreenElement,app=matchMedia('(display-mode:standalone),(display-mode:fullscreen)').matches&&!isFs()||navigator.standalone===true;
@@ -926,7 +943,34 @@ let volFrom='';function fsHelp(){if(state==='play'||state==='intro')setPause(tru
 async function fsToggle(){try{if(isFs()){await(doc.exitFullscreen||doc.webkitExitFullscreen).call(doc);return}const f=de.requestFullscreen||de.webkitRequestFullscreen;if(!f)return fsHelp();await f.call(de,{navigationUI:'hide'});if(!('onfullscreenchange'in doc))setTimeout(fsUI,300)}catch(e){fsHelp()}}
 $('fs').onclick=e=>{e.currentTarget.blur();fsToggle()};$('fsm').onclick=fsToggle;$('vok').onclick=()=>{$('vol').hidden=true;$(volFrom==='pause'?'pz':'menu').hidden=false};
 for(const e of['fullscreenchange','webkitfullscreenchange'])doc.addEventListener(e,()=>{fsUI();dirty=true;for(const k in keys)keys[k]=0});fsUI();
-addEventListener('keydown',e=>{if(e.code==='KeyF'&&!e.repeat&&!e.ctrlKey&&!e.metaKey)fsToggle()});
+addEventListener('keydown',e=>{if(e.code==='KeyF'&&!e.target.closest?.('input')&&!e.repeat&&!e.ctrlKey&&!e.metaKey)fsToggle()});
+/* ---------- ranglijst ----------
+   Bij de start geeft de server een ondertekend ritbewijs; zonder geldig bewijs en genoeg verstreken tijd telt een score niet. */
+const RURL='https://skigame-ranglijst.jh-studio.workers.dev',RHOST='joarnoh.github.io',opSite=location.hostname===RHOST;
+async function vraag(pad,data,wacht=9000){const c=new AbortController(),t=setTimeout(()=>c.abort(),wacht);try{const q=await fetch(RURL+pad,{signal:c.signal,cache:'no-store',...(data?{method:'POST',body:JSON.stringify(data)}:{})});return{status:q.status,...await q.json()}}finally{clearTimeout(t)}}
+function nieuweRit(){uitslag=null;const q=rit={vorm:pref.mode,piste:pref.piste,gear:pref.gear,token:null};if(!opSite)return;const t0=performance.now();
+ (async()=>{for(let i=0;i<3&&rit===q&&performance.now()-t0<4500;i++){try{const a=await vraag('/start',{vorm:q.vorm,piste:q.piste,gear:q.gear},2200);if(a.token){q.token=a.token;return}if(a.status!==500)return}catch(e){}await new Promise(y=>setTimeout(y,300))}})()}
+const zeg=t=>$('rls').textContent=t;
+function scoreForm(){const u=uitslag;zeg('');$('rl').hidden=true;if(!u||!opSite||u.score<1)return;if(!u.rit?.token){zeg('Geen verbinding met de ranglijst bij de start, dus deze rit telt niet mee.');return}$('naam').value=pref.naam||'';$('rl').hidden=false}
+const FOUT={naam:'Deze bijnaam kan niet. Kies 2 tot 12 letters of cijfers.',druk:'Even rustig aan. Probeer het over een minuut opnieuw.',verlopen:'Deze rit is te lang geleden om nog te plaatsen.'};
+$('rl').onsubmit=async e=>{e.preventDefault();const u=uitslag,b=$('rl').querySelector('button'),n=$('naam').value.replace(/\s+/g,' ').trim();if(!u||b.disabled)return;if([...n].length<2){zeg(FOUT.naam);$('naam').focus();return}
+ b.disabled=true;zeg('Bezig met plaatsen...');let a;try{a=await vraag('/score',{token:u.rit.token,naam:n,score:u.score,tijd:u.tijd,afstand:u.afstand})}catch(x){a={fout:'net'}}b.disabled=false;if(uitslag!==u)return;
+ if(a.ok){pref.naam=a.naam;save();$('rl').hidden=true;$('naam').blur();zeg(`Je staat ${a.ooit.plek}e van iedereen en ${a.week.plek}e deze week.`+(a.ooit.score>u.score?` Je beste score blijft ${nf(a.ooit.score)}.`:''));rv.vorm=u.rit.vorm;rv.piste=u.rit.piste;tone(784,.2,.18);tone(1047,.3,.18,'triangle',1047,.12)}
+ else if(a.fout==='dubbel'){pref.naam=n;save();$('rl').hidden=true;zeg('Deze rit staat er al op.')}
+ else if(a.fout==='net'||a.fout==='storing')zeg('Geen verbinding met de ranglijst. Probeer het nog eens.');
+ else{zeg(FOUT[a.fout]||'Deze rit kon niet worden gecontroleerd en is niet geplaatst.');if(a.fout==='naam')$('naam').focus();else if(a.fout!=='druk')$('rl').hidden=true}};
+const rv={vorm:'race',piste:0,periode:'ooit'};let rNr=0,rVan='menu';
+function regel(x,los){const l=document.createElement('li');if(pref.naam&&x.naam.toLowerCase()===pref.naam.toLowerCase())l.className='ik';if(los)l.className='ik los';const e=(t,q)=>{const n=document.createElement(t);n.textContent=q;l.append(n)};e('b',x.plek+'.');e('span',x.naam);e('b',nf(x.score));e('small',(x.gear==='board'?'Snowboard':"Ski's")+', '+(rv.vorm==='eind'?nf(x.afstand)+' m':fmt(x.tijd)));return l}
+async function toonRang(){for(const[i,k]of[['rv','vorm'],['rp','piste'],['rw','periode']])for(const b of $(i).children)b.setAttribute('aria-pressed',b.dataset.v===String(rv[k]));
+ const t=$('rt'),nr=++rNr,p=q=>{const e=document.createElement('p');e.textContent=q;t.replaceChildren(e);return e};
+ if(!opSite){const e=p('De ranglijst werkt op de eigen site van de game: '),a=document.createElement('a');a.href='https://'+RHOST+'/ski-snowboard.game/';a.textContent='ski/snowboard.game';e.append(a);return}
+ if(!t.querySelector('ol'))p('Laden...');let a;try{a=await vraag(`/top?vorm=${rv.vorm}&piste=${rv.piste}&periode=${rv.periode}`+(pref.naam?'&naam='+encodeURIComponent(pref.naam):''))}catch(e){a={}}if(nr!==rNr)return;
+ if(!a.top){p('De ranglijst is nu niet bereikbaar. ');const b=document.createElement('button');b.className='sec';b.textContent='Opnieuw proberen';b.onclick=toonRang;t.append(b);return}
+ if(!a.top.length){p(rv.periode==='week'?'Deze week staat hier nog niemand op. Word jij de eerste?':'Hier staat nog niemand op. Word jij de eerste?');return}
+ const o=document.createElement('ol');o.append(...a.top.map(x=>regel(x)));if(a.ik&&a.ik.plek>a.top.length)o.append(regel(a.ik,1));t.replaceChildren(o)}
+for(const[i,k]of[['rv','vorm'],['rp','piste'],['rw','periode']])$(i).onclick=e=>{const b=e.target.closest('button');if(!b)return;rv[k]=k==='piste'?+b.dataset.v:b.dataset.v;toonRang()};
+const openRang=van=>{rVan=van;const q=van==='end'&&rit?rit:{vorm:pref.mode,piste:pref.piste};rv.vorm=q.vorm;rv.piste=q.piste;$(van).hidden=true;$('rang').hidden=false;$('rt').replaceChildren();toonRang()};
+$('rb1').onclick=()=>openRang('menu');$('rb2').onclick=()=>openRang('end');$('rok').onclick=()=>{rNr++;$('rang').hidden=true;$(rVan).hidden=false};
 $('start').onclick=play;$('again').onclick=play;$('back').onclick=$('quit').onclick=menu;
 
 function boot(){size();loadPiste();menu();
