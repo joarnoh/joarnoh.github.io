@@ -1,0 +1,46 @@
+// Toont de site van JH Studio op jhstudio.nl. De bestanden blijven op GitHub Pages staan, in de map jh-studio.
+const BRON = "https://joarnoh.github.io";
+const MAP = "/jh-studio";
+
+export default {
+  async fetch(request) {
+    const url = new URL(request.url);
+    if (url.hostname !== "jhstudio.nl" || url.protocol !== "https:") {
+      return Response.redirect(`https://jhstudio.nl${url.pathname}${url.search}`, 301);
+    }
+    if (url.pathname === MAP || url.pathname.startsWith(MAP + "/")) {
+      return Response.redirect(`https://jhstudio.nl${url.pathname.slice(MAP.length) || "/"}${url.search}`, 301);
+    }
+    if (request.method !== "GET" && request.method !== "HEAD") {
+      return new Response("Niet toegestaan", { status: 405, headers: { Allow: "GET, HEAD" } });
+    }
+    if (url.pathname === "/robots.txt") {
+      return new Response("User-agent: *\nAllow: /\n", { headers: { "Content-Type": "text/plain; charset=utf-8" } });
+    }
+
+    const vraag = new Headers();
+    for (const naam of ["Accept", "Range", "If-None-Match", "If-Modified-Since", "If-Range"]) {
+      const waarde = request.headers.get(naam);
+      if (waarde) vraag.set(naam, waarde);
+    }
+    let bron;
+    try {
+      bron = await fetch(BRON + MAP + url.pathname + url.search, { method: request.method, headers: vraag, redirect: "manual" });
+    } catch (fout) {
+      console.error(JSON.stringify({ wat: "bron onbereikbaar", pad: url.pathname, fout: String(fout) }));
+      return new Response("De site is even niet bereikbaar. Probeer het zo nog eens.", { status: 502, headers: { "Content-Type": "text/plain; charset=utf-8" } });
+    }
+
+    const kop = new Headers(bron.headers);
+    for (const naam of ["Access-Control-Allow-Origin", "X-GitHub-Request-Id", "X-Served-By", "X-Cache", "X-Cache-Hits", "X-Timer", "X-Fastly-Request-ID", "Via", "Server", "Set-Cookie"]) kop.delete(naam);
+    kop.set("X-Content-Type-Options", "nosniff");
+    kop.set("X-Frame-Options", "SAMEORIGIN");
+    kop.set("Referrer-Policy", "strict-origin-when-cross-origin");
+    const naar = kop.get("Location");
+    if (naar) {
+      const doel = new URL(naar, BRON);
+      if (doel.origin === BRON && doel.pathname.startsWith(MAP + "/")) kop.set("Location", "https://jhstudio.nl" + doel.pathname.slice(MAP.length) + doel.search);
+    }
+    return new Response(bron.body, { status: bron.status, statusText: bron.statusText, headers: kop });
+  },
+};

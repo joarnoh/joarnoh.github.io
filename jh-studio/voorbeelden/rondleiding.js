@@ -3,7 +3,7 @@
   const $=s=>document.querySelector(s),q=new URLSearchParams(location.search),HUT=HUTTEN[q.get('hut')]||HUTTEN.valkennest,basis='../img/hut',pad=basis+'/'+HUT.id,clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),glad=t=>t*t*(3-2*t),RIJ=['valkennest','grauwe-wand','laatste-licht'],VOLG=HUTTEN[RIJ[(RIJ.indexOf(HUT.id)+1)%RIJ.length]];
   const klein=Math.min(innerWidth,innerHeight)<700,staand=innerHeight>innerWidth;document.title=`${HUT.naam} in 3D, Hoogland berghutten`;
   const beeld=$('#beeld'),baan=$('#baan'),lijn=$('#lijn'),laad=$('#laad'),poster=$('#poster');poster.src=`${pad}/start${staand?'-staand':''}.jpg`;
-  if(document.referrer.includes('/jh-studio/')&&history.length>1)$('#sluit').onclick=e=>{e.preventDefault();history.back()};
+  if(document.referrer.startsWith(location.origin+'/')&&history.length>1)$('#sluit').onclick=e=>{e.preventDefault();history.back()};
   let still=false;try{const k=localStorage.getItem('jh-still');still=k===null?matchMedia('(prefers-reduced-motion:reduce)').matches:k==='1'}catch{}
   /* teksten */
   $('#teksten').innerHTML=HUT.tekst.map((t,i)=>`<div class="tekst"><h${i?2:1}>${t.kop}</h${i?2:1}><p>${t.p}</p>${t.knop?`<div class="kn"><a href="hoogland.html?hut=${HUT.id}#bo">Reserveer een bed</a>${VOLG?`<a class="wit" href="hut.html?hut=${VOLG.id}">Naar ${VOLG.naam}</a>`:''}</div>`:''}</div>`).join('');const TK=[...document.querySelectorAll('.tekst')];
