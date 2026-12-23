@@ -1,6 +1,6 @@
 {
 /* ───── Instelling: het adres voor wie liever mailt ───── */
-const EMAIL='joarnoh@gmail.com';
+const EMAIL='info@jhstudio.nl';
 
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],root=document.documentElement;
 const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),glad=t=>t*t*(3-2*t),lerp=(a,b,t)=>a+(b-a)*t,TAU=Math.PI*2;

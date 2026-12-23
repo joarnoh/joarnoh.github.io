@@ -15,7 +15,7 @@ export default {
       return new Response("Niet toegestaan", { status: 405, headers: { Allow: "GET, HEAD" } });
     }
     if (url.pathname === "/robots.txt") {
-      return new Response("User-agent: *\nAllow: /\n", { headers: { "Content-Type": "text/plain; charset=utf-8" } });
+      return new Response("User-agent: *\nAllow: /\n\nSitemap: https://jhstudio.nl/sitemap.xml\n", { headers: { "Content-Type": "text/plain; charset=utf-8" } });
     }
 
     const vraag = new Headers();

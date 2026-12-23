@@ -1,5 +1,5 @@
 /* Contactformulier van de hoofdpagina. Versturen en de controle op bots zitten in formulier.js, de echte controles op de server. */
-(()=>{const $=s=>document.querySelector(s),EMAIL='joarnoh@gmail.com',rustig=matchMedia('(prefers-reduced-motion:reduce)'),F={naam:$('#naam'),mail:$('#mail'),idee:$('#idee')};
+(()=>{const $=s=>document.querySelector(s),EMAIL='info@jhstudio.nl',rustig=matchMedia('(prefers-reduced-motion:reduce)'),F={naam:$('#naam'),mail:$('#mail'),idee:$('#idee')};
   /* [naam in het postvak, tekst voor de bezoeker, soort, wat] */
   const PAKKET={een:['Eén pagina','Pakket Eén pagina, € 295','zzp',['Website']],website:['Website','Pakket Website, € 595','pro',['Website']],motion:['Motion','Pakket Motion, € 995','pro',['Website','Motion']],'3d':['3D','Pakket 3D, € 1.695','pro',['Website','Motion','3D']],automatisering:['Automatisering','','auto',[]]};
   const SOORT={pro:['',['Website']],zzp:['Eén pagina',['Website']],auto:['Automatisering',[]],weet:['',[]]},NAAM={pro:'een professionele website',zzp:'een website voor zzp of klein bedrijf',auto:'automatisering of een dashboard',weet:'iets waar ik nog over twijfel'};
