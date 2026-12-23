@@ -79,6 +79,7 @@ end $$;
 -- 2. Postvak. Alleen het account van de eigenaar, en alleen nadat er een code van zijn telefoon is ingevuld.
 --    Het slot hangt aan één inlogsessie en gaat na twaalf uur vanzelf weer dicht. Het hoort alleen bij het postvak:
 --    voor inloggen bij Thuisinventaris verandert er niets.
+--    Elke update en delete heeft een where: via de API weigert Supabase (safeupdate) ze anders.
 create table if not exists jh.slot (
   een boolean primary key default true check (een),
   geheim bytea check (octet_length(geheim) = 20),            -- gedeeld met de codes-app van de eigenaar (RFC 6238)
@@ -192,7 +193,7 @@ begin
   -- Dezelfde sessie krijgt dezelfde sleutel terug: de telefoon laadt de pagina soms opnieuw als je even in de codes-app bent.
   if s.nieuw_sessie is distinct from v_sessie or s.nieuw_tot is null or s.nieuw_tot <= now() then
     s.nieuw_geheim := extensions.gen_random_bytes(20);
-    update jh.slot set nieuw_geheim = s.nieuw_geheim, nieuw_sessie = v_sessie, nieuw_tot = now() + interval '1 hour';
+    update jh.slot set nieuw_geheim = s.nieuw_geheim, nieuw_sessie = v_sessie, nieuw_tot = now() + interval '1 hour' where een;
   end if;
   return jsonb_build_object('sleutel', jh.base32(s.nieuw_geheim));
 end $$;
@@ -209,13 +210,13 @@ begin
   if jh.wachttijd(s.fouten) > 0 then return jsonb_build_object('ok', false, 'fout', 'wacht', 'wacht', jh.wachttijd(s.fouten)); end if;
   v_stap := jh.stap_van(s.nieuw_geheim, p_code, 0);
   if v_stap is null then
-    update jh.slot set fouten = array(select t from unnest(s.fouten) t where t > now() - interval '1 day') || now();
+    update jh.slot set fouten = array(select t from unnest(s.fouten) t where t > now() - interval '1 day') || now() where een;
     return jsonb_build_object('ok', false, 'fout', 'code');
   end if;
   select array_agg(left(jh.base32(extensions.gen_random_bytes(10)), 10)) into v_nood from generate_series(1, 8);
   update jh.slot set geheim = s.nieuw_geheim, laatste_stap = v_stap, sinds = now(), nieuw_geheim = null, nieuw_sessie = null, nieuw_tot = null, fouten = '{}',
-    noodcodes = array(select encode(sha256(convert_to(n, 'UTF8')), 'hex') from unnest(v_nood) n);
-  delete from jh.open_sessies;                               -- andere apparaten vragen de nieuwe code
+    noodcodes = array(select encode(sha256(convert_to(n, 'UTF8')), 'hex') from unnest(v_nood) n) where een;
+  delete from jh.open_sessies where sessie is not null;      -- andere apparaten vragen de nieuwe code
   perform jh.zet_open(v_sessie);
   return jsonb_build_object('ok', true, 'noodcodes', to_jsonb(v_nood));
 end $$;
@@ -231,7 +232,7 @@ begin
   if char_length(v_code) = 10 then
     v_hash := encode(sha256(convert_to(translate(v_code, '018', 'OIB'), 'UTF8')), 'hex');
     if v_hash = any (s.noodcodes) then
-      update jh.slot set noodcodes = array_remove(noodcodes, v_hash), fouten = '{}';
+      update jh.slot set noodcodes = array_remove(noodcodes, v_hash), fouten = '{}' where een;
       perform jh.zet_open(v_sessie);
       return jsonb_build_object('ok', true, 'nood', true);
     end if;
@@ -239,12 +240,12 @@ begin
     v_stap := jh.stap_van(s.geheim, v_code, s.laatste_stap);
     if v_stap = 0 then return jsonb_build_object('ok', false, 'fout', 'gebruikt'); end if;
     if v_stap is not null then
-      update jh.slot set laatste_stap = v_stap, fouten = '{}';
+      update jh.slot set laatste_stap = v_stap, fouten = '{}' where een;
       perform jh.zet_open(v_sessie);
       return jsonb_build_object('ok', true);
     end if;
   end if;
-  update jh.slot set fouten = array(select t from unnest(s.fouten) t where t > now() - interval '1 day') || now() returning fouten into s.fouten;
+  update jh.slot set fouten = array(select t from unnest(s.fouten) t where t > now() - interval '1 day') || now() where een returning fouten into s.fouten;
   return jsonb_build_object('ok', false, 'fout', 'code', 'wacht', jh.wachttijd(s.fouten));
 end $$;
 

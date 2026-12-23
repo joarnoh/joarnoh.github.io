@@ -31,8 +31,8 @@ Dit is met opzet niet de tweestapscontrole van Supabase zelf. Die logt bij elke 
 Telefoon én noodcodes kwijt? Voer in de SQL-editor van Supabase dit uit en stel daarna meteen een nieuwe code in:
 
 ```sql
-update jh.slot set geheim = null, noodcodes = '{}', fouten = '{}', laatste_stap = 0;
-delete from jh.open_sessies;
+update jh.slot set geheim = null, noodcodes = '{}', fouten = '{}', laatste_stap = 0 where een;
+delete from jh.open_sessies where sessie is not null;
 ```
 
 ## Instellingen van de Worker
