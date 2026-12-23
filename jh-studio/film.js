@@ -29,10 +29,13 @@ window.maakFilm=async function({$,clamp,glad,lerp,nogEens,sleutels,tekenaar,staa
   /* ── doek ── */
   const oud=$('#beeld'),cv=document.createElement('canvas'),c=cv.getContext('2d',{alpha:false});cv.id='beeld';
   const vel=(w,h)=>{const v=document.createElement('canvas');v.width=Math.max(1,Math.round(w));v.height=Math.max(1,Math.round(h));return v};
-  let W=1,H=1,D=1,schaal=1,KF=[],hemel=vel(1,1),hx=0,hy=0,fo=.6;
+  let W=1,H=1,D=1,schaal=1,laagK=1,KF=[],hemel=vel(1,1),hx=0,hy=0,fo=.6;
+  /* lucht en wolken zijn zacht en gaan in eigen lagen op lagere resolutie; de laptop blijft zo lang mogelijk op volle scherpte */
+  const LA=vel(8,8),LB=vel(8,8),la=LA.getContext('2d',{alpha:false}),lb=LB.getContext('2d');
   function maat(){MT.meet();W=vlak.clientWidth;H=vlak.clientHeight;D=Math.min(devicePixelRatio||1,klein?3:2,Math.sqrt(6.2e6/(W*H)))*schaal;cv.width=Math.round(W*D);cv.height=Math.round(H*D);const smal=W/H<.95;fo=smal?.80:Math.min(.60,2*Math.atan(.61*H/W));
-    hy=cv.height*Math.tan(LF/2)/Math.tan(fo/2);hx=hy*lucht.width/lucht.height;/* lucht één keer op maat, daarna alleen schuiven */
-    const f=Math.min(1,2600/hx);hemel=vel(hx*f,hy*f);hemel.getContext('2d').drawImage(lucht,0,0,hemel.width,hemel.height);meet()}
+    const dl=Math.min(Math.min(devicePixelRatio||1,klein?1.35:1.15)*laagK,D);LA.width=LB.width=Math.round(W*dl);LA.height=LB.height=Math.round(H*dl);
+    hy=LA.height*Math.tan(LF/2)/Math.tan(fo/2);hx=hy*lucht.width/lucht.height;/* lucht één keer op maat, daarna alleen schuiven */
+    const f=Math.min(1,2600/hx),nb=Math.round(hx*f);if(hemel.width!==nb){hemel=vel(hx*f,hy*f);hemel.getContext('2d').drawImage(lucht,0,0,hemel.width,hemel.height)}meet()}
   function meet(){KF=sleutels(W,H,SCR);vers=true}
   /* schaduw op de wolken */
   const sch=vel(256,64);{const g=sch.getContext('2d'),q=g.createRadialGradient(128,128,8,128,128,126);q.addColorStop(0,'rgba(30,84,160,1)');q.addColorStop(.5,'rgba(30,84,160,.5)');q.addColorStop(1,'rgba(30,84,160,0)');g.scale(1,.25);g.fillStyle=q;g.fillRect(0,0,256,256)}
@@ -85,32 +88,42 @@ window.maakFilm=async function({$,clamp,glad,lerp,nogEens,sleutels,tekenaar,staa
     const kant=a.sl[1]*(1-e)>b.sl[1]*e?a.sl[0]:b.sl[0];if(cur.sl<.12)cur.k=kant;const sluier=cur.k===kant?cur.sl:Math.max(0,cur.sl*(1-Math.abs(d.sl-cur.sl)));
     sx+=(mx-sx)*Math.min(1,dt*4);sy+=(my-sy)*Math.min(1,dt*4);
     vv+=((st?0:(y-ly)*.10)-vv)*(1-Math.exp(-dt*6));ly=y;vlucht+=(st?0:dt*1.5)+Math.max(-9,Math.min(9,vv));
-    c.setTransform(1,0,0,1,0,0);c.globalAlpha=1;const w=cv.width,h=cv.height,t2=Math.tan(fo/2);
+    c.setTransform(1,0,0,1,0,0);c.globalAlpha=1;const w=cv.width,h=cv.height,wl=LA.width,hl=LA.height,t2=Math.tan(fo/2);la.setTransform(1,0,0,1,0,0);la.globalAlpha=1;
     /* lucht */
-    const yaw=Math.min(15,cur.f)/5*TAU*.010+.03*Math.sin(tm*.03)+sx*.02,cy=h/2-Math.tan(LP-cur.p+sy*.012)/t2*h/2,cx=w/2-Math.tan(yaw)/t2*h/2;c.drawImage(hemel,cx-hx/2,cy-hy/2,hx,hy);
+    const yaw=Math.min(15,cur.f)/5*TAU*.010+.03*Math.sin(tm*.03)+sx*.02,cy=hl/2-Math.tan(LP-cur.p+sy*.012)/t2*hl/2,cx=wl/2-Math.tan(yaw)/t2*hl/2;la.drawImage(hemel,cx-hx/2,cy-hy/2,hx,hy);
     /* wolken van achter naar voor, laptop ertussen */
     const voorL=-cur.z,zie=cur.y>-KF.Z(cur.z)*.92,asp=W/H,L=[];
     for(const p of PL){const zz=((p.z0-vlucht)%DIEP+DIEP)%DIEP+16;if(zz<30)continue;const vh=KF.Z(zz),vw=vh*asp,voor=zz<voorL-8,yy=-vh*((voor?.40+(p.ijl?.20:0)+.24*clamp((78-voorL)/28):.24)+p.yr*.22)-p.h*.24-(cur.p-.12)*zz*.7,xx=p.kant*(p.xr*.62+.04)*vw+p.dr*tm*.3;
-      const bij=clamp(1.5-Math.abs(zz-voorL)/11)*(zie?1:0)*clamp((21+p.w*.34-Math.abs(xx-cur.x))/12),al=(1-bij)*clamp((zz-30)/22)*clamp((DIEP+10-zz)/70)*(p.ijl?.85:1);if(al>.01)L.push({zz,p,xx,yy,al,u:h/vh})}
-    L.sort((a,b)=>b.zz-a.zz);let gelegd=false;
-    const wolk=q=>{const bw=q.p.w*q.u,bh=q.p.h*q.u,X=w/2+q.xx*q.u,Y=h/2-q.yy*q.u;if(Y-bh/2>h||X+bw/2<0||X-bw/2>w)return;c.globalAlpha=q.al;if(q.p.om){c.setTransform(-1,0,0,1,X,Y);c.drawImage(W8[q.p.k],-bw/2,-bh/2,bw,bh);c.setTransform(1,0,0,1,0,0)}else c.drawImage(W8[q.p.k],X-bw/2,Y-bh/2,bw,bh);c.globalAlpha=1};
-    const laptop=()=>{gelegd=true;
-      if(sluier>.01){const v=(q,r)=>`rgba(10,58,140,${(q*r).toFixed(3)})`;let g;if(KF.smal){g=c.createLinearGradient(0,0,0,h);g.addColorStop(.26,v(sluier,.84));g.addColorStop(.62,v(sluier,0))}else{g=cur.k>0?c.createLinearGradient(0,0,w,0):c.createLinearGradient(w,0,0,0);g.addColorStop(.10,v(sluier,.84));g.addColorStop(.38,v(sluier,.46));g.addColorStop(.68,v(sluier,0))}c.fillStyle=g;c.fillRect(0,0,w,h)}
-      if(!zie)return;const u=h/KF.Z(cur.z),so=.42*clamp((voorL-52)/16),zw=st?0:Math.sin(tm*.8)*.28;
-      if(so>.01){c.globalAlpha=so;c.drawImage(sch,w/2+(cur.x-39)*u,h/2-(cur.y-21-Math.max(0,cur.y)*.2)*u-5*u,76*u,10*u);c.globalAlpha=1}
+      const bij=clamp(1.5-Math.abs(zz-voorL)/11)*(zie?1:0)*clamp((21+p.w*.34-Math.abs(xx-cur.x))/12),al=(1-bij)*clamp((zz-30)/22)*clamp((DIEP+10-zz)/70)*(p.ijl?.85:1);if(al>.01)L.push({zz,p,xx,yy,al,u:hl/vh})}
+    L.sort((a,b)=>b.zz-a.zz);
+    const wolk=(g,q)=>{const bw=q.p.w*q.u,bh=q.p.h*q.u,X=wl/2+q.xx*q.u,Y=hl/2-q.yy*q.u;if(Y-bh/2>hl||X+bw/2<0||X-bw/2>wl)return 0;g.globalAlpha=q.al;if(q.p.om){g.setTransform(-1,0,0,1,X,Y);g.drawImage(W8[q.p.k],-bw/2,-bh/2,bw,bh);g.setTransform(1,0,0,1,0,0)}else g.drawImage(W8[q.p.k],X-bw/2,Y-bh/2,bw,bh);g.globalAlpha=1;return 1};
+    /* alles achter de laptop */
+    const achter=()=>{for(const q of L)if(q.zz>=voorL)wolk(la,q);
+      if(sluier>.01){const v=(q,r)=>`rgba(10,58,140,${(q*r).toFixed(3)})`;let g;if(KF.smal){g=la.createLinearGradient(0,0,0,hl);g.addColorStop(.26,v(sluier,.84));g.addColorStop(.62,v(sluier,0))}else{g=cur.k>0?la.createLinearGradient(0,0,wl,0):la.createLinearGradient(wl,0,0,0);g.addColorStop(.10,v(sluier,.84));g.addColorStop(.38,v(sluier,.46));g.addColorStop(.68,v(sluier,0))}la.fillStyle=g;la.fillRect(0,0,wl,hl)}
+      const so=.42*clamp((voorL-52)/16);if(zie&&so>.01){const u=hl/KF.Z(cur.z);la.globalAlpha=so;la.drawImage(sch,wl/2+(cur.x-39)*u,hl/2-(cur.y-21-Math.max(0,cur.y)*.2)*u-5*u,76*u,10*u);la.globalAlpha=1}
+      c.imageSmoothingQuality='medium';c.drawImage(LA,0,0,w,h)};
+    const laptop=()=>{if(!zie)return;const u=h/KF.Z(cur.z),zw=st?0:Math.sin(tm*.8)*.28;
       const fp=beeldP(cur.f),n=kies(B,fp);if(!n)return;/* in rust geen mengbeeld maar één scherp beeld */if(n[0]!==n[1])n[2]=lerp(n[2],Math.round(n[2]),st?1:glad(clamp((rust-.12)/.4)));const x=w/2+(cur.x-VAK[0]/2+sx*.6)*u,yy=h/2-(cur.y+VAK[1]+zw)*u,bw=VAK[0]*u,bh=(VAK[1]+VAK[2])*u;
       /* onderweg twee beelden vloeiend in elkaar */
       const zetB=(g,q,X,Y)=>g.drawImage(q.i,X+q.r[0]*u,Y+q.r[1]*u,q.r[2]*u,q.r[3]*u);
       if(n[2]<.03||n[0]===n[1])zetB(c,n[0],x,yy);else if(n[2]>.97)zetB(c,n[1],x,yy);else{const x0=Math.max(0,Math.floor(x)),y0=Math.max(0,Math.floor(yy)),x1=Math.min(w,Math.ceil(x+bw)),y1=Math.min(h,Math.ceil(yy+bh)),mw=x1-x0,mh=y1-y0;if(mw>1&&mh>1){if(mg.width<mw||mg.height<mh){mg.width=Math.max(mg.width,mw);mg.height=Math.max(mg.height,mh)}mc.globalCompositeOperation='source-over';mc.globalAlpha=1;mc.clearRect(0,0,mw,mh);mc.globalAlpha=1-n[2];zetB(mc,n[0],x-x0,yy-y0);mc.globalCompositeOperation='lighter';mc.globalAlpha=n[2];zetB(mc,n[1],x-x0,yy-y0);c.drawImage(mg,0,0,mw,mh,x0,y0,mw,mh)}}
       /* scherm */
       const p0=n[0],p1=n[1],t=n[2],l=lerp(p0.l||0,p1.l||0,t);if(l>.01&&p0.q&&p1.q&&(p0.l>0||t>.5)&&(p1.l>0||t<.5)){const q=p0.q.map((v,j)=>lerp(p0.l>0?v:p1.q[j],p1.l>0?p1.q[j]:v,t)),br=Math.hypot(q[2]-q[0],q[3]-q[1])*u,hel=clamp(l*1.02);if(br>6)leg(scherm(Math.min(2200,br*1.12),y,dt),q,hel,x,yy,u)}};
-    for(const q of L){if(!gelegd&&q.zz<voorL)laptop();wolk(q)}if(!gelegd)laptop()}
+    achter();laptop();let vo=0;if(L.some(q=>q.zz<voorL)){lb.setTransform(1,0,0,1,0,0);lb.clearRect(0,0,wl,hl);for(const q of L)if(q.zz<voorL)vo+=wolk(lb,q)}if(vo)c.drawImage(LB,0,0,w,h);
+    /* staat alles stil? dan mag het beeld bevriezen op volle scherpte */
+    const bw=Math.abs(cur.x-vor[0])+Math.abs(cur.y-vor[1])+Math.abs(cur.z-vor[2])*.3+Math.abs(cur.f-vor[3])*20+Math.abs(sc-vor[4])*400+(wis<1?1:0)+Math.abs(sx-vor[5])*9+(sB===2||(sB===4&&staat.toon==='Motion')?1:0)+(intro<1?1:0)+(open?1:0);vor=[cur.x,cur.y,cur.z,cur.f,sc,sx];stilT=bw<.02?stilT+dt:0}
+  let vor=[0,0,0,0,0,0],stilT=0,trap=0,scherpNu=false;const ST=[[1,1],[1,.6],[.82,.6],[.66,.5],[.5,.45]],zetTrap=k=>{[schaal,laagK]=ST[k];maat()};
 
   addEventListener('pointermove',e=>{if(e.pointerType==='mouse'){mx=e.clientX/W*2-1;my=e.clientY/H*2-1}},{passive:true});
-  let last=0,vy=-1;const dlg=$('#kijk'),meetTempo=tempo(4,k=>{schaal=[1,.8,.64,.5,.4][k];maat()});
-  function lus(now){requestAnimationFrame(lus);if(window.__film)return;const raw=(now-last)/1000;last=now;if(dlg.open)return;if(staat.still&&scrollY===vy&&!vers&&!staat.vers)return;vy=scrollY;vers=false;frame(Math.min(.06,raw));if(!staat.still)meetTempo(raw)}
+  let last=0,vy=-1;const dlg=$('#kijk'),meetTempo=tempo(4,k=>{trap=k;zetTrap(k)});
+  function lus(now){requestAnimationFrame(lus);if(window.__film)return;const raw=(now-last)/1000;last=now;if(dlg.open)return;
+    /* traag toestel: onderweg lichter, maar zodra je stopt met scrollen één beeld op volle scherpte */
+    if(scherpNu){if(scrollY===vy&&!staat.vers&&Math.abs(mx-sx)<.02&&trap)return;scherpNu=false;if(staat.vers&&scrollY===vy){frame(.016);scherpNu=true;return}zetTrap(trap)}
+    if(staat.still&&scrollY===vy&&!vers&&!staat.vers)return;
+    if(trap>1&&stilT>.28&&scrollY===vy&&!staat.still){scherpNu=true;zetTrap(0);frame(.001);return}
+    vy=scrollY;vers=false;frame(Math.min(.06,raw));if(!staat.still)meetTempo(raw)}
   let rw=innerWidth,rh=innerHeight;addEventListener('resize',()=>{if(innerWidth!==rw||Math.abs(innerHeight-rh)>150||innerWidth>900){rw=innerWidth;rh=innerHeight;maat()}});
   document.fonts?.ready.then(()=>{tekenBalk();staat.vers=true;meet()});
   maat();frame(.001);oud.replaceWith(cv);requestAnimationFrame(t=>{cv.classList.add('aan');last=t;lus(t)});setTimeout(straks,60);
-  return{soort:'film',frame,meet,wek(){vers=true},cur,B,K:()=>KF,leg,scherm}
+  return{soort:'film',frame,meet,wek(){vers=true},cur,B,K:()=>KF,licht(k){trap=k;zetTrap(k)},get trap(){return trap},get scherpNu(){return scherpNu}}
 };

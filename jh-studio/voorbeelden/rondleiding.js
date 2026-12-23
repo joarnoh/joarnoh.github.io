@@ -1,17 +1,17 @@
 /* Scrollen, teksten en routelijn van de rondleiding */
 (async()=>{
-  const $=s=>document.querySelector(s),q=new URLSearchParams(location.search),HUT=HUTTEN[q.get('hut')]||HUTTEN.valkennest,basis='../img/hut',pad=basis+'/'+HUT.id,clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),glad=t=>t*t*(3-2*t);
+  const $=s=>document.querySelector(s),q=new URLSearchParams(location.search),HUT=HUTTEN[q.get('hut')]||HUTTEN.valkennest,basis='../img/hut',pad=basis+'/'+HUT.id,clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),glad=t=>t*t*(3-2*t),RIJ=['valkennest','grauwe-wand','laatste-licht'],VOLG=HUTTEN[RIJ[(RIJ.indexOf(HUT.id)+1)%RIJ.length]];
   const klein=Math.min(innerWidth,innerHeight)<700,staand=innerHeight>innerWidth;document.title=`${HUT.naam} in 3D, Hoogland berghutten`;
   const beeld=$('#beeld'),baan=$('#baan'),lijn=$('#lijn'),laad=$('#laad'),poster=$('#poster');poster.src=`${pad}/start${staand?'-staand':''}.jpg`;
   if(document.referrer.includes('/jh-studio/')&&history.length>1)$('#sluit').onclick=e=>{e.preventDefault();history.back()};
   let still=false;try{const k=localStorage.getItem('jh-still');still=k===null?matchMedia('(prefers-reduced-motion:reduce)').matches:k==='1'}catch{}
   /* teksten */
-  $('#teksten').innerHTML=HUT.tekst.map((t,i)=>`<div class="tekst"><h${i?2:1}>${t.kop}</h${i?2:1}><p>${t.p}</p>${t.knop?`<a href="hoogland.html?hut=${HUT.id}#bo">Reserveer een bed</a>`:''}</div>`).join('');const TK=[...document.querySelectorAll('.tekst')];
+  $('#teksten').innerHTML=HUT.tekst.map((t,i)=>`<div class="tekst"><h${i?2:1}>${t.kop}</h${i?2:1}><p>${t.p}</p>${t.knop?`<div class="kn"><a href="hoogland.html?hut=${HUT.id}#bo">Reserveer een bed</a>${VOLG?`<a class="wit" href="hut.html?hut=${VOLG.id}">Naar ${VOLG.naam}</a>`:''}</div>`:''}</div>`).join('');const TK=[...document.querySelectorAll('.tekst')];
   let H=innerHeight,W=innerWidth,hut=null,LEN=1,cur=0,doel=0;
   const meet=()=>{W=innerWidth;H=$('#meet').offsetHeight||innerHeight};meet();
   const laatZien=v=>{laad.textContent=v<1?`De hut wordt klaargezet, ${Math.round(v*100)}%`:''};
   /* zonder 3D: filmbeelden, en als ook dat niet lukt foto's onder elkaar */
-  const zonder3D=async()=>{if(zonder3D.al)return;zonder3D.al=true;try{if(!window.hutFilm)await new Promise((ok,nee)=>{const s=document.createElement('script');s.src='hutfilm.js?v=1';s.onload=ok;s.onerror=nee;document.head.append(s)});hut=await hutFilm({beeld,pad,HUT,klein,staand,voortgang:laatZien});start()}
+  const zonder3D=async()=>{if(zonder3D.al)return;zonder3D.al=true;try{if(!window.hutFilm)await new Promise((ok,nee)=>{const s=document.createElement('script');s.src='hutfilm.js?v=2';s.onload=ok;s.onerror=nee;document.head.append(s)});hut=await hutFilm({beeld,pad,HUT,klein,staand,voortgang:laatZien});start()}
     catch(e){console.error(e);laad.textContent='';lijn.hidden=true;baan.style.height='auto';const s=document.createElement('section');s.className='stil';s.style.marginTop='100svh';s.innerHTML=HUT.tekst.map((t,i)=>`<figure><img src="${pad}/still${i}.jpg" alt="${t.kop}" loading="lazy" onerror="this.remove()"><figcaption><h2>${t.kop}</h2><p>${t.p}</p></figcaption></figure>`).join('');baan.append(s);TK[0].style.opacity=1;TK[0].style.visibility='visible';TK.slice(1).forEach(t=>t.remove())}};
   let D=1,k0=0;const TR=[1,.82,.68,.56,.46],D0=()=>Math.min(devicePixelRatio||1,klein?3:2,Math.sqrt((klein?4.2e6:7.6e6)/(innerWidth*Math.max(innerHeight,H))));
   /* verlaagt de scherpte alleen als dat echt sneller is; in de spaarstand van een telefoon helpt het niet en blijft alles scherp */
