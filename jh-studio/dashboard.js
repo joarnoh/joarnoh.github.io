@@ -12,7 +12,7 @@
     jaar:{x:MND,xl:MNDL,o:[19850,20410,22960,24120,26870,28340,27110,28950,26420,24780,23190,26530],v:[18220,19160,20870,22940,24310,26050,26480,26900,24110,23370,21840,24690],nu:'Dit jaar',toen:'Vorig jaar',res:[402,421,468,497,552,588,561,603,540,506,473,548],rx:MND,f:47}};
   D.week.rx=DAG;
   const UUR=[9,10,11,12,13,14,15,16],DRUK=[[2,4,7,14,13,8,6,3],[3,4,8,15,14,8,7,3],[3,5,8,16,15,9,8,4],[4,6,10,19,18,12,10,6],[6,12,18,26,27,21,16,9],[5,10,17,23,24,19,13,7]],DR=DAG.slice(1),DRL=DAGL.slice(1);
-  const TOP=[['Tosti oude kaas',61],['Soep van de dag',52],['Broodje kip',44],['Appeltaart',39],['Verse jus',27]];
+  const TOP=[['Risotto met paddenstoelen',61],['Soep van de dag',52],['Zalm van de grill',44],['Tiramisu',39],['Verse jus',27]];
   const VOOR=[['Koffiebonen','6 van 24 kilo',.25,1],['Havermelk','31 van 40 pakken',.775,0],['Eieren','96 van 180 stuks',.53,0],['Oude kaas','2 van 9 kilo',.22,1]];
   const FACT=[['Kantoor Noord','€ 385','Betaald','goed'],['Feest familie Bos','€ 640','Betaald','goed'],['Sportclub De Dijk','€ 212','Nog 5 dagen','loopt'],['Atelier Wit','€ 158','6 dagen te laat','laat']];
   const ICO={goed:['M5 9.4l2.7 2.7L13 6.4','#0aac23'],loopt:['M9 5v4.2l2.8 1.7','#c3c7cf'],laat:['M9 4.8v5M9 12.9v.2','#fbb315']};
