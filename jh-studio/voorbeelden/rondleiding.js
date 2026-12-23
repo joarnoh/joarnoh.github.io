@@ -11,7 +11,7 @@
   const meet=()=>{W=innerWidth;H=$('#meet').offsetHeight||innerHeight};meet();
   const laatZien=v=>{laad.textContent=v<1?`De hut wordt klaargezet, ${Math.round(v*100)}%`:''};
   /* zonder 3D: filmbeelden, en als ook dat niet lukt foto's onder elkaar */
-  const zonder3D=async()=>{if(zonder3D.al)return;zonder3D.al=true;try{if(!window.hutFilm)await new Promise((ok,nee)=>{const s=document.createElement('script');s.src='hutfilm.js?v=2';s.onload=ok;s.onerror=nee;document.head.append(s)});hut=await hutFilm({beeld,pad,HUT,klein,staand,voortgang:laatZien});start()}
+  const zonder3D=async()=>{if(zonder3D.al)return;zonder3D.al=true;try{if(!window.hutFilm)await new Promise((ok,nee)=>{const s=document.createElement('script');s.src='hutfilm.js?v=3';s.onload=ok;s.onerror=nee;document.head.append(s)});hut=await hutFilm({beeld,pad,HUT,klein,staand,voortgang:laatZien});start()}
     catch(e){console.error(e);laad.textContent='';lijn.hidden=true;baan.style.height='auto';const s=document.createElement('section');s.className='stil';s.style.marginTop='100svh';s.innerHTML=HUT.tekst.map((t,i)=>`<figure><img src="${pad}/still${i}.jpg" alt="${t.kop}" loading="lazy" onerror="this.remove()"><figcaption><h2>${t.kop}</h2><p>${t.p}</p></figcaption></figure>`).join('');baan.append(s);TK[0].style.opacity=1;TK[0].style.visibility='visible';TK.slice(1).forEach(t=>t.remove())}};
   let D=1,k0=0;const TR=[1,.82,.68,.56,.46],D0=()=>Math.min(devicePixelRatio||1,klein?3:2,Math.sqrt((klein?4.2e6:7.6e6)/(innerWidth*Math.max(innerHeight,H))));
   /* verlaagt de scherpte alleen als dat echt sneller is; in de spaarstand van een telefoon helpt het niet en blijft alles scherp */
