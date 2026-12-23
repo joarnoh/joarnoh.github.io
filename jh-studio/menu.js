@@ -7,3 +7,5 @@
 (()=>{const k=document.getElementById('kop'),d=document.getElementById('dok'),b=document.getElementById('duim');
   const f=()=>{k?.classList.toggle('los',scrollY>24);if(d&&b)b.classList.toggle('weg',d.getBoundingClientRect().bottom>innerHeight*.5)};
   addEventListener('scroll',f,{passive:true});addEventListener('resize',f);f()})();
+/* zacht scrollen pas na het laden: kom je binnen via een link naar het formulier, dan sta je er meteen */
+addEventListener('load',()=>setTimeout(()=>document.documentElement.classList.add('zacht'),400));
