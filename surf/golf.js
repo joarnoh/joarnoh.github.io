@@ -8,7 +8,8 @@ const ss=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x)}, mi
 G.ss=ss; G.mix=mix;
 G.VP=1.42;            // pelsnelheid  (x wortel(gH))
 G.C=1.46;             // golfsnelheid (x wortel(gH))
-const VR=.84, VY=.17; // lip bij loskomen
+let VR=.84, HOL=1; const VY=.17; // lip bij loskomen; per surfspot anders
+G.vorm=(vr,hol)=>{VR=vr;HOL=hol};
 const ALAND=VY+Math.sqrt(VY*VY+2.0);
 G.LAND=-ALAND*G.VP;   // d waar de lip het water raakt
 G.ZE=10; // een strook loopt van -10 tot +10 golfhoogtes; stroken sluiten naadloos op elkaar aan
@@ -22,9 +23,9 @@ G.h=h;
 const bz=(p,t)=>{const u=1-t,a=u*u*u,b=3*u*u*t,c=3*u*t*t,e=t*t*t;return[a*p[0]+b*p[2]+c*p[4]+e*p[6],a*p[1]+b*p[3]+c*p[5]+e*p[7]]};
 function ctrl(d){ // bezier van het golfvlak, van top naar dal
   const H=h(d), k=Math.exp(-Math.max(0,d)/4.2), k2=Math.pow(k,1.5);
-  const sw=[0,H, 2.5,H, 2.4,0, 6.2,.03], st=[0,H, .16,.80*H, .04,-.06, 1.75,-.03];
+  const sw=[0,H, 2.5,H, 2.4,0, 6.2,.03], st=[0,H, .16+.5*(1-HOL),.80*H, .04+.5*(1-HOL),-.06, 1.75+1.1*(1-HOL),-.03];
   const th=.15*ss(0,-.7,d);
-  const tb=[0,H-th, -.62,H-th*.7, -.60,-.07, 1.42,-.03];
+  const zb=VR*ALAND+.10, tb=[0,H-th, -.62*HOL,H-th*.7, -.60*HOL,-.07, zb,-.03];
   const b=ss(1.3,-.75,d), p=[];
   for(let i=0;i<8;i++) p.push(mix(mix(sw[i],st[i],k2),tb[i],b));
   return p;
@@ -77,10 +78,11 @@ function row(d,sg){
   const put=(p,...q)=>{P.push(p);Q.push(q)};
   const broken=ss(G.LAND+.3,G.LAND-1.2,d);
   // waterlabel: M=0 in het dal; dM = c/U ds
-  const thR=mix(.35,.15,ss(0,.25,grow)); const lf=z=>ss(G.LAND+.35,G.LAND-.25,d)*ss(-.55,-.1,z-1.35)*.98;
-  let M=0; const mD=new Array(nD); for(let i=nD-1;i>=0;i--){ if(i<nD-1){const y=(face[i][1]+face[i+1][1])/2, U=Math.sqrt(Math.max(.42,G.C*G.C-2*Math.max(0,y)));
-      M+=Math.hypot(face[i][0]-face[i+1][0],face[i][1]-face[i+1][1])*G.C/U} mD[i]=M }
-  const Mt=M, rs=(m,z)=>(m+z)*(1-ss(3.2,9,Math.abs(z)));
+  const thR=mix(.35,.15,ss(0,.25,grow)); const lf=z=>ss(G.LAND+.35,G.LAND-.25,d)*ss(-.55,-.1,z-VR*ALAND-.03)*.98;
+  const kM=.62*ss(7.5,.8,d); // alleen bij de breker rekt het water echt uit
+  let M=-zt; const mD=new Array(nD); for(let i=nD-1;i>=0;i--){ if(i<nD-1){const y=(face[i][1]+face[i+1][1])/2, U=Math.sqrt(Math.max(.55,G.C*G.C-2*Math.max(0,y))),ds=Math.hypot(face[i][0]-face[i+1][0],face[i][1]-face[i+1][1]);
+      M+=mix(face[i+1][0]-face[i][0],ds*G.C/U,kM)} mD[i]=M }
+  const Mt=M, rs=(m,z)=>(m+z)*(u=>u*u*(2-u)*.35+u*.65)(Math.max(0,Math.min(1,(9.4-Math.abs(z))/9.2)));
   for(let i=0;i<nA;i++){const p=back[i];
     const f=broken*mix(.35,.97,Math.exp(p[0]/(2.2+old*.10)))*Math.exp(p[0]/(9+old*.5))*(1-ss(1.6,5,-p[0]));
     put(p,mix(mix(thR,1.3,ss(0,.9,-p[0])),4.2,ss(1.5,8.5,-p[0])),Math.max(f,.0),1,rs(Mt-p[0],p[0]),ss(-2.5,-8,p[0]),0,broken*Math.exp(p[0]*1.1))}
@@ -88,9 +90,9 @@ function row(d,sg){
     const f=Math.max(mix(.02+.55*ss(.72,1,q)*ss(.12,.8,grow)+.30*ss(.3,1,q)*grow*grow,1,ss(G.LAND+.2,G.LAND-1.6,d)),0);
     put(lip[i],mix(.15,.02,q)*ss(0,.25,grow)+(1-ss(0,.25,grow))*.35,f,1,Mt+s*.8+lip[i][0],0,q*grow,boreD)}
   const Ms=s; s=0; const LI=[];for(let i=nC-1;i>=0;i--){ if(i<nC-1)s+=Math.hypot(inn[i][0]-inn[i+1][0],inn[i][1]-inn[i+1][1]); LI[i]=s}
-  const deep=ss(.2,-3.2,d); let Tdal=2;
+  const deep=ss(.2,-3.2,d)*(1-.92*ss(G.LAND-.6,G.LAND-2.8,d)); let Tdal=2;
   for(let i=0;i<nC;i++){const q=1-i/(nC-1);
-    put(inn[i],mix(.15,.02,q)*ss(0,.25,grow)+(1-ss(0,.25,grow))*.35,Math.max(.40*ss(.72,1,q)*grow,ss(G.LAND-1.0,G.LAND-2.6,d)),1-.42*deep,Mt+LI[i]*.8+inn[i][0],0,q*grow,0)}
+    put(inn[i],mix(.15,.02,q)*ss(0,.25,grow)+(1-ss(0,.25,grow))*.35,Math.max(.40*ss(.72,1,q)*grow,ss(G.LAND-1.0,G.LAND-2.6,d)),1-.42*deep,Mt+LI[i]*.8+inn[i][0],0,q*grow,boreD*ss(.0,.35,q))}
   for(let i=0;i<nD;i++){const p=face[i],q=i/(nD-1); // q 0 top .. 1 dal
     let bz0=-3; for(let j=nA-1;j>0;j--){ if(back[j][1]<=p[1]){bz0=back[j][0];break} }
     bz0=Math.max(bz0,-3);const T=Math.max(.05,p[0]-bz0); Tdal=mix(thR,T,ss(0,.3,q));
@@ -99,7 +101,7 @@ function row(d,sg){
   for(let i=0;i<nE;i++){const p=front[i],dz=p[0]-zt;
     let f=.05;
     f=Math.max(f,lf(p[0])*(1-ss(.25,mix(1.0,3.4,ss(G.LAND,G.LAND-4,d)),dz)));
-    put(p,mix(Tdal,4.2,ss(0,1.5,dz)),f,mix(1-.5*deep*.65,1,ss(0,1.4,dz)),rs(-dz,p[0]),ss(1.8,6,dz),0,0)}
+    put(p,mix(Tdal,4.2,ss(0,1.5,dz)),f,mix(1-.5*deep*.65,1,ss(0,1.4,dz)),0,ss(1.8,6,dz),0,0)}
   return {P,Q,Lf:Lf,zt,H,cp};
 }
 G.row=row;

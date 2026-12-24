@@ -3,7 +3,14 @@
 <head>
 <meta charset="utf-8">
 <title>surf.game</title>
-<meta name="claude:search" content="A playable 3D surfing and kitesurfing game in Dutch on an open sea. Paddle out yourself, wait at the orange buoy, catch a real breaking wave, ride the barrel, carve snaps and launch airs, or kitesurf with an inflatable kite, big jumps, spins, grabs and kiteloops. Free session, timed contest against rivals or three lives. Three wave sizes, morning, midday and sunset light, male or female rider, four board designs, three cameras, minimap. Keyboard, touch and gamepad. Also: surf simulator, kiteboarding, ocean sports game.">
+<meta name="claude:search" content="A playable 3D surfing and kitesurfing game in Dutch on an open sea. Five surf spots with their own breaking wave, from a soft two metre bay to an eight metre giant. Paddle out, catch a wave, ride the barrel and link bottom turns, snaps, cutbacks, floaters, re-entries and aerials for the jury. Free surf, career with unlockable spots, contest, big wave, practice and three lives, plus kitesurfing. Touch buttons, keyboard and gamepad, five cameras and replay. Also: surf simulator, kiteboarding, ocean sports game.">
+<meta name="description" content="Surf en kitesurf op open zee. Peddel naar een golf, rij de tube en land je trucs. Speel gratis in je browser.">
+<meta name="theme-color" content="#06323d">
+<meta property="og:type" content="website"><meta property="og:site_name" content="surf.game"><meta property="og:locale" content="nl_NL">
+<meta property="og:title" content="surf.game"><meta property="og:description" content="Surf en kitesurf op open zee. Peddel naar een golf, rij de tube en land je trucs. Speel gratis in je browser.">
+<meta property="og:url" content="https://joarnoh.github.io/surf/"><meta property="og:image" content="https://joarnoh.github.io/surf/deel.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="surf.game: een surfer in de tube van een grote golf">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="https://joarnoh.github.io/surf/deel.jpg">
+<link rel="artifact-thumbnail" href="deel.jpg"><link rel="icon" type="image/png" sizes="64x64" href="icoon-64.png"><link rel="apple-touch-icon" href="icoon-180.png">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -29,44 +36,57 @@ h1,h2,p{margin:0}h1,h2{font-stretch:125%;font-weight:800;line-height:1;letter-sp
 #laad,#fout{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:18px;padding:24px;text-align:center;background:var(--diep);z-index:9}
 #laad h2,#fout h2{font-size:clamp(34px,8vw,52px)}
 #laad div{width:min(260px,60vw);height:6px;border-radius:3px;background:#ffffff26;overflow:hidden}#lb{display:block;height:100%;background:var(--zon);transform-origin:0 0;transform:scaleX(.03)}
+#laad .merk{width:92px;height:92px}
+#sluier{position:fixed;inset:0;background:#04262f;opacity:0;pointer-events:none;transition:opacity .36s}#sluier.dicht{opacity:1}
 body.klaar #laad{background:#03222bd9}
 </style>
-<div id="laad"><h2>surf.game</h2><div><i id="lb"></i></div><p>De zee komt op gang</p></div>
+<div id="laad"><svg class="merk" viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="116" fill="#06414f"/><circle cx="352" cy="292" r="62" fill="#ff6a2b"/><path fill="#f3f8f6" d="M0 420C68 414 104 350 124 268 152 152 238 82 338 92c84 8 138 66 146 142-34-42-82-60-130-46-66 20-94 84-66 146 28 60 104 84 224 74v104H0z"/><path fill="#19a7ab" d="M0 462c96-4 134-62 158-156 24-96 82-160 160-168-70 34-108 98-92 176 18 88 108 134 286 128v70H0z"/></svg><h2>surf.game</h2><div><i id="lb"></i></div><p>De zee komt op gang</p></div>
+<div id="sluier"></div>
 <div id="fout" hidden><h2>Dit lukt hier niet</h2><p>Dit spel heeft een browser met WebGL 2 nodig. Probeer een recente versie van Chrome, Safari, Edge of Firefox.</p></div>
 
 <style>
-#menu{position:fixed;inset:0;pointer-events:none;display:grid;grid-template-columns:min(430px,100%) 1fr;align-items:end;padding:calc(20px + var(--t)) calc(24px + var(--r)) calc(24px + var(--b)) calc(24px + var(--l))}
+#menu{position:fixed;inset:0;pointer-events:none;background:linear-gradient(90deg,#04262ff2 0,#04262fcc 28%,#04262f00 58%)}
 #menu>*{pointer-events:auto}
-#kaart{background:var(--zee);border-radius:14px;padding:18px;display:grid;gap:9px;max-height:calc(100dvh - 40px - var(--t) - var(--b));overflow-y:auto}
-#kaart h1{font-size:clamp(38px,5vw,54px);margin:0 0 4px}
-.rij{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:3px;background:var(--diep);border-radius:9px;padding:3px}
-.rij button{background:none;border-radius:7px;padding:6px 4px;font-weight:650;line-height:1.15;transition:background .15s}
-.rij button:hover{background:#ffffff14}
+#kaart{position:absolute;left:0;top:0;bottom:0;width:min(540px,100%);padding:calc(28px + var(--t)) 0 calc(24px + var(--b)) calc(32px + var(--l));display:flex;flex-direction:column;justify-content:center;gap:13px;overflow-y:auto;scrollbar-width:none}#kaart::-webkit-scrollbar{display:none}
+#kaart>*{flex:none;max-width:460px}
+#kop{display:flex;align-items:center;gap:15px;margin-bottom:4px}#kop .merk{width:70px;height:70px;flex:none}
+#kop h1{font-size:clamp(38px,4.6vw,56px)}
+.rij{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:3px;background:#ffffff1f;border-radius:12px;padding:3px}
+.rij button{background:none;border-radius:9px;padding:6px 4px;font-weight:650;line-height:1.15;transition:background .15s}
+.rij button:hover{background:#ffffff1c}
 .rij button[aria-pressed=true]{background:var(--schuim);color:var(--diep)}
-.rij small{display:block;font-size:13px;font-weight:500;opacity:.82}
-.go{background:var(--zon);color:#1c0a02;font-size:24px;font-weight:800;font-stretch:115%;border-radius:10px;min-height:58px;width:100%}
+.groot button{font-size:19px;min-height:50px}
+.band{display:flex;gap:9px;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none;max-width:none!important;padding:3px 32px 3px 3px;margin:-3px 0 -3px -3px;position:relative;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 44px),#0000);mask-image:linear-gradient(90deg,#000 calc(100% - 44px),#0000)}.band::-webkit-scrollbar{display:none}.band>*{flex:none;scroll-snap-align:center}
+#modi button{background:#ffffff1f;border-radius:22px;padding:0 17px;font-weight:650}#modi button:hover{background:#ffffff33}#modi button[aria-pressed=true]{background:var(--schuim);color:var(--diep)}
+.spot{width:158px;background:var(--diep);border-radius:14px;padding:0;overflow:hidden;text-align:left;border:3px solid transparent;transition:border-color .15s}.spot[aria-pressed=true]{border-color:var(--zon)}
+.spot i{display:block;height:88px;background:var(--zee) url(spots.jpg) 0 0/500% 100%}.spot span{display:block;padding:8px 11px 10px}.spot b,.spot small{display:block;line-height:1.2}.spot b{font-size:17px;font-weight:750}.spot small{font-size:14px}
+.spot em,#ob{display:flex;gap:4px;margin-top:6px}.spot u,#ob u{width:16px;height:5px;border-radius:3px;background:#ffffff33}u.vol{background:var(--zon)!important}#ob u{width:auto;flex:1;height:7px}#ob u.nu{background:var(--schuim)!important}#ob:empty{display:none}
+#opdr{background:var(--diep);border-radius:14px;padding:16px 18px;min-height:154px;display:flex;flex-direction:column;justify-content:center}#opdr p:first-child{font-weight:650}#opdr p+p{font-size:21px;font-weight:750;line-height:1.2;margin-top:4px}#ob{margin-top:14px}
+.duo{display:grid;grid-template-columns:1fr 1.15fr;gap:9px}
+#plank{background:#ffffff1f;border-radius:12px;display:flex;align-items:center;gap:10px;padding:6px 14px;font-weight:650;text-align:left}#plank i{width:46px;height:15px;border-radius:2px 14px 14px 2px;flex:none}#plank:hover{background:#ffffff33}
+.go{background:var(--zon);color:#1c0a02;font-size:25px;font-weight:800;font-stretch:112%;border-radius:14px;min-height:62px;width:100%}
 .go:hover{background:#ff8048}
-.sec{background:#ffffff17;border-radius:9px;width:100%;font-weight:600}.sec:hover{background:#ffffff26}
-.groot button{font-size:18px;min-height:50px}
-#plank{background:var(--diep);border-radius:9px;display:flex;align-items:center;gap:10px;padding:6px 12px;font-weight:600;text-align:left}#plank i{width:54px;height:16px;border-radius:2px 14px 14px 2px;flex:none}#plank:hover{background:#021a21}
-.duo{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-#rec{text-align:center;font-size:15px}
-#rechts{justify-self:end;align-self:start;display:flex;gap:8px}
-.rond{width:48px;height:48px;border-radius:50%;background:#03222bb3;display:grid;place-items:center}.rond:hover{background:#03222b}
+.sec{background:#ffffff17;border-radius:11px;width:100%;font-weight:600}.sec:hover{background:#ffffff26}
+#rec{font-size:15px;min-height:20px}
+#rechts{position:absolute;right:calc(20px + var(--r));top:calc(20px + var(--t));display:flex;gap:8px}
+.rond{width:48px;height:48px;border-radius:50%;background:#04262fb8;display:grid;place-items:center}.rond:hover{background:#04262f}
 input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:40px;margin:0;background:none;cursor:pointer}
 input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(90deg,var(--schuim) var(--p,80%),#ffffff33 0)}
 input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:linear-gradient(90deg,var(--schuim) var(--p,80%),#ffffff33 0)}
 input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;margin-top:-9px;border-radius:50%;background:var(--zon)}
 input[type=range]::-moz-range-thumb{width:24px;height:24px;border:0;border-radius:50%;background:var(--zon)}
+@media(max-width:640px) and (orientation:portrait){#menu{background:linear-gradient(0deg,#04262f 0,#04262ff5 44%,#04262f99 60%,#04262f00 74%)}#kaart{top:auto;width:100%;max-height:100%;padding:16px 0 calc(14px + var(--b)) 16px;gap:10px}#kaart>*{max-width:calc(100% - 16px)}#kop{margin:0}#kop .merk{width:52px;height:52px}#kop h1{font-size:38px}.spot{width:142px}.spot i{height:74px}#opdr{min-height:128px;padding:12px 15px}#opdr p+p{font-size:18px}#rec{text-align:center}#rechts{right:12px;top:calc(12px + var(--t))}#plank{padding:6px 11px;gap:8px;font-size:15px}#plank i{width:34px}}
+@media(max-height:560px) and (orientation:landscape){#kaart{width:min(560px,66%);padding:calc(8px + var(--t)) 0 calc(8px + var(--b)) calc(16px + var(--l));gap:6px;justify-content:safe center}#kop{display:none}.groot button{min-height:38px;font-size:16px}#modi button{min-height:36px}.rij button,#plank{min-height:38px;padding-block:2px}.spot{width:148px}.spot i{height:52px}.spot span{padding:4px 9px 6px}.spot em{margin-top:3px}#opdr{min-height:96px;padding:8px 14px}#ob{margin-top:8px}.go{min-height:46px;font-size:20px}#rec{font-size:14px;min-height:0}}
 </style>
 <section id="menu" hidden>
  <div id="kaart">
-  <h1>surf.game</h1>
+  <div id="kop"><svg class="merk" viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="116" fill="#06414f"/><circle cx="352" cy="292" r="62" fill="#ff6a2b"/><path fill="#f3f8f6" d="M0 420C68 414 104 350 124 268 152 152 238 82 338 92c84 8 138 66 146 142-34-42-82-60-130-46-66 20-94 84-66 146 28 60 104 84 224 74v104H0z"/><path fill="#19a7ab" d="M0 462c96-4 134-62 158-156 24-96 82-160 160-168-70 34-108 98-92 176 18 88 108 134 286 128v70H0z"/></svg><h1>surf.game</h1></div>
   <div class="rij groot" data-k="sport" role="group" aria-label="Sport"><button data-v="surf">Surfen</button><button data-v="kite">Kitesurfen</button></div>
-  <div class="rij" data-k="modus" role="group" aria-label="Spelvorm"><button data-v="vrij">Vrije zee</button><button data-v="heat">Wedstrijd</button><button data-v="eind">3 levens</button></div>
-  <div class="rij" data-k="golf" role="group" aria-label="Golf"><button data-v="0">Klein<small>2 meter</small></button><button data-v="1">Groot<small>4 meter</small></button><button data-v="2">Monster<small>6 meter</small></button></div>
+  <div class="band" id="modi" data-k="modus" role="group" aria-label="Spelvorm"></div>
+  <div class="band" id="spots" data-k="spot" role="group" aria-label="Surfspot"></div>
+  <div id="opdr" hidden><p id="ok1"></p><p id="ok2"></p><div id="ob"></div></div>
   <div class="rij" data-k="tijd" role="group" aria-label="Tijd van de dag"><button data-v="ochtend">Ochtend</button><button data-v="middag">Middag</button><button data-v="avond">Avond</button></div>
-  <div class="duo"><div class="rij" data-k="wie" role="group" aria-label="Surfer"><button data-v="0">Man</button><button data-v="1">Vrouw</button></div><button id="plank" aria-label="Andere plank"><i></i><span></span></button></div>
+  <div class="duo"><div class="rij" data-k="wie" role="group" aria-label="Surfer"><button data-v="0">Man</button><button data-v="1">Vrouw</button></div><button id="plank" aria-label="Andere plank"><i></i><span id="plankn"></span></button></div>
   <button class="go" id="start">De zee op</button>
   <p id="rec"></p>
  </div>
@@ -81,31 +101,39 @@ input[type=range]::-moz-range-thumb{width:24px;height:24px;border:0;border-radiu
 #lb1 p{margin-top:5px}#lb1 p b{display:inline;font-size:20px}
 #snel{position:absolute;left:22px;bottom:20px}#snel b{font-size:clamp(44px,7vw,68px)}
 #kaartje{position:absolute;right:16px;top:74px;width:122px;height:122px;border-radius:50%;border:3px solid var(--schuim);background:var(--zee)}
-#doel{position:absolute;left:50%;top:84px;transform:translateX(-50%);background:#03222bd9;border-radius:22px;padding:8px 18px;font-weight:650;text-shadow:none;white-space:nowrap}
+#doel{position:absolute;left:50%;top:84px;transform:translateX(-50%);background:#03222bd9;border-radius:22px;padding:8px 18px;font-weight:650;text-shadow:none;white-space:nowrap;display:flex;align-items:center;gap:9px}#doel svg{flex:none}
 #lift{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);background:var(--schuim);color:var(--diep);border-radius:24px;padding:0 20px;font-weight:700;pointer-events:auto;text-shadow:none}#lift:hover{background:#fff}
 #knop{position:absolute;right:16px;top:14px;display:flex;gap:8px;pointer-events:auto}
 #roep{position:absolute;left:0;right:0;top:20%;text-align:center;opacity:0}#roep b{font-size:clamp(28px,5vw,48px)}#roep span{display:block;font-weight:700;font-size:clamp(18px,2.6vw,25px);margin-top:4px}#roep.groot b{font-size:clamp(38px,7.4vw,76px)}
 #roep.on{animation:roep 1.7s both}@keyframes roep{0%{opacity:0;transform:translateY(14px)}10%{opacity:1;transform:none}78%{opacity:1}100%{opacity:0}}
 #tube{position:absolute;right:22px;bottom:24px;text-align:right;font-weight:700;font-size:20px}#tube b{font-size:clamp(40px,6vw,60px)}
 #hint{position:absolute;left:50%;bottom:82px;transform:translateX(-50%);width:max-content;max-width:min(560px,86%);background:#03222bd9;border-radius:10px;padding:10px 16px;text-align:center;text-shadow:none;font-weight:600;opacity:0;transition:opacity .4s}#hint.on{opacity:1}
-.act{position:absolute;border-radius:50%;background:#03222b99;border:2px solid #ffffffb3;font-weight:700;pointer-events:auto;touch-action:none}.act.dn{background:var(--zon);color:#1c0a02}
-#bspring{right:20px;bottom:26px;width:104px;height:104px;font-size:19px;background:linear-gradient(0deg,var(--zon) var(--laad,0%),#03222b99 var(--laad,0%))}#bloop{right:20px;bottom:142px;width:76px;height:76px;font-size:17px}#btruc{right:118px;bottom:106px;width:76px;height:76px;font-size:17px}
+#knoppen button{position:absolute;border-radius:50%;background:#04262f8f;border:2px solid #ffffff9e;font-weight:700;font-size:15px;line-height:1.05;pointer-events:auto;touch-action:none;padding:0;display:grid;place-content:center;justify-items:center;gap:2px;text-shadow:none;transition:background .08s,transform .08s}#knoppen .dn{background:var(--schuim);color:var(--diep);transform:scale(.94)}
+#knoppen svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}#bvoor svg,#bachter svg{width:22px;height:22px}
+#blinks,#brechts{width:82px;height:82px;bottom:30px}#blinks{left:14px}#brechts{left:104px}
+#bvoor,#bachter{width:68px;height:68px;right:116px;font-size:14px}#bachter{bottom:28px}#bvoor{bottom:104px}
+#knoppen #bspring{right:12px;bottom:28px;width:94px;height:94px;font-size:18px;background:linear-gradient(0deg,var(--zon) var(--laad,0%),#04262f8f var(--laad,0%))}#knoppen #bspring.dn{color:#fff}#knoppen #bspring.nu{background:var(--zon);color:#1c0a02;border-color:#fff;animation:puls .7s infinite alternate}@keyframes puls{to{transform:scale(1.09)}}
+#btruc{right:20px;bottom:134px;width:74px;height:74px}#bloop{right:20px;bottom:218px;width:70px;height:70px}
+.slepen #blinks,.slepen #brechts,.slepen #bvoor,.slepen #bachter{display:none}
+#rit{position:absolute;left:22px;top:132px;width:262px;background:#04262fe0;border-radius:14px;padding:13px 16px 14px;text-shadow:none;pointer-events:auto}#rit p{font-weight:700}#rit>b{font-size:50px;margin:2px 0 8px}#rb div{display:grid;grid-template-columns:108px 1fr;align-items:center;font-size:14px;line-height:1.55}#rb i{height:7px;border-radius:4px;background:linear-gradient(90deg,var(--zon) var(--w),#ffffff2e 0)}#rit button{margin-top:10px;width:100%;background:#ffffff24;border-radius:10px;font-weight:650}#rit button:hover{background:#ffffff38}
+#reph{position:fixed;inset:0;pointer-events:none}#reph>*{pointer-events:auto}#reph span{position:absolute;left:50%;top:calc(20px + var(--t));transform:translateX(-50%);font-weight:750;font-size:20px;text-shadow:0 1px 6px #02181f}#reph button{position:absolute;left:50%;bottom:calc(34px + var(--b));transform:translateX(-50%);background:var(--schuim);color:var(--diep);border-radius:24px;padding:0 24px;font-weight:700}#reph div{position:absolute;left:50%;bottom:calc(92px + var(--b));width:min(320px,70vw);margin-left:calc(min(320px,70vw)/-2);height:5px;border-radius:3px;background:#ffffff40;overflow:hidden}#repb{display:block;height:100%;background:var(--zon);transform-origin:0 0;transform:scaleX(0)}
 #stick{position:fixed;left:-56px;top:-56px;width:112px;height:112px;border:2px solid #ffffff8c;border-radius:50%;pointer-events:none}#stick i{position:absolute;left:33px;top:33px;width:42px;height:42px;border-radius:50%;background:#ffffffcc}
-@media(hover:hover) and (pointer:fine){.act{display:none}}
-@media(pointer:coarse){#tube{right:auto;left:50%;transform:translateX(-50%);bottom:auto;top:46%;text-align:center}#hint{bottom:auto;top:132px}#lift{bottom:30px}}
-@media(pointer:coarse) and (orientation:landscape){#hint{top:128px;max-width:52%;font-size:15px;padding:7px 12px}#tube{top:auto;bottom:70px}#doel{top:78px;font-size:15px}#roep{top:26%}#kaartje{width:96px;height:96px;top:70px}#bspring{width:88px;height:88px;bottom:14px}#btruc{right:112px;bottom:84px;width:66px;height:66px}#bloop{right:26px;bottom:108px;width:66px;height:66px}}
-@media(max-width:600px){#lb1{left:16px}#lb2{left:16px;top:98px;transform:none;text-align:left}#kaartje{width:108px;height:108px}#doel{top:200px;white-space:normal;width:max-content;max-width:88%;text-align:center}#hint{top:auto;bottom:240px}#roep{top:31%}#snel{left:16px}#lift{bottom:120px;left:16px;transform:none}#snel b{font-size:44px}}
+@media(hover:hover) and (pointer:fine){#knoppen{display:none}}
+@media(pointer:coarse){#tube{right:auto;left:50%;transform:translateX(-50%);bottom:auto;top:40%;text-align:center}#hint{bottom:auto;top:132px}#lift{bottom:206px;left:16px;transform:none}#snel{bottom:124px;left:18px}#snel b{font-size:40px}#rit{left:16px;top:116px;width:236px}}
+@media(pointer:coarse) and (orientation:landscape){#hud:has(#rit:not([hidden])) #snel{visibility:hidden}#hint{top:auto;bottom:74px;max-width:calc(100% - 430px);font-size:15px;padding:7px 12px}#tube{top:auto;bottom:34px}#doel{top:74px;font-size:15px}#roep{top:26%}#kaartje{width:96px;height:96px;top:68px}#snel{bottom:120px}#lift{left:50%;bottom:22px;transform:translateX(-50%)}#blinks,#brechts{bottom:22px}#blinks{left:20px}#brechts{left:112px}#knoppen #bspring{bottom:18px;right:16px;width:86px;height:86px}#bachter{bottom:18px;right:112px}#bvoor{bottom:92px;right:112px}#btruc{bottom:112px;right:22px;width:66px;height:66px}#bloop{bottom:18px;right:188px;width:64px;height:64px}#rit{top:106px;bottom:auto;left:16px;width:206px;padding:7px 12px 9px}#rb div{grid-template-columns:92px 1fr;font-size:13px;line-height:1.25}#rit p{font-size:14px}#rit>b{font-size:26px;margin:0}#rb div{line-height:1.3}#rit button{margin-top:5px;min-height:36px;font-size:14px}}
+@media(max-width:640px) and (orientation:portrait){#lb1{left:16px}#lb2{left:16px;top:96px;transform:none;text-align:left}#kaartje{width:108px;height:108px}#doel{top:196px;white-space:normal;width:max-content;max-width:92%;text-align:center;border-radius:18px}#hint{top:auto;bottom:260px}#roep{top:33%}#rit{top:250px}}
 </style>
 <div id="hud" hidden>
  <div id="lb1"><b id="pt">0</b><p><span id="jl">jury</span> <b id="js">0,0</b></p></div>
  <div id="lb2"><b id="tijd">0:00</b><span id="gnr"></span></div>
  <div id="snel"><b id="kmh">0</b>km/u</div>
- <canvas id="kaartje" role="img" aria-label="Kaartje met golven, boei en kust"></canvas><div id="doel" hidden></div><button id="lift" hidden>Jetski naar de boei</button>
+ <canvas id="kaartje" role="img" aria-label="Kaartje met golven, boei en kust"></canvas><div id="doel" hidden><svg id="pijl" width="18" height="18" viewBox="0 0 24 24" fill="#ff6a2b" aria-hidden="true"><path d="M12 1l9 21-9-6-9 6z"/></svg><span id="doelt"></span></div><div id="rit" hidden><p id="rt"></p><b id="rs"></b><div id="rb"></div><button id="herh">Bekijk herhaling</button></div><button id="lift" hidden>Jetski naar de boei</button>
  <div id="roep" aria-live="polite"></div><div id="tube" hidden><span>In de tube</span><b>0,0 s</b></div><div id="hint"></div>
- <button class="act" id="bspring">Spring</button><button class="act" id="btruc">Grab</button><button class="act" id="bloop" hidden>Loop</button>
+ <div id="knoppen"><button id="blinks" data-t="l" aria-label="Naar links"><svg viewBox="0 0 24 24"><path d="M15 4l-8 8 8 8"/></svg></button><button id="brechts" data-t="r" aria-label="Naar rechts"><svg viewBox="0 0 24 24"><path d="M9 4l8 8-8 8"/></svg></button><button data-t="u" id="bvoor"><svg viewBox="0 0 24 24"><path d="M5 15l7-8 7 8"/></svg><span id="bvoort">Voor</span></button><button data-t="d" id="bachter"><span>Achter</span><svg viewBox="0 0 24 24"><path d="M5 9l7 8 7-8"/></svg></button><button id="bspring" data-t="j">Spring</button><button id="btruc" data-t="e">Trick</button><button id="bloop" data-t="q" hidden>Loop</button></div>
  <div id="knop"><button class="rond" id="bcam" aria-label="Andere camera"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></svg></button><button class="rond" id="bpauze" aria-label="Pauze"><svg width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M2 1h5v16H2zM11 1h5v16h-5z"/></svg></button></div>
 </div>
 <div id="stick" hidden><i></i></div>
+<div id="reph" hidden><span>Herhaling</span><div><i id="repb"></i></div><button id="repx">Verder spelen</button></div>
 
 <style>
 .pan,#hulp{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(430px,calc(100% - 28px));max-height:calc(100dvh - 28px - var(--t) - var(--b));overflow-y:auto;background:var(--zee);border-radius:14px;padding:22px;display:grid;gap:12px}
@@ -120,25 +148,29 @@ label{font-weight:600}
 @media(max-width:600px) and (orientation:portrait){#plank{padding:6px 9px;gap:7px;font-size:15px}#plank i{width:34px}#menu{padding:calc(12px + var(--t)) 12px calc(12px + var(--b));grid-template-columns:1fr;grid-template-rows:auto 1fr}#kaart{order:2;padding:14px}#rechts{order:1}}
 </style>
 <section class="pan" id="eind" hidden><h2 id="e1"></h2><div class="cijfer" id="e2"></div><p id="e2b"></p><ol id="lijst"></ol><dl id="cijfers"></dl><button class="go" id="weer">Nog een keer</button><button class="sec" id="naarmenu">Naar het menu</button></section>
-<section class="pan" id="pauze" hidden><h2>Pauze</h2><label for="vol2">Geluid</label><input type="range" class="volr" id="vol2" min="0" max="100"><button class="go" id="verder">Verder surfen</button><button class="sec" id="klaar">Sessie afronden</button><button class="sec" id="stop">Naar het menu</button></section>
+<section class="pan" id="pauze" hidden><h2>Pauze</h2><label for="vol2">Geluid</label><input type="range" class="volr" id="vol2" min="0" max="100"><button class="go" id="verder">Verder</button><button class="sec" id="herh2">Bekijk herhaling</button><button class="sec" id="klaar">Sessie afronden</button><button class="sec" id="stop">Naar het menu</button></section>
 <section id="hulp" hidden aria-labelledby="hk"><h2 id="hk">Zo werkt het</h2>
- <div data-s="surf"><p>Je ligt op je plank in open zee. Peddel naar de oranje boei, wacht op een golf en peddel met hem mee naar het strand. Je staat vanzelf op. Blijf daarna vlak voor het schuim, of laat de lip over je heen vallen voor de tube.</p>
- <dl><dt>Peddelen, vaart maken</dt><dd>↑ of omhoog slepen</dd><dt>Sturen, golf op en af</dt><dd>← → of opzij slepen</dd><dt>Afremmen voor de tube</dt><dd>↓ of omlaag slepen</dd><dt>Duiken onder schuim</dt><dd>spatie of knop Duik</dd><dt>Springen, bovenaan de golf</dt><dd>spatie of knop Spring</dd><dt>Snap en cutback</dt><dd>bovenaan hard omsturen</dd><dt>Grab in de lucht</dt><dd>E of knop Grab</dd><dt>Jetski naar de boei</dt><dd>J of de knop</dd></dl></div>
+ <div data-s="surf"><p>Peddel naar de oranje boei. Komt er een golf, tik dan op Pak golf of druk op spatie: je staat vanzelf op. Blijf vlak voor het schuim. Koppel verschillende trucs snel achter elkaar voor een combo. Steeds dezelfde truc levert steeds minder op.</p>
+ <dl><dt>Sturen, golf op en af</dt><dd>← → of A D</dd><dt>Voorover: vaart, peddelen</dt><dd>↑ of W</dd><dt>Achterover: afremmen, tube</dt><dd>↓ of S</dd><dt>Pak golf, duik, spring</dt><dd>spatie</dd><dt>Snap, re-entry</dt><dd>bovenaan scherp omsturen</dd><dt>Cutback</dt><dd>doorsturen tot je terugkijkt</dd><dt>Floater</dt><dd>links vasthouden over de lip</dd><dt>Grab in de lucht</dt><dd>E</dd><dt>Jetski naar de boei</dt><dd>J</dd></dl></div>
  <div data-s="kite" hidden><p>De wind waait langs het strand. Vaar er dwars op: de zee op en weer terug. Recht tegen de wind in val je stil. Een golf is een perfecte schans.</p>
  <dl><dt>Sturen</dt><dd>← → of opzij slepen</dd><dt>Meer kracht</dt><dd>↑ of omhoog slepen</dd><dt>Afremmen</dt><dd>↓ of omlaag slepen</dd><dt>Springen</dt><dd>spatie of Spring vasthouden, loslaten</dd><dt>Draaien in de lucht</dt><dd>← →</dd><dt>Kiteloop in de lucht</dt><dd>Q of knop Loop</dd><dt>Grab in de lucht</dt><dd>E of knop Grab</dd></dl></div>
- <p>Camera wisselen met C, pauze met P.</p>
+ <p>Camera wisselen met C, herhaling met R, pauze met P. Bij de vrije camera sleep je om te draaien.</p>
+ <label>Besturing op je telefoon</label><div class="rij" data-k="sturen" role="group" aria-label="Besturing"><button data-v="knoppen">Knoppen</button><button data-v="slepen">Slepen</button></div>
+ <label>Beeldkwaliteit</label>
  <label for="vol1">Geluid</label><input type="range" class="volr" id="vol1" min="0" max="100">
- <div class="rij" data-k="beeld" role="group" aria-label="Beeldkwaliteit"><button data-v="laag">Laag</button><button data-v="auto">Auto</button><button data-v="hoog">Hoog</button></div><p id="beeldn" hidden>Beeldkwaliteit gaat in als je de pagina opnieuw opent.</p>
+ <div class="rij" data-k="beeld" role="group" aria-label="Beeldkwaliteit"><button data-v="auto">Auto</button><button data-v="laag">Laag</button><button data-v="middel">Middel</button><button data-v="hoog">Hoog</button></div><p id="beeldn" hidden>Beeldkwaliteit gaat in als je de pagina opnieuw opent.</p>
  <button class="go" id="hulpok">Klaar</button></section>
 
-<script src="three.min.js"></script>
-<script src="golf.js"></script>
-<script src="lucht.js"></script>
-<script src="zee.js"></script>
-<script src="mens.js"></script>
-<script src="surfer.js"></script>
-<script src="decor.js"></script>
-<script src="geluid.js"></script>
-<script src="spel.js"></script>
+<script src="three.min.js?v=3"></script>
+<script src="golf.js?v=3"></script>
+<script src="lucht.js?v=3"></script>
+<script src="zee.js?v=3"></script>
+<script src="mens.js?v=3"></script>
+<script src="surfer.js?v=3"></script>
+<script src="decor.js?v=3"></script>
+<script src="berg.js?v=3"></script>
+<script src="kust.js?v=3"></script>
+<script src="geluid.js?v=3"></script>
+<script src="spel.js?v=3"></script>
 </body>
 </html>

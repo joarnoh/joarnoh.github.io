@@ -17,7 +17,7 @@ float vn(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
  return mix(mix(mix(h13(i),h13(i+vec3(1,0,0)),f.x),mix(h13(i+vec3(0,1,0)),h13(i+vec3(1,1,0)),f.x),f.y),
  mix(mix(h13(i+vec3(0,0,1)),h13(i+vec3(1,0,1)),f.x),mix(h13(i+vec3(0,1,1)),h13(i+vec3(1,1,1)),f.x),f.y),f.z);}
 float fb(vec3 p,int n){float a=.5,s=0.;for(int i=0;i<n;i++){s+=a*vn(p);p=p*2.03+17.1;a*=.5;}return s;}`;
-const SKY=`precision highp float;in vec2 u;out vec4 o;uniform vec3 sun;uniform float cover,I,mieK;uniform vec3 sunC,amb,tint;${NOISE}
+const SKY=`precision highp float;precision highp sampler2D;in vec2 u;out vec4 o;uniform vec3 sun;uniform float cover,I,mieK;uniform vec3 sunC,amb,tint;${NOISE}
 const float R0=6360e3,R1=6420e3;const vec3 bR=vec3(5.8e-6,13.5e-6,33.1e-6);
 vec2 rs(vec3 o,vec3 d,float r){float b=dot(o,d),c=dot(o,o)-r*r,h=b*b-c;if(h<0.)return vec2(1e9,-1e9);h=sqrt(h);return vec2(-b-h,-b+h);}
 vec3 atm(vec3 d){vec3 org=vec3(0,R0+60.,0);float bM=9e-6*mieK;float t1=rs(org,d,R1).y;const int N=20;float ds=t1/float(N);
@@ -42,11 +42,11 @@ void main(){float el=pow(u.y,1.6667)*1.5707963;float az=(u.x-.5)*6.2831853;vec3 
     float bl=exp(-l*.030)+.32*exp(-l*.007);vec3 cc=sunC*bl*ph*.52*(1.-.55*exp(-r*9.))+amb*(.30+.62*hh);S+=T*a*cc;T*=1.-a;if(T<.01)break;}}
   float far=first>0.?exp(-first/26000.):1.;float al=(1.-T)*far*smoothstep(.012,.06,d.y);if(T<1.)c=mix(c,S/max(1.-T,1e-3),al);}
  o=vec4(max(c,0.),1.);}`;
-const RIP=`precision highp float;in vec2 u;out vec4 o;float h1(float n){return fract(sin(n*91.345)*47453.5453);}
+const RIP=`precision highp float;precision highp sampler2D;in vec2 u;out vec4 o;float h1(float n){return fract(sin(n*91.345)*47453.5453);}
 void main(){float h=0.;vec2 g=vec2(0);for(int i=0;i<64;i++){float f=float(i);float k=2.+pow(h1(f+1.),1.7)*44.;float a=(h1(f+7.3)-.5)*3.6+1.5708;vec2 n=floor(vec2(cos(a),sin(a))*k+.5);float l=max(length(n),1.);
  float A=.55/pow(l,1.45);float p=6.2831853*(dot(n,u)+h1(f+3.7));float s=sin(p),c=cos(p);float e=exp(s*.9-.55);h+=A*(e-.75);g+=A*e*.9*c*n*6.2831853;}
  o=vec4(g*.16,h,1.);}`;
-const FOAM=`precision highp float;in vec2 u;out vec4 o;
+const FOAM=`precision highp float;precision highp sampler2D;in vec2 u;out vec4 o;
 vec2 h2(vec2 p,float P){p=mod(p,P);vec3 a=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973));a+=dot(a,a.yzx+33.33);return fract((a.xx+a.yz)*a.zy);}
 float n2(vec2 p,float P){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i,P).x,h2(i+vec2(1,0),P).x,f.x),mix(h2(i+vec2(0,1),P).x,h2(i+vec2(1,1),P).x,f.x),f.y);}
 float f2(vec2 p,float P){float a=.5,s=0.;for(int i=0;i<7;i++){s+=a*n2(p+float(i)*3.,P);p*=2.;P*=2.;a*=.5;}return s;}
