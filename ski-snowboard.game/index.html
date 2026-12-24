@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="ski/snowboard">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,500;0,600;0,700;1,700;1,800&display=swap">
-<script>window.VERSIE='c385ff16ca';window.BEST={"bel.mp3": "ffbdd12e", "berg0.webp": "0b17c64b", "berg0a.webp": "7ca0fd9b", "berg1.webp": "9f624e70", "berg1a.webp": "b17e199d", "berg2.webp": "ba7c85eb", "berg2a.webp": "fdc20b2f", "funk.mp3": "175e0602", "hut.mp3": "590d806f", "huttenga-logo.png": "beccaf45", "huttenga.webp": "1b37514a", "icoon-180.png": "24e2364a", "icoon-512.png": "ed76b8b9", "podium-board.webp": "17568608", "podium-leeg.webp": "0cbc707d", "podium-ski.webp": "78234ff5", "publiek.mp3": "7ab4cb22", "surf.mp3": "6fe5561d", "thema.mp3": "2089232c"}</script>
+<script>window.VERSIE='8fe7ac43fa';window.BEST={"bel.mp3": "ffbdd12e", "berg0.webp": "0b17c64b", "berg0a.webp": "7ca0fd9b", "berg1.webp": "9f624e70", "berg1a.webp": "b17e199d", "berg2.webp": "ba7c85eb", "berg2a.webp": "fdc20b2f", "funk.mp3": "175e0602", "hut.mp3": "590d806f", "huttenga-logo.png": "beccaf45", "huttenga.webp": "1b37514a", "icoon-180.png": "24e2364a", "icoon-512.png": "ed76b8b9", "jhstudio-logo.png": "2afffc10", "podium-board.webp": "17568608", "podium-leeg.webp": "0cbc707d", "podium-ski.webp": "78234ff5", "publiek.mp3": "7ab4cb22", "surf.mp3": "6fe5561d", "thema.mp3": "2089232c"}</script>
 <style>
 :root{color-scheme:light;--t:env(safe-area-inset-top,0px);--b:env(safe-area-inset-bottom,0px);--l:env(safe-area-inset-left,0px);--r:env(safe-area-inset-right,0px);--ink:#10263d;--snow:#fff;--hot:#f2401f;--mist:#dce9f4}
 *{box-sizing:border-box;min-width:0}
@@ -249,8 +249,8 @@ const PISTES=[
   sun:[-.36,.17,-.92],sunC:0xff9a55,sunI:3.7,av:17.6,ez:.12,tint:[.96,.9,1.12],env:.62,hemi:[0x8f9fe0,0xd9b6c4,.7],top:0x2c3b84,mid:0xb9739f,hor:0xf7ae86,glow:0xffc878,fog:.0031,cloud:.75,snowT:0xfff4f0,rock:0x40375a,shade:0x6c68ae,lit:0xffb98c,night:0},
  {name:'Zwart',L:3000,S:.39,W:12,curve:1.15,cd:.0044,obst:.75,seed:43,
   sun:[.34,.36,-.87],sunC:0xa9c8ff,sunI:1.4,av:19.4,ez:.04,tint:[.90,.97,1.12],env:.95,hemi:[0x3a5c9c,0x3b5078,.75],top:0x050d24,mid:0x10294f,hor:0x2c517c,glow:0xcfe2ff,fog:.0033,cloud:.25,snowT:0xe6f0ff,rock:0x1b2a44,shade:0x1f3a63,lit:0x8fb2dc,night:1}];
-const JAS=[[0xf2401f,0x17324f],[0xffc21a,0x20242c],[0x12a5a0,0x3a2352],[0xe83e8c,0x20304a],[0xf4f6f8,0xb3202a],[0x67c3c1,0x171b21]];   // de laatste is de outfit van Huttenga Techniek
-const HUT=5;
+const JAS=[[0xf2401f,0x17324f],[0xffc21a,0x20242c],[0x12a5a0,0x3a2352],[0xe83e8c,0x20304a],[0xf4f6f8,0xb3202a],[0x67c3c1,0x171b21],[0x1c63bd,0x1b1d21]];   // de laatste twee zijn de outfits van Huttenga Techniek en JH Studio
+const HUT=5,JHS=6;
 let pref={mode:'race',sens:.5,track:'surf',vm:.6,vf:.7,gear:'ski',piste:0,kleur:0,mute:false,best:{}};
 try{Object.assign(pref,JSON.parse(localStorage.poederkoorts||'{}'))}catch(e){}
 if(!PISTES[pref.piste])pref.piste=0;if(!['race','lawine','eind','vrij'].includes(pref.mode))pref.mode='race';if(!pref.best)pref.best={};if(!['surf','funk','hut','uit'].includes(pref.track))pref.track='surf';if(!(pref.sens>=0&&pref.sens<=1))pref.sens=.5;for(const k of['vm','vf'])if(!(pref[k]>=0&&pref[k]<=1))pref[k]=.6;if(!JAS[pref.kleur])pref.kleur=0;
@@ -647,7 +647,12 @@ const RBODY=`
   if(R.z<0.){float zp=LIJN(R.x,.0045);col=mix(col,col*.62,LIJN(R.x,.017)*.7);col=mix(col,mix(vec3(.02),vec3(.6),step(.5,fract(R.y*150.))*step(.0015,ax)*step(W,.0022)),zp);
    vec2 z1=vec2(R.x-.095,R.y-1.215);float pz=LIJN(z1.x*.9+z1.y*.35,.004)*step(abs(z1.y),.055);col=mix(col,vec3(.02),pz);z1.x=R.x+.095;pz=LIJN(z1.x*.9-z1.y*.35,.004)*step(abs(z1.y),.055);col=mix(col,vec3(.02),pz);
    vec2 l=vec2(R.x-.078,R.y-1.405)*42.;float berg=min(smoothstep(-.5,-.46,l.y),smoothstep(0.,.05,.42-l.y-abs(l.x)*.9));berg=max(berg,min(smoothstep(-.5,-.46,l.y),smoothstep(0.,.05,.12-l.y-abs(l.x-.45)*.9)));col=mix(col,vec3(.9),berg*step(abs(l.x),1.1));}
-  if(uf>.5){float zw=romp?smoothstep(0.,W,yk):0.;col=mix(vec3(.0085,.010,.013),vec3(.017,.020,.026),zw);if(romp)col=mix(col,cJ,LIJN(yk+.008,.0055)*(R.z<0.?1.:smoothstep(.155,.160,ax)));else col=mix(col,cJ,LIJN(ax-.296,.009));
+  if(uf>1.5){float zw=romp?smoothstep(0.,W,yk):0.;vec3 sky=vec3(.275,.631,1.);col=mix(vec3(.0016,.0150,.070),mix(cJ,vec3(.0033,.0497,.238),step(0.,R.z)),zw);
+   if(romp){if(R.z>0.)col=mix(vec3(.0016,.0150,.070),col,smoothstep(.160,.165,ax));float fr=R.z<0.?1.:smoothstep(.160,.165,ax);col=mix(col,vec3(.88),LIJN(yk+.008,.0055)*fr);col=mix(col,sky,LIJN(yk+.024,.003)*fr);col=mix(col,cP,smoothstep(1.085,1.085-W,R.y));}
+   else{col=mix(col,vec3(.88),LIJN(ax-.296,.010));col=mix(col,sky,LIJN(ax-.316,.0035));col=mix(col,cP,smoothstep(.492,.492+W,ax));}
+   vec2 q;float o=0.;if(R.z<0.){col=mix(col,vec3(.02),LIJN(R.x,.0045));q=vec2(.5-(R.x+.086)/.098,(R.y-1.350)/.098);o=.5;}else q=vec2(.5+R.x/.285,(R.y-1.238)/.285);
+   if(q.x>0.&&q.x<1.&&q.y>0.&&q.y<1.){vec4 l=texture2D(lg,vec2(o+q.x*.5,q.y));col=mix(col,l.rgb,l.a);}}
+  else if(uf>.5){float zw=romp?smoothstep(0.,W,yk):0.;col=mix(vec3(.0085,.010,.013),vec3(.017,.020,.026),zw);if(romp)col=mix(col,cJ,LIJN(yk+.008,.0055)*(R.z<0.?1.:smoothstep(.155,.160,ax)));else col=mix(col,cJ,LIJN(ax-.296,.009));
    if(R.z<0.){col=mix(col,vec3(.05,.055,.06),LIJN(R.x,.0045));col=mix(col,cJ,LIJN(ax-.10,.002)*step(abs(R.y-1.215),.05));vec2 q=vec2(.5-(R.x+.088)/.105,(R.y-1.352)/.105);vec4 l=texture2D(lg,q);col=mix(col,l.rgb,l.a*step(0.,q.x)*step(q.x,1.)*step(0.,q.y)*step(q.y,1.));}
    else{vec2 q=vec2(.5+R.x/.292,(R.y-1.235)/.292);vec4 l=texture2D(lg,q);col=mix(col,l.rgb,l.a*step(0.,q.x)*step(q.x,1.)*step(0.,q.y)*step(q.y,1.));}}
   col*=1.-.35*LIJN(ax-.186-(1.6-R.y)*.02,.0016)*step(1.2,R.y);col*=.88+.24*weave;}
@@ -668,7 +673,7 @@ const bindG=merge([[box(.066,.03,.10),0x15191f,M4(0,.022,-.13)],[box(.052,.035,.
 const strapG=merge([[box(.25,.03,.13),0x15191f],[box(.03,.20,.12),0x1c222a,M4(.12,.10,0,0,0,-.18)],[box(.17,.022,.05),0xf2401f,M4(-.02,.135,0,0,0,.25)],[box(.12,.02,.045),0x2a313a,M4(-.10,.085,0,0,0,.5)]]);
 const poleG=merge([[cyl(.0085,.0065,1.02,8),0xd8dee6,M4(0,-.53)],[cyl(.0135,.0135,.13,10),0x12161c,M4(0,0)],[cyl(.019,.015,.022,10),0x12161c,M4(0,.072)],[new T.TorusGeometry(.036,.004,6,16),0x12161c,M4(0,-.965,0,PI/2)],[box(.07,.004,.006),0x12161c,M4(0,-.965)],[box(.006,.004,.07),0x12161c,M4(0,-.965)],[cyl(.006,.002,.05,6),0x8a929c,M4(0,-1.055)],[new T.TorusGeometry(.045,.004,5,14),0x12161c,M4(0,.03,.045,0,PI/2)]]);
 const lin=h=>{const c=new T.Color(h);return V(c.r,c.g,c.b)};
-const logoTex=(t=>{t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;return t})(new T.TextureLoader().load(VF('huttenga-logo.png')));
+const logoLaad=f=>{const t=new T.TextureLoader().load(VF(f));t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;return t},logoTex=logoLaad('huttenga-logo.png'),jhTex=logoLaad('jhstudio-logo.png');   // jh: links de rug, rechts de borst
 function makeRider(jas,riv,o={}){
  const u={cJ:{value:lin(jas[0])},cP:{value:lin(jas[1])},cJ2:{value:lin(0xf1f3f6)},cH:{value:lin(o.helm??0xf4f6f8)},cSk:{value:lin(o.huid??0xe0a583)},cHr:{value:lin(o.haar??0x3a2416)},cEy:{value:lin(0x3b2a1c)},vl:{value:o.haar?1:0},uf:{value:0},lg:{value:logoTex}};
  const m=figMat(u,['',''],RBODY,HY,'\n#define AOK (uf>.5&&vS.x<.5&&vR.z>0.?max(vS.y,.88):vS.y)\nuniform vec3 cJ,cJ2,cP,cH,cSk,cHr,cEy;uniform float vl,uf;uniform sampler2D lg;'),obc=m.onBeforeCompile;m.onBeforeCompile=s=>{obc(s);s.fragmentShader=s.fragmentShader.replace('#include <clipping_planes_fragment>','if(vS.x>10.5&&vS.x<11.5&&vl<.5)discard;if(uf>.5&&(vS.x>8.5&&vS.x<9.5||vS.x>1.5&&vS.x<2.5&&vR.y>1.18&&vR.y<1.74&&abs(vR.x)<.2))discard;\n#include <clipping_planes_fragment>');if(riv)nearFade(s)};m.customProgramCacheKey=()=>'rijder'+(riv?1:0);
@@ -715,7 +720,7 @@ function makeRider(jas,riv,o={}){
   P.lean=damp(P.lean,g?0:clamp((P.a-P.pa*.6)*.85,-.8,.8)*min(1,P.v/12),9,dt);leanG.rotation.z=-P.lean;
   spinG.position.y=.85-(P.crash>0?.12*sin(PI*min(1,u*1.05)):0);leanG.position.y=-.85;spinG.rotation.order='YXZ';
   spinG.rotation.set(P.crash>0?-ez*4*PI:-(P.flip+P.kant),P.crash>0?sin(PI*u)*1.4:-(P.spin+P.rest),P.crash>0?sin(PI*u)*.8:0)}
- return{root,update,upN,color(k){u.cJ.value.copy(lin(k[0]));u.cP.value.copy(lin(k[1]));const h=k===JAS[HUT];u.uf.value=h?1:0;u.cH.value.copy(lin(h?0x14181e:o.helm??0xf4f6f8))},m}}
+ return{root,update,upN,color(k){u.cJ.value.copy(lin(k[0]));u.cP.value.copy(lin(k[1]));const h=k===JAS[HUT],j=k===JAS[JHS];u.uf.value=j?2:h?1:0;u.lg.value=j?jhTex:logoTex;u.cH.value.copy(lin(h?0x14181e:j?0xffffff:o.helm??0xf4f6f8))},m}}
 /* ---------- publiek: zes types, volgt je met het hoofd, springt opzij ---------- */
 const fanPl={value:V()},FHY='1.6220';
 const FBODY=`
@@ -1010,7 +1015,7 @@ for(const t of['pointerup','keydown'])addEventListener(t,e=>{if(!AC&&state==='me
 function loadPiste(){C=PISTES[pref.piste];if(eind())C={...C,L:1e8,o0:C.obst,c0:C.cd};dust=raw(C.night?0xa9c4ea:pref.piste===1?0xffe0cc:0xffffff);avU.lit.value.copy(raw(C.night?0xd4e6ff:C.lit));buildCourse();mood();reset()}
 function paint(){for(const id of['mode','gear','piste'])for(const b of $(id).children)if(b.dataset.v)b.setAttribute('aria-pressed',b.dataset.v===String(pref[id]));
  const k=JAS[pref.kleur];me.color(k);const h=c=>'#'+c.toString(16).padStart(6,0);$('jas').lastChild.style.background=`linear-gradient(100deg,${h(k[0])} 60%,${h(k[1])} 60%)`;
- $('jas').firstChild.textContent=pref.kleur===HUT?'Huttenga':'Jas';const o=pref.best[key()];$('rec').textContent=o?o.m?`Jouw record: ${nf(o.s)} punten, ${nf(o.m)} m`:`Jouw record: ${nf(o.s)} punten, ${fmt(o.t)}`:eind()?'Drie levens, steeds moeilijker':`${nf(PISTES[pref.piste].L)} meter afdaling`}
+ $('jas').firstChild.textContent=pref.kleur===HUT?'Huttenga':pref.kleur===JHS?'JH Studio':'Jas';const o=pref.best[key()];$('rec').textContent=o?o.m?`Jouw record: ${nf(o.s)} punten, ${nf(o.m)} m`:`Jouw record: ${nf(o.s)} punten, ${fmt(o.t)}`:eind()?'Drie levens, steeds moeilijker':`${nf(PISTES[pref.piste].L)} meter afdaling`}
 for(const id of['mode','gear','piste'])$(id).onclick=e=>{const b=e.target.closest('button');if(!b||!b.dataset.v)return;const v=id==='piste'?+b.dataset.v:b.dataset.v;if(pref[id]===v)return;const was=eind();pref[id]=v;paint();save();if(id==='piste'||was!==eind())loadPiste()};
 $('jas').onclick=()=>{pref.kleur=(pref.kleur+1)%JAS.length;paint();save()};
 function menu(){clearTimeout(endT);state='menu';av.on=false;for(const i of['hud','end','pz','rang'])$(i).hidden=true;$('menu').hidden=false;AC?.resume();reset();paint();plAt=1e9;volumes();playTrack();camera(.01);kijkVersie()}
