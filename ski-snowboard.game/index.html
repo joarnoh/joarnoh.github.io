@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="ski/snowboard">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,500;0,600;0,700;1,700;1,800&display=swap">
-<script>window.VERSIE='a4a709c2f7';window.BEST={"bel.mp3": "ffbdd12e", "berg0.webp": "0b17c64b", "berg0a.webp": "7ca0fd9b", "berg1.webp": "9f624e70", "berg1a.webp": "b17e199d", "berg2.webp": "ba7c85eb", "berg2a.webp": "fdc20b2f", "boarding.webp": "8aeca1a7", "boom.webp": "234be23f", "boomn.webp": "0b48be14", "funk.mp3": "175e0602", "hut.mp3": "590d806f", "huttenga-logo.png": "beccaf45", "huttenga.webp": "1b37514a", "icoon-180.png": "24e2364a", "icoon-512.png": "ed76b8b9", "jhstudio-logo.png": "2afffc10", "munt.webp": "e1edc194", "podium-board.webp": "e0ed7f8b", "podium-leeg.webp": "46524222", "podium-ski.webp": "99b2d35d", "publiek.mp3": "7ab4cb22", "reclame.webp": "b9d68d06", "surf.mp3": "6fe5561d", "thema.mp3": "2089232c", "vbb-logo.png": "fb8ccfa5", "vbb.webp": "6adeab89", "winkel.webp": "8e2e6dc4"}</script>
+<script>window.VERSIE='56ab4b321c';window.BEST={"bel.mp3": "ffbdd12e", "berg0.webp": "0b17c64b", "berg0a.webp": "7ca0fd9b", "berg1.webp": "9f624e70", "berg1a.webp": "b17e199d", "berg2.webp": "ba7c85eb", "berg2a.webp": "fdc20b2f", "boarding.webp": "8aeca1a7", "boom.webp": "234be23f", "boomn.webp": "0b48be14", "funk.mp3": "175e0602", "hut.mp3": "590d806f", "huttenga-logo.png": "beccaf45", "huttenga.webp": "1b37514a", "icoon-180.png": "24e2364a", "icoon-512.png": "ed76b8b9", "jhstudio-logo.png": "2afffc10", "munt.webp": "e1edc194", "podium-board.webp": "e0ed7f8b", "podium-leeg.webp": "46524222", "podium-ski.webp": "99b2d35d", "publiek.mp3": "7ab4cb22", "reclame.webp": "b9d68d06", "surf.mp3": "6fe5561d", "thema.mp3": "2089232c", "vbb-logo.png": "fb8ccfa5", "vbb.webp": "6adeab89", "winkel.webp": "8e2e6dc4"}</script>
 <style>
 :root{color-scheme:light;--t:env(safe-area-inset-top,0px);--b:env(safe-area-inset-bottom,0px);--l:env(safe-area-inset-left,0px);--r:env(safe-area-inset-right,0px);--ink:#10263d;--snow:#fff;--hot:#f2401f;--mist:#dce9f4}
 *{box-sizing:border-box;min-width:0}
@@ -51,7 +51,7 @@ h2{font-size:40px}
 #rang:not([hidden]){display:flex;flex-direction:column;overflow:hidden}#rang>*{flex:none}#rang #rt{flex:1 1 auto;min-height:150px;margin-top:6px;overflow-y:auto;overscroll-behavior:contain}#rang .go{margin-top:12px}#rt ol{margin:0;padding:0;list-style:none}#rt li{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:2px 8px;align-items:baseline;padding:6px 8px;border-radius:4px;font-size:19px}
 #rt li+li{border-top:1px solid var(--mist)}#rt li b{font-variant-numeric:tabular-nums}#rt li span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}#rt li small{grid-column:2/-1;font-size:15px}
 
-#wk1{position:absolute;left:calc(clamp(16px,5vw,64px) + var(--l));top:calc(clamp(16px,5vh,48px) + var(--t) + clamp(40px,10vw,96px));display:flex;align-items:center;gap:7px;min-height:44px;padding:4px 14px 4px 9px;border-radius:22px;background:#0d2136;color:#fff;font-size:18px;font-weight:600}#wk1 b{font-weight:800;font-variant-numeric:tabular-nums}#wk1 span{padding-left:9px;border-left:1px solid #ffffff55}
+#mb{position:absolute;left:calc(clamp(16px,5vw,64px) + var(--l));top:calc(clamp(16px,5vh,48px) + var(--t) + clamp(40px,10vw,96px));display:flex;gap:8px}#ac1[hidden]{display:none}#ac1 b{max-width:9.5em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#wk1,#ac1{display:flex;align-items:center;gap:7px;min-height:44px;padding:4px 13px 4px 9px;border-radius:22px;background:#0d2136;color:#fff;font-size:18px;font-weight:600}#wk1 b{font-weight:800;font-variant-numeric:tabular-nums}#wk1 span{padding-left:9px;border-left:1px solid #ffffff55}
 #hm{display:flex;align-items:center;justify-content:flex-end;gap:5px;margin-top:5px;font-weight:700}#hm i{font-style:normal;font-variant-numeric:tabular-nums}
 #win{left:50%;top:50%;transform:translate(-50%,-50%);width:min(560px,calc(100% - 24px));display:flex;flex-direction:column;padding:14px;max-height:calc(100% - var(--t) - var(--b) - 20px)}#win[hidden]{display:none}
 #wkop{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}#wkop p{display:flex;align-items:center;gap:6px;margin:0;font-size:22px}#wkop b{font-variant-numeric:tabular-nums}
@@ -61,6 +61,7 @@ h2{font-size:40px}
 .wj{height:64px;border-radius:5px;margin-bottom:6px;display:grid;place-items:center}.wj img{max-height:52px;max-width:82%;width:auto}
 #wm{min-height:20px;margin:6px 2px 0;font-size:16px;line-height:1.2;text-align:center;font-weight:600}#win .go{margin-top:6px;min-height:48px}
 #wn{grid-column:1/-1;display:block}#wn label{display:block;font-weight:700;margin-bottom:5px}#wn div{display:flex;gap:6px}#wn input{flex:1;min-width:0;height:48px;border:2px solid #7d93aa;border-radius:5px;padding:0 12px;font-family:inherit;font-weight:600;font-size:19px;color:var(--ink);background:#fff}#wn button{min-height:48px;padding:0 16px;border-radius:5px;background:var(--ink);color:#fff;font-weight:700;font-size:17px}
+#acc{left:50%;top:50%;transform:translate(-50%,-50%);width:min(420px,calc(100% - 24px))}#acc h2{margin-bottom:12px}#acs button{min-height:44px;font-size:18px}#acf label{display:block;font-weight:700;margin:12px 0 5px}#acf input{width:100%;height:50px;border:2px solid #7d93aa;border-radius:5px;padding:0 12px;font-family:inherit;font-weight:600;font-size:19px;color:var(--ink);background:#fff}#acf div{display:flex;gap:6px}#acf div input{flex:1;min-width:0}#act2{padding:0 14px;border-radius:5px;background:var(--mist);font-weight:600;font-size:17px;min-width:92px}#acu{font-size:15px;line-height:1.3;margin:10px 0 0}#acf .go{margin-top:12px;width:100%}#acf .go:disabled{opacity:.65}#acm{min-height:22px;margin:10px 0 0;font-weight:600;line-height:1.25}#acb{margin:0 0 10px;line-height:1.35}
 /* podium: drie stroken uit de vooraf gerenderde beelden (ski, snowboard, leeg), zodat ieder zijn eigen uitrusting vasthoudt */
 #rang{--kop:44px;--ph:max(180px,calc(100dvh - var(--t) - var(--b) - 412px - var(--kop) - var(--ik,0px)));padding:14px}
 #pod{position:relative;margin:0 auto 6px;width:min(100%,calc(var(--ph)*1.0665));border-radius:6px;overflow:hidden;background:var(--mist)}
@@ -96,7 +97,7 @@ input[type=range]:focus-visible{outline:3px solid var(--hot);border-radius:6px}
 #door{justify-self:center;margin:-8px 0 -6px;padding:10px 14px;font-size:15px;font-weight:600;color:var(--ink);text-decoration:none}#door:hover{text-decoration:underline}#door:focus-visible{outline:3px solid var(--hot);border-radius:4px}
 @media(max-height:520px){.go{min-height:44px;font-size:22px}}
 </style>
-<section id="menu"><h1>ski/snowboard.game</h1><button id="wk1"><img src="munt.webp?v=e1edc194" width="26" height="26" alt=""><b>0</b><span>Winkel</span></button>
+<section id="menu"><h1>ski/snowboard.game</h1><div id="mb"><button id="wk1"><img src="munt.webp?v=e1edc194" width="26" height="26" alt=""><b>0</b><span>Winkel</span></button><button id="ac1" hidden><svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><circle cx="10" cy="6" r="4.2"/><path d="M1.500 19c0-4.700 3.800-7.600 8.500-7.600s8.500 2.900 8.500 7.600z"/></svg><b>Inloggen</b></button></div>
  <div class="panel" id="kies">
   <div class="row" id="mode" role="group" aria-label="Spelvorm">
     <button data-v="race">Race<small>3 rivalen</small></button>
@@ -187,7 +188,8 @@ h1{left:calc(var(--pl) + var(--pw) + 10px);right:max(10px,var(--r));top:calc(cla
 #gel #trk{grid-template-columns:repeat(6,minmax(0,1fr))}#gel #trk button{grid-column:span 2;padding:4px;min-height:42px;font-size:17px}#gel #trk button:nth-last-child(-n+2){grid-column:span 3}#gel h2{margin-bottom:4px}#gel label{margin-top:6px}#gel input[type=range]{height:36px}
 #spd{bottom:10px;left:12px}#spd b{font-size:54px}#tl{top:8px;left:12px}#tl b,#tr b{font-size:30px}#tl #rk{font-size:40px;margin-top:6px}#tr{top:8px;right:138px}#pop{top:14%}#hint{bottom:10px;width:min(400px,46%);font-size:16px;padding:6px 12px}
 #jump{right:14px;bottom:16px}#turbo{right:108px;bottom:70px}
-#wk1{left:auto;right:max(12px,var(--r));top:calc(clamp(8px,4vh,18px) + var(--t) + 48px)}#wkop{margin-bottom:4px}#wl{grid-template-columns:repeat(4,minmax(0,1fr))}#ws button{min-height:36px}.wi.breed{grid-column:span 2}#win.panel:not(#kies):not(#adv){width:min(760px,calc(100% - var(--l) - var(--r) - 20px));padding:10px 12px}#wm{min-height:0;margin-top:3px}#win.panel .go:not(#kies){min-height:38px;margin-top:4px;font-size:20px}#win.panel h2{font-size:24px}#wl{margin-top:5px;gap:6px}#ws button{min-height:32px}.wi{padding:5px}.wi i{height:clamp(48px,19vh,92px);width:auto!important;align-self:center;margin:0}.wi b{font-size:17px}.wi span{font-size:13px;line-height:1.12;margin:1px 0 4px}.wi button{min-height:38px}.wj{height:44px;margin-bottom:4px}.wj img{max-height:36px}#wn{display:flex;align-items:center;gap:10px}#wn label{margin:0}#wn div{flex:1}#wn input,#wn button{height:40px;min-height:40px}}
+#acc h2{margin-bottom:6px}#acs button{min-height:36px}#acf{display:grid;grid-template-columns:1fr 1.25fr;gap:0 12px}#acf label{margin:7px 0 3px;grid-row:1}#acf>input,#acf>div{grid-row:2}#acf input{height:44px}#acf p,#acf .go{grid-column:1/-1}#acu{margin-top:6px!important;font-size:14px!important}#acc.panel .go:not(#kies){margin-top:6px;min-height:42px;font-size:21px}#acm{margin-top:4px;min-height:0}#acc .sec{min-height:38px;margin-top:6px}#aci:not([hidden]){display:grid;grid-template-columns:1fr 1fr;gap:0 10px}#acb{grid-column:1/-1;margin:0}
+#mb{left:auto;right:max(12px,var(--r));top:calc(clamp(8px,4vh,18px) + var(--t) + 48px)}#wkop{margin-bottom:4px}#wl{grid-template-columns:repeat(4,minmax(0,1fr))}#ws button{min-height:36px}.wi.breed{grid-column:span 2}#win.panel:not(#kies):not(#adv){width:min(760px,calc(100% - var(--l) - var(--r) - 20px));padding:10px 12px}#wm{min-height:0;margin-top:3px}#win.panel .go:not(#kies){min-height:38px;margin-top:4px;font-size:20px}#win.panel h2{font-size:24px}#wl{margin-top:5px;gap:6px}#ws button{min-height:32px}.wi{padding:5px}.wi i{height:clamp(48px,19vh,92px);width:auto!important;align-self:center;margin:0}.wi b{font-size:17px}.wi span{font-size:13px;line-height:1.12;margin:1px 0 4px}.wi button{min-height:38px}.wj{height:44px;margin-bottom:4px}.wj img{max-height:36px}#wn{display:flex;align-items:center;gap:10px}#wn label{margin:0}#wn div{flex:1}#wn input,#wn button{height:40px;min-height:40px}}
 @supports(height:100dvh){html,body{height:100dvh}}
 </style>
 <div id="wit"></div>
@@ -225,6 +227,13 @@ h1{left:calc(var(--pl) + var(--pw) + 10px);right:max(10px,var(--r));top:calc(cla
 <section class="panel" id="win" hidden aria-labelledby="wt"><div id="wkop"><h2 id="wt">Winkel</h2><p id="wsal"><img src="munt.webp?v=e1edc194" width="26" height="26" alt="Munten"><b></b></p></div>
   <div class="row" id="ws" role="group" aria-label="Afdeling"><button data-v="ski">Ski's</button><button data-v="board">Boards</button><button data-v="extra">Extra</button><button data-v="pak">Pak</button></div>
   <div id="wl"></div><p id="wm" role="status"></p><button class="go" id="wok">Klaar</button></section>
+<section class="panel" id="acc" hidden aria-labelledby="act"><h2 id="act">Inloggen</h2>
+  <div class="row" id="acs" role="group" aria-label="Inloggen of nieuw account"><button type="button" data-v="in">Inloggen</button><button type="button" data-v="nieuw">Nieuw account</button></div>
+  <form id="acf"><label for="acn">Bijnaam</label><input id="acn" name="username" maxlength="12" autocomplete="username" autocapitalize="words" spellcheck="false" required>
+   <label for="acw">Wachtwoord</label><div><input id="acw" name="password" type="password" minlength="6" maxlength="100" autocomplete="current-password" required><button type="button" id="act2" aria-pressed="false">Toon</button></div>
+   <p id="acu"></p><button class="go" id="acg">Inloggen</button></form>
+  <div id="aci" hidden><p id="acb"></p><button class="sec" id="acl">Uitloggen</button><button class="sec" id="acd">Account verwijderen</button></div>
+  <p id="acm" role="status"></p><button class="sec" id="acx">Terug</button></section>
 <section class="panel" id="gel" hidden><h2>Instellingen</h2>
   <p style="margin:0 0 6px;font-weight:600">Muziek tijdens het rijden</p>
   <div class="row" id="trk" role="group" aria-label="Nummer tijdens het rijden"></div><input type="file" id="ownf" accept="audio/*" hidden><p id="gnote" aria-live="polite"></p>
@@ -271,7 +280,7 @@ let pref={mode:'race',sens:.5,track:'surf',vm:.6,vf:.7,gear:'ski',piste:0,kleur:
 try{Object.assign(pref,JSON.parse(localStorage.poederkoorts||'{}'))}catch(e){}
 if(!PISTES[pref.piste])pref.piste=0;if(!['race','lawine','eind','vrij'].includes(pref.mode))pref.mode='race';if(!pref.best)pref.best={};if(!['surf','funk','hut','uit'].includes(pref.track))pref.track='surf';if(!(pref.sens>=0&&pref.sens<=1))pref.sens=.5;for(const k of['vm','vf'])if(!(pref[k]>=0&&pref[k]<=1))pref[k]=.6;if(!JAS[pref.kleur])pref.kleur=0;
 const VF=f=>window.BEST?.[f]?f+'?v='+BEST[f]:f;
-const save=()=>{try{localStorage.poederkoorts=JSON.stringify(pref)}catch(e){}};
+let acWacht=null;const save=()=>{try{localStorage.poederkoorts=JSON.stringify(pref)}catch(e){}acWacht?.()};
 let C=PISTES[pref.piste];
 
 /* ---------- terrein ---------- */
@@ -1081,7 +1090,7 @@ let motO=null;function motor(){const aan=pref.gear==='scoot'&&(state==='play'||s
  const n=AC.currentTime,v=P.v/43,gas=P.air?.35:0,h=48+v*92+gas*40+(P.tb?22:0);motO.a.frequency.setTargetAtTime(h,n,.09);motO.b.frequency.setTargetAtTime(h*.5,n,.09);motO.f.frequency.setTargetAtTime(320+v*1300,n,.1);motO.g.gain.setTargetAtTime(aan?.045+.05*v:0,n,.12)}
 for(const id of['mode','gear','piste'])$(id).onclick=e=>{const b=e.target.closest('button');if(!b||!b.dataset.v)return;const v=id==='piste'?+b.dataset.v:b.dataset.v;if(v==='scoot'&&!heb('scoot')){zegW(`Nog ${nf(max(0,10000-pref.munten))} munten te gaan voor de Snowscooter`);winkel('extra');return}if(pref[id]===v)return;const was=eind();pref[id]=v;paint();save();if(id==='piste'||was!==eind())loadPiste()};
 $('jas').onclick=()=>{pref.kleur=(pref.kleur+1)%JAS.length;paint();save()};
-function menu(){clearTimeout(endT);state='menu';av.on=false;for(const i of['hud','end','pz','rang','win'])$(i).hidden=true;$('menu').hidden=false;AC?.resume();reset();paint();plAt=1e9;volumes();playTrack();camera(.01);kijkVersie()}
+function menu(){clearTimeout(endT);state='menu';av.on=false;for(const i of['hud','end','pz','rang','win','acc'])$(i).hidden=true;$('menu').hidden=false;AC?.resume();reset();paint();plAt=1e9;volumes();playTrack();camera(.01);kijkVersie()}
 function play(){clearTimeout(endT);nieuweRit();state='intro';if(eind())loadPiste();audio();volumes();reset();plAt=1e9;n0=30;ft=[];introT=0;acc=0;jumpQ=0;draw.r=draw.n=-1;av.on=pref.mode==='lawine';for(const i of['menu','end','pz'])$(i).hidden=true;$('hud').hidden=false;$('pop').className='';$('rk').hidden=!racing()&&!eind();$('prog').hidden=eind();for(const r of RIV)r.dot.hidden=!racing();$('warn').hidden=!av.on;camYaw=0;camera(.01,true);document.activeElement?.blur();
  const h=$('hint');h.textContent=coarse?'Sleep om te sturen: omhoog hurken, omlaag remmen. In de lucht maak je zo trucs, en die vullen je turbo.':'Pijltjes: sturen, hurken, remmen. Spatie: springen. Shift: turbo. In de lucht maak je met de pijltjes trucs.';h.style.opacity=1;h.hidden=(pref.n||0)>2;pref.n=(pref.n||0)+1;save();clearTimeout(play.t);play.t=setTimeout(()=>h.style.opacity=0,7000)}
 /* volledig scherm; sommige browsers (vooral op iPhone) staan het websites niet toe, dan volgt uitleg */
@@ -1101,7 +1110,7 @@ addEventListener('keydown',e=>{if(e.code==='KeyF'&&!e.target.closest?.('input')&
 /* ---------- ranglijst ----------
    Bij de start geeft de server een ondertekend ritbewijs; zonder geldig bewijs en genoeg verstreken tijd telt een score niet. */
 const RURL='https://skigame-ranglijst.jh-studio.workers.dev',RHOST='joarnoh.github.io',opSite=location.hostname===RHOST;
-async function vraag(pad,data,wacht=9000){const c=new AbortController(),t=setTimeout(()=>c.abort(),wacht);try{const q=await fetch(RURL+pad,{signal:c.signal,cache:'no-store',...(data?{method:'POST',body:JSON.stringify(data)}:{})});return{status:q.status,...await q.json()}}finally{clearTimeout(t)}}
+async function vraag(pad,data,wacht=9000,blijf=false){const c=new AbortController(),t=setTimeout(()=>c.abort(),wacht);try{const q=await fetch(RURL+pad,{signal:c.signal,cache:'no-store',...(blijf?{keepalive:true}:{}),...(data?{method:'POST',body:JSON.stringify(data)}:{})});return{status:q.status,...await q.json()}}finally{clearTimeout(t)}}
 function nieuweRit(){uitslag=null;const q=rit={vorm:pref.mode,piste:pref.piste,gear:pref.gear,token:null};if(!opSite||q.gear==='scoot')return;const t0=performance.now();
  (async()=>{for(let i=0;i<3&&rit===q&&performance.now()-t0<4500;i++){try{const a=await vraag('/start',{vorm:q.vorm,piste:q.piste,gear:q.gear},2200);if(a.token){q.token=a.token;return}if(a.status!==500)return}catch(e){}await new Promise(y=>setTimeout(y,300))}})()}
 const zeg=t=>$('rls').textContent=t;
@@ -1115,6 +1124,48 @@ $('rl').onsubmit=async e=>{e.preventDefault();const u=uitslag,b=$('rl').querySel
  else{zeg(FOUT[a.fout]||'Deze rit kon niet worden gecontroleerd en is niet geplaatst.');if(a.fout==='naam')$('naam').focus();else if(a.fout!=='druk')$('rl').hidden=true}};
 const rv={vorm:'race',piste:0,periode:'ooit'};let rNr=0,rVan='menu';
 function regel(x,los){const l=document.createElement('li');if(pref.naam&&x.naam.toLowerCase()===pref.naam.toLowerCase())l.className='ik';if(los)l.className='ik los';const e=(t,q)=>{const n=document.createElement(t);n.textContent=q;l.append(n)};e('b',x.plek+'.');e('span',x.naam);e('b',nf(x.score));e('small',(x.gear==='board'?'Snowboard':"Ski's")+', '+(rv.vorm==='eind'?nf(x.afstand)+' m':fmt(x.tijd)));return l}
+/* ---------- account ----------
+   Zonder account staat alles alleen op dit toestel. Met account staat het ook op de server, en wordt het bij elk toestel samengevoegd.
+   Het wachtwoord verlaat de browser niet: we sturen alleen een sleutel die eruit berekend is. */
+let ac=null,acBezig=false,acT=0,acMode='in';try{ac=JSON.parse(localStorage.skiaccount||'null')}catch(e){}
+const acSla=()=>{try{ac?localStorage.skiaccount=JSON.stringify(ac):localStorage.removeItem('skiaccount')}catch(e){}},acData=()=>{const b={};for(const k in pref.best){const o=pref.best[k];if(o&&o.s>=0)b[k]=o}return{munten:pref.munten,bezit:pref.bezit,pak:pref.pak,bijnaam:pref.naam||'',kleur:pref.kleur,ski:pref.ski,brd:pref.brd,gear:pref.gear,best:b}};
+const acLater=ms=>{clearTimeout(acT);acT=setTimeout(()=>{acT=0;acBewaar()},ms)};
+const zegA=t=>{$('acm').textContent=t};
+async function acSleutel(naam,ww){const e=new TextEncoder(),k=await crypto.subtle.importKey('raw',e.encode(ww.normalize('NFKC')),'PBKDF2',false,['deriveBits']),b=await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',iterations:300000,salt:e.encode('ski-snowboard.game|'+naam.normalize('NFKC').replace(/\s+/g,' ').trim().toLowerCase())},k,256);return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+// server en toestel samenvoegen: munten tellen op met wat hier sinds de vorige keer is veranderd, spullen en records blijven allemaal
+function acVoeg(d,delta,eigen){pref.munten=max(0,d.munten+delta);pref.bezit=[...new Set([...d.bezit,...pref.bezit])];for(const k in d.best){const a=d.best[k],b=pref.best[k];pref.best[k]=b?{s:max(a.s,b.s),t:min(a.t,b.t),...(a.m||b.m?{m:max(a.m||0,b.m||0)}:{})}:a}
+ if(!eigen){pref.pak=d.pak||pref.pak;pref.naam=d.bijnaam||pref.naam;if(JAS[d.kleur])pref.kleur=d.kleur;for(const k of['ski','brd'])if(d[k]&&heb(d[k]))pref[k]=d[k];if(state==='menu'&&d.gear&&(d.gear!=='scoot'||heb('scoot')))pref.gear=d.gear}
+ save();if(state==='menu'&&!$('menu').hidden)paint()}
+async function acBewaar(blijf){if(!ac?.sessie||acBezig)return false;const data=acData(),tekst=JSON.stringify(data);if(tekst===ac.laatst)return true;acBezig=true;ac.open=data.munten;acSla();let nog=false,ok=false;
+ try{const a=await vraag('/account/bewaar',{sessie:ac.sessie,versie:ac.versie,data},9000,blijf);if(!ac)return false;
+  if(a.status===200){ac.versie=a.versie;ac.basis=data.munten;ac.laatst=tekst;ac.tijd=Date.now();if(a.sessie)ac.sessie=a.sessie;ok=true}
+  else if(a.status===409&&a.data){const eigen=a.versie===ac.versie+1&&a.data.munten===ac.open;   // ons vorige bericht kwam wel aan, alleen het antwoord niet
+   const delta=pref.munten-(eigen?a.data.munten:ac.basis);ac.versie=a.versie;ac.basis=a.data.munten;ac.laatst='';acVoeg(a.data,delta,true);nog=true}
+  else if(a.status===401){ac.sessie=null;zegA('Log opnieuw in om verder te bewaren.')}
+  else{acLater(30000)}
+ }catch(e){acLater(30000)}finally{acBezig=false;acSla();acUI()}
+ return nog?acBewaar(blijf):ok}
+acWacht=()=>{if(!ac?.sessie||acT)return;acLater(state==='menu'||state==='over'?1200:12000)};
+async function acHaal(){if(!ac?.sessie||acBezig)return;acBezig=true;try{const a=await vraag('/account/bewaar',{sessie:ac.sessie});if(!ac)return;if(a.status===200){if(a.versie!==ac.versie){const eigen=a.versie===ac.versie+1&&a.data.munten===ac.open,anders=JSON.stringify(acData())!==ac.laatst,delta=pref.munten-(eigen?a.data.munten:ac.basis);ac.versie=a.versie;ac.basis=a.data.munten;acVoeg(a.data,delta,eigen||anders);ac.laatst=''}ac.tijd=Date.now()}else if(a.status===401)ac.sessie=null}catch(e){}finally{acBezig=false;acSla();acUI()}acBewaar()}
+function acStart(){$('ac1').hidden=!opSite;if(!opSite)return;acUI();acHaal()}
+function acUI(){const aan=!!ac?.sessie;$('ac1').lastChild.textContent=aan?ac.naam:'Inloggen';$('acs').hidden=$('acf').hidden=aan;$('aci').hidden=!aan;$('act').textContent=aan?ac.naam:'Je account';
+ if(aan){const t=ac.tijd?new Date(ac.tijd).toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'}):'';$('acb').textContent=(JSON.stringify(acData())===ac.laatst?`Alles is bewaard${t?' om '+t:''}. `:'Je nieuwste voortgang wordt zo bewaard. ')+`Je hebt ${nf(pref.munten)} munten. Log op een ander toestel in met dezelfde bijnaam en je gaat verder waar je was.`}
+ for(const b of $('acs').children)b.setAttribute('aria-pressed',b.dataset.v===acMode);const n=acMode==='nieuw';$('acg').textContent=n?'Account maken':'Inloggen';$('acw').autocomplete=n?'new-password':'current-password';
+ $('acu').textContent=n?'Minstens 6 tekens. Kies een wachtwoord dat je nergens anders gebruikt en schrijf het op: we vragen geen e-mail, dus we kunnen het niet herstellen.':'Je munten, spullen, records en naam komen dan op dit toestel.'}
+$('ac1').onclick=()=>{zegA('');$('menu').hidden=true;$('acc').hidden=false;if(ac&&!ac.sessie)$('acn').value=ac.naam;acUI();if(ac?.sessie)acBewaar()};$('acx').onclick=()=>{$('acc').hidden=true;$('menu').hidden=false;$('acw').value='';$('acd').textContent='Account verwijderen';paint()};
+$('acs').onclick=e=>{const b=e.target.closest('button');if(b){acMode=b.dataset.v;zegA('');acUI()}};$('act2').onclick=e=>{const i=$('acw'),t=i.type==='password';i.type=t?'text':'password';e.currentTarget.textContent=t?'Verberg':'Toon';e.currentTarget.setAttribute('aria-pressed',t)};
+const ACF={naam:'Deze bijnaam kan niet. Kies 2 tot 12 letters of cijfers.',bezet:'Deze bijnaam is al bezet. Kies een andere, of log in als hij van jou is.',inlog:'Deze bijnaam en dit wachtwoord horen niet bij elkaar.',dicht:'Te vaak geprobeerd. Wacht tien minuten en probeer het dan nog eens.',druk:'Even te druk. Probeer het over een minuut nog eens.'};
+$('acf').onsubmit=async e=>{e.preventDefault();const naam=$('acn').value.replace(/\s+/g,' ').trim(),ww=$('acw').value,n=acMode==='nieuw',b=$('acg');if(ww.length<6){zegA('Je wachtwoord heeft minstens 6 tekens nodig.');return}b.disabled=true;zegA('Even geduld');
+ try{const sleutel=await acSleutel(naam,ww),a=await vraag(n?'/account/nieuw':'/account/in',{naam,sleutel,...(n?{data:acData()}:{})},12000);
+  if(!a.ok){zegA(ACF[a.fout]||'Het lukt nu niet. Probeer het straks nog eens.');return}
+  const zelfde=ac&&ac.naam.toLowerCase()===a.naam.toLowerCase(),delta=n?0:pref.munten-(zelfde?ac.basis:0),gast=!n&&!zelfde&&(pref.munten>0||pref.bezit.length>0);
+  ac={naam:a.naam,sessie:a.sessie,versie:a.versie,basis:a.data.munten,laatst:'',tijd:Date.now()};if(!pref.naam)pref.naam=a.naam;if(n){ac.basis=a.data.munten;save()}else acVoeg(a.data,delta,false);acSla();$('acw').value='';paint();acUI();zegA(n?'Je account is gemaakt. Alles wordt voortaan bewaard.':gast?'Je bent ingelogd. De munten en spullen van dit toestel zijn erbij gezet.':'Je bent ingelogd.');acBewaar()
+ }catch(x){zegA('Geen verbinding. Controleer je internet en probeer het nog eens.')}finally{b.disabled=false}};
+$('acl').onclick=async()=>{zegA('Even bewaren');const ok=await acBewaar();if(!ok&&JSON.stringify(acData())!==ac?.laatst&&!$('acl').zeker){$('acl').zeker=1;zegA('Je laatste voortgang is nog niet bewaard, want er is geen verbinding. Tik nog eens om toch uit te loggen.');return}
+ $('acl').zeker=0;clearTimeout(acT);acT=0;ac=null;acSla();Object.assign(pref,{munten:0,bezit:[],ski:'ski0',brd:'brd0',pak:'',naam:'',best:{},kleur:0});if(pref.gear==='scoot')pref.gear='ski';save();paint();acMode='in';acUI();zegA('Je bent uitgelogd. Je voortgang staat veilig in je account.')};
+$('acd').onclick=async e=>{const b=e.currentTarget;if(b.textContent!=='Tik nog eens om te verwijderen'){b.textContent='Tik nog eens om te verwijderen';zegA('Je account verdwijnt voorgoed van de server. Op dit toestel blijft je voortgang staan.');return}
+ b.textContent='Account verwijderen';try{const a=await vraag('/account/weg',{sessie:ac.sessie});if(!a.ok)throw 0;clearTimeout(acT);acT=0;ac=null;acSla();acUI();zegA('Je account is verwijderd.')}catch(x){zegA('Verwijderen lukte niet. Probeer het straks nog eens.')}};
+doc.addEventListener('visibilitychange',()=>{if(doc.hidden){save();acBewaar(true)}else if(state==='menu')acHaal()});addEventListener('online',()=>acBewaar());
 async function toonRang(){for(const[i,k]of[['rv','vorm'],['rp','piste'],['rw','periode']])for(const b of $(i).children)b.setAttribute('aria-pressed',b.dataset.v===String(rv[k]));
  const t=$('rt'),nr=++rNr,p=q=>{const e=document.createElement('p');e.textContent=q;t.replaceChildren(e);return e};
  if(!opSite){const e=p('De ranglijst werkt op de eigen site van de game: '),a=document.createElement('a');a.href='https://'+RHOST+'/ski-snowboard.game/';a.textContent='ski/snowboard.game';e.append(a);return}
@@ -1140,7 +1191,7 @@ async function kijkVersie(){if(!VERS||doc.hidden)return;if(!nieuw){if(performanc
  try{if(sessionStorage.ververst===nieuw)return;const q=await fetch(location.pathname,{cache:'reload'});if(!q.ok||!(await q.text()).includes("VERSIE='"+nieuw+"'")){nieuw='';return}if(!mag())return;sessionStorage.ververst=nieuw;location.reload()}catch(e){}}
 doc.addEventListener('visibilitychange',kijkVersie);addEventListener('pageshow',kijkVersie);setInterval(kijkVersie,120000);
 
-function boot(){size();kijkVersie();codeLink();loadPiste();menu();
+function boot(){size();kijkVersie();acStart();codeLink();loadPiste();menu();
  // alle materialen één keer tekenen, zodat er later niets hapert
  avM.visible=true;for(const r of RIV)r.R.root.visible=true;for(const g of gates.slice(0,2))g.m.geometry=passGeo[g.k];streamChunks();show();avM.visible=false;for(const r of RIV)r.R.root.visible=false;for(const g of gates)g.m.geometry=gateGeo[g.k];
  n0=60;prev=performance.now();requestAnimationFrame(frame);
