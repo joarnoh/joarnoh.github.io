@@ -44,3 +44,14 @@
 @media(prefers-reduced-transparency:reduce){#kop::before,#duim,#menu{background:#2c2f36;-webkit-backdrop-filter:none;backdrop-filter:none}}
 /* op de hoofdpagina staan alle knoppen al in beeld: de duimbalk komt pas als je erlangs bent */
 #duim{transition:transform .45s cubic-bezier(.2,.8,.2,1),visibility .45s}#duim.weg{transform:translate(-50%,120px);visibility:hidden}@media(prefers-reduced-motion:reduce){#duim{transition:none}}
+/* cookiemelding: op de telefoon op de plek van de duimbalk, op de computer linksonder. Beide knoppen even groot en even duidelijk */
+#koek{position:fixed;z-index:25;left:max(12px,var(--g));bottom:max(12px,var(--g));width:min(430px,calc(100vw - 24px));padding:24px;border-radius:28px;color:#fff;background:rgba(40,43,49,.90);-webkit-backdrop-filter:blur(30px) saturate(180%);backdrop-filter:blur(30px) saturate(180%);box-shadow:inset 0 1px 0 rgba(255,255,255,.30),inset 0 0 0 1px rgba(255,255,255,.12),0 24px 70px rgba(8,11,18,.5);font:450 16px/1.5 "Hanken Grotesk",system-ui,sans-serif;animation:koekop .5s .5s cubic-bezier(.2,.9,.25,1) both}
+@keyframes koekop{from{transform:translateY(40px);opacity:0}}
+#koek h2{margin:0 0 6px;color:#fff;font:680 19px/1.25 "Hanken Grotesk",system-ui,sans-serif;font-stretch:100%;letter-spacing:-.01em;text-wrap:balance}#koek p{margin:0;color:#d6d9df;text-wrap:pretty}
+#koek a{color:#fff;text-decoration:underline;text-underline-offset:4px;white-space:nowrap}
+#koek div{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
+#koek button{height:50px;border:0;border-radius:25px;background:#fff;color:#1d1f23;font:650 17px/1 "Hanken Grotesk",system-ui,sans-serif;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation;transition:background-color .2s,transform .15s}#koek button:active{transform:scale(.97)}@media(hover:hover){#koek button:hover{background:#dfe3ea}}
+#koek :focus-visible{outline:3px solid #fff;outline-offset:3px}
+@media(max-width:760px){#koek{left:12px;bottom:max(12px,env(safe-area-inset-bottom,0px));width:calc(100vw - 24px);padding:20px}.koek #duim{transform:translate(-50%,120px);visibility:hidden}}
+@media(prefers-reduced-motion:reduce){#koek{animation:none}#koek button{transition:none}}
+@media(prefers-reduced-transparency:reduce){#koek{background:#2c2f36;-webkit-backdrop-filter:none;backdrop-filter:none}}
