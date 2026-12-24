@@ -18,7 +18,7 @@ S.LIGHT=LIGHT;S.lo=false;
 const FOLD=1;const SKV=`#include <common>
 #include <skinning_pars_vertex>
 `;
-function shade(vs,fs,un,o){return new THREE.ShaderMaterial(Object.assign({glslVersion:THREE.GLSL3,vertexShader:vs,fragmentShader:'precision highp float;out vec4 o;\n'+LIGHT+fs,uniforms:Object.assign({},S.U,un||{})},o||{}))}
+function shade(vs,fs,un,o){return new THREE.ShaderMaterial(Object.assign({glslVersion:THREE.GLSL3,vertexShader:vs,fragmentShader:'precision highp float;precision highp sampler2D;out vec4 o;\n'+LIGHT+fs,uniforms:Object.assign({},S.U,un||{})},o||{}))}
 const BVS=SKV+`in float reg,ao;centroid out vec3 vW,vN,vR,vRN;centroid out float vG;centroid out vec2 vA;void main(){
  #include <skinbase_vertex>
  vec3 transformed=position;vec3 objectNormal=normal;
