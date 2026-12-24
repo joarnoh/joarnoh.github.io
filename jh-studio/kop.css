@@ -11,6 +11,9 @@
 #kop nav a[aria-current]{background:rgba(255,255,255,.16)}@media(hover:hover){#kop nav a:hover{background:rgba(255,255,255,.16)}}
 #kop nav a.actie{background:#fff;color:#1d1f23;margin-left:10px;padding:0 20px}@media(hover:hover){#kop nav a.actie:hover{background:#dfe3ea}}
 #kop .kort{display:none}
+/* taalknop, ook op de telefoon zichtbaar */
+#kop nav{margin-left:auto}#kop .in{gap:14px}
+#kop .taal{flex:none;display:grid;place-items:center;min-width:44px;height:44px;border-radius:22px;color:#fff;text-decoration:none;font:650 16px/1 "Hanken Grotesk",system-ui,sans-serif;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.55);transition:background-color .2s}@media(hover:hover){#kop .taal:hover{background:rgba(255,255,255,.16)}}
 @media(max-width:1020px){#kop .lang{display:none}#kop .kort{display:inline}}
 /* telefoon: alles onder je duim */
 #duim{display:none}

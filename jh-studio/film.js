@@ -18,11 +18,11 @@ window.maakFilm=async function({$,clamp,glad,lerp,nogEens,sleutels,tekenaar,staa
     for(let d=0;d<=RUIM;d++){const a=B[lo+d*rich],b=B[lo-(d>>1)*rich];a&&haalUit(a);b&&haalUit(b)}for(let i=0;i<B.length;i++)if(Math.abs(i-lo)>RUIM+6)sluit(B[i]);
     let a=lo,b=lo+1;while(a>=0&&!B[a].i)a--;while(b<B.length&&!B[b].i)b++;const A=B[a],C=B[b];if(!A&&!C)return null;if(!A)return[C,C,0];if(!C)return[A,A,0];return[A,C,clamp((p-A.p)/Math.max(1e-6,C.p-A.p))]};
   const RT=window.maakRitme(window.gsap),[balk,tekenBalk]=balkKaart(klein?1:1.5);
-  const [lucht,jh,hoogK,...rest]=await Promise.all([plaat('film/lucht.jpg'),plaat(`scherm/jh${kl}.jpg`),plaat(`scherm/hoogland-klein${kl}.jpg`),...[0,1,2,3,4,5,6,7].map(k=>plaat('film/w'+k+'.webp')),pak(`img/film/laptop${kl}.bin`,24)]),W8=rest.slice(0,8),B=rest[8];
+  const [lucht,jh,hoogK,...rest]=await Promise.all([plaat('film/lucht.jpg'),plaat(`scherm/jh${kl}.jpg`),plaat(`scherm/hoogland-klein${kl}${window.JHT?'-en':''}.jpg`),...[0,1,2,3,4,5,6,7].map(k=>plaat('film/w'+k+'.webp')),pak(`img/film/laptop${kl}.bin`,24)]),W8=rest.slice(0,8),B=rest[8];
   await Promise.all(B.filter(q=>q.vast).map(q=>bitmap(q.b).then(i=>{q.i=i},()=>{})));
   /* later: de scherpe site en de koptelefoon */
   let hoog=hoogK,stil=[],stA=null,stV=null,kop3=null,vb=null;
-  const straks=async()=>{try{hoog=await bitmap(await(await fetch(`img/scherm/hoogland${kl}.jpg`)).blob());vers=true}catch{}
+  const straks=async()=>{try{hoog=await bitmap(await(await fetch(`img/scherm/hoogland${kl}${window.JHT?'-en':''}.jpg`)).blob());vers=true}catch{}
     [stA,stV]=await Promise.all([plaat(`scherm/stil-achter${kl}.webp`),plaat(`scherm/stil-voor${kl}.webp`)]).catch(()=>[null,null]);kleurA();pak(`img/film/stil${kl}.bin`,4,q=>{if(q.vast)haalUit(q)}).then(q=>{stil=q;vers=true},()=>{});
     plaat('dag.jpg').then(i=>{vb=tekenaar(i,klein?1:1.5);staat.vers=true;vers=true},()=>{});plaat('film/kop.webp').then(i=>{kop3=i;staat.vers=true},()=>{})};
 

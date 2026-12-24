@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Websites for small businesses | JH Studio</title>
+<meta name="description" content="A simple website with a photo of your business, your services and a call button. Fixed price: €295. Type your business name and see right away how it looks.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="verhuis.js"></script>
+<script src="engels.js?v=1"></script>
+<link rel="canonical" href="https://jhstudio.nl/small-business-website.html">
+<link rel="alternate" hreflang="nl" href="https://jhstudio.nl/website-voor-zzp.html"><link rel="alternate" hreflang="en" href="https://jhstudio.nl/small-business-website.html"><link rel="alternate" hreflang="x-default" href="https://jhstudio.nl/website-voor-zzp.html">
+<meta name="theme-color" content="#363b43">
+<meta property="og:title" content="Websites for small businesses | JH Studio"><meta property="og:description" content="A simple website with a photo of your business, your services and a call button. Fixed price: €295. Type your business name and see right away how it looks."><meta property="og:type" content="website"><meta property="og:locale" content="en_GB">
+<meta property="og:image" content="https://jhstudio.nl/img/deel-en.jpg?v=3"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="favicon.ico" sizes="48x48"><link rel="icon" href="img/icoon-96.png" type="image/png" sizes="96x96"><link rel="icon" href="img/icoon-192.png" type="image/png" sizes="192x192"><link rel="manifest" href="site.webmanifest"><link rel="apple-touch-icon" href="img/icoon.png?v=2">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anybody:wdth,wght@50..150,100..900&family=Hanken+Grotesk:wght@400..700&display=swap">
+<link rel="stylesheet" href="studio.css?v=2"><link rel="stylesheet" href="kop.css?v=3">
+<style>
+.held{padding-top:clamp(120px,19vh,190px);padding-bottom:clamp(40px,6vh,64px)}
+#maak{padding-top:0}
+/* instellen */
+.stel{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:18px 32px;align-items:end;padding:22px 26px 26px;border-radius:30px;position:relative;z-index:2}
+.stel label,.stel legend{display:block;font-weight:650;margin-bottom:9px;padding:0}.stel input[type=text]{width:100%;height:54px;padding:0 18px;border:0;border-radius:27px;background:rgba(18,20,24,.44);box-shadow:inset 0 0 0 1px rgba(255,255,255,.18);font-size:18px}.stel input[type=text]::placeholder{color:#c3c7cf;opacity:1}
+.vak{display:flex;padding:4px;border-radius:27px;background:rgba(18,20,24,.44);box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}.vak label{position:relative;margin:0;display:flex;align-items:center;justify-content:center;height:46px;padding:0 20px;border-radius:23px;font-weight:620;cursor:pointer;transition:background-color .25s,color .25s}.vak input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}.vak label:has(:checked){background:#fff;color:#1d1f23}.vak label:has(:focus-visible){outline:3px solid var(--sky);outline-offset:3px}
+/* scherm en telefoon */
+.toon{position:relative;margin-top:28px;padding:0 150px 40px 0}
+.scherm{border-radius:16px;overflow:hidden;background:#fff;box-shadow:0 0 0 1px rgba(255,255,255,.12),0 50px 100px -30px rgba(0,0,0,.65)}.scherm .rand{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;height:46px;padding:0 16px;background:#3f444c;color:#e8eaee;font-size:16px}.scherm .rand span{padding:3px 22px;border-radius:9px;background:rgba(255,255,255,.12);max-width:46vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.scherm .site{--rr:112px}
+.tel{position:absolute;right:0;bottom:0;width:250px;border-radius:40px;padding:8px;background:linear-gradient(145deg,#6a7079,#24272c 34%,#3b4048);box-shadow:0 40px 70px -20px rgba(0,0,0,.7)}.tel .kijk{border-radius:32px;overflow:hidden;height:530px;background:#fff}
+/* de voorbeeldsite zelf: licht en simpel, past zich aan zijn eigen vak aan */
+.kijk{container-type:inline-size}.site{--k:#1f5a34;background:#fff;color:#1b1f1d;font:450 17px/1.5 "Hanken Grotesk",system-ui,sans-serif}
+.site a{text-decoration:none;display:inline-flex;align-items:center;justify-content:center;cursor:default}
+.sk{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px var(--rr,32px) 14px 32px}.sk b{font:700 20px/1.1 var(--f,Anybody);font-stretch:var(--w,100%);letter-spacing:-.01em;overflow-wrap:anywhere}
+.sb{background:var(--k);color:#fff;font-weight:650;border-radius:10px;min-height:42px;padding:0 18px;white-space:nowrap}.sm{color:var(--k);font-weight:650;border-radius:10px;min-height:42px;padding:0 16px;box-shadow:inset 0 0 0 1.5px var(--k);white-space:nowrap}
+.sf{position:relative;aspect-ratio:21/8;overflow:hidden;background:#d9dcd8}.sf img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% var(--y,50%)}.sf img.uit{animation:weg .5s both}@keyframes weg{to{opacity:0}}
+.sh{display:flex;justify-content:space-between;align-items:end;gap:24px;padding:26px var(--rr,32px) 24px 32px}.sn{font:700 38px/1.02 var(--f,Anybody);font-stretch:var(--w,100%);letter-spacing:-.022em;overflow-wrap:anywhere;margin-bottom:8px!important;text-wrap:balance}.sa{display:flex;gap:10px;flex:none}
+.sd{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 28px;padding:0 var(--rr,32px) 26px 32px}.sd div{border-top:2px solid var(--k);padding-top:12px}.sd strong{display:block;font-size:19px;line-height:1.25}.sd p{color:#4a524d;font-size:16px;line-height:1.45;margin-top:4px}
+.sv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 28px;padding:18px var(--rr,32px) 24px 32px;background:color-mix(in srgb,var(--k) 9%,#fff)}.sv strong{display:block}.sv div:last-child{grid-column:span 2}
+@container (max-width:420px){.site{font-size:14px}.sk{padding:9px 14px}.sk b{font-size:14px}.sk .sb{min-height:32px;padding:0 12px;border-radius:8px;font-size:13px}.sf{aspect-ratio:4/3}.sh{display:block;padding:15px 14px 14px}.sn{font-size:23px;margin-bottom:5px!important}.sa{margin-top:12px;display:grid;gap:7px}.sa a{min-height:38px;border-radius:9px;font-size:14px}.sd{grid-template-columns:minmax(0,1fr);gap:12px;padding:0 14px 16px}.sd div{padding-top:8px}.sd strong{font-size:15px}.sd p{font-size:13px}.sv{grid-template-columns:minmax(0,1fr);padding:12px 14px 16px}.sv div:last-child{grid-column:auto}}
+.enkel{display:none}
+@media(max-width:860px){.stel{grid-template-columns:minmax(0,1fr);padding:18px;border-radius:26px}.vak label{flex:1 1 auto;padding:0 8px;font-size:16px}.scherm{display:none}.toon{padding:0;margin-top:26px}.tel{position:static;margin:0 auto;width:min(330px,86vw);border-radius:48px;padding:10px}.tel .kijk{height:auto;border-radius:39px}
+@container (max-width:420px){.site{font-size:16px}.sk{padding:12px 18px}.sk b{font-size:17px}.sk .sb{font-size:15px;min-height:38px}.sh{padding:20px 18px 18px}.sn{font-size:30px}.sa a{min-height:46px;font-size:16px}.sd{padding:0 18px 20px;gap:16px}.sd strong{font-size:18px}.sd p{font-size:16px}.sv{padding:16px 18px 24px;gap:10px}}}
+/* samen */
+.samen{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 64px;margin-top:clamp(40px,6vh,64px)}.samen h3{padding-bottom:16px;border-bottom:1px solid var(--lijn)}.samen li{padding:16px 0;border-bottom:1px solid var(--lijn);color:var(--grijs);display:grid;grid-template-columns:26px 1fr;gap:10px;align-items:start}.samen li::before{content:"";width:16px;height:9px;margin-top:8px;border-left:2.5px solid #fff;border-bottom:2.5px solid #fff;transform:rotate(-45deg)}
+@media(max-width:700px){.samen{grid-template-columns:minmax(0,1fr);gap:44px}}
+</style>
+</head>
+<body>
+<a class="skip" href="#inhoud">Skip to content</a>
+<header id="kop"><div class="in"><a class="logo" href="en.html"><img src="img/icoon.svg" alt="" width="34" height="34">JH Studio</a><nav aria-label="Main menu"><a aria-label="Professional website" href="professional-website.html"><span class="lang">Professional website</span><span class="kort" aria-hidden="true">Professional</span></a><a aria-label="Small business" href="small-business-website.html" aria-current="page"><span class="lang">Small business</span><span class="kort" aria-hidden="true">Small business</span></a><a href="automation.html">Automation</a><a href="pricing.html">Pricing</a><a class="actie" href="en.html#contact">Contact</a></nav><a class="taal" href="website-voor-zzp.html" hreflang="nl" lang="nl" aria-label="Nederlandse versie">NL</a></div></header>
+<div id="duim"><a role="button" id="menuknop" href="#voet" aria-haspopup="dialog"><i aria-hidden="true"></i>Menu</a><a href="pricing.html">Pricing</a><a class="actie" href="en.html#contact">Contact</a></div>
+<dialog id="menu" aria-label="Menu"><nav aria-label="All pages"><a href="en.html">Home</a><a href="professional-website.html">Professional website<small>Motion, 3D and custom made</small></a><a href="small-business-website.html" aria-current="page">Small business<small>Simple, with a photo and call button</small></a><a href="automation.html">Automation<small>Your own dashboard</small></a><a href="pricing.html">Pricing<small>From €295</small></a></nav><button class="dicht" type="button">Close menu</button></dialog>
+<main id="inhoud">
+<section class="band koel held"><div class="in midden"><h1>A website for freelancers and small businesses</h1><p>One page with a photo of your business, your services and a button to call you. Type your name and see how it looks.</p></div></section>
+<section class="band koel" id="maak" aria-label="Create your example" style="--tint:linear-gradient(180deg,#2b2f36,#25282e)"><div class="in">
+<form class="stel glas" id="stel"><div><label for="bnaam">Name of your business</label><input type="text" id="bnaam" maxlength="34" autocomplete="organization" placeholder="Type your business name" enterkeyhint="done"></div>
+<fieldset><legend>What do you do?</legend><div class="vak"><label><input type="radio" name="vak" value="tuin" checked>Gardener</label><label><input type="radio" name="vak" value="lunch">Restaurant</label><label><input type="radio" name="vak" value="hout">Carpenter</label></div></fieldset></form>
+<div class="toon" role="img" aria-labelledby="uitleg"><div class="scherm" aria-hidden="true"><div class="rand"><i></i><span data-adres></span><i></i></div><div class="kijk"><div class="site"><div class="sk"><b data-naam></b><a class="sb" tabindex="-1">Call us</a></div>
+<div class="sf"><img data-foto alt=""></div>
+<div class="sh"><div><p class="sn" data-naam></p><p data-zin></p></div><div class="sa"><a class="sb" tabindex="-1">Call 06 12 34 56 78</a><a class="sm" tabindex="-1">Send an email</a></div></div>
+<div class="sd"></div>
+<div class="sv"><div><strong>Open</strong><span data-open></span></div><div><strong>Address</strong><span>1 Example Street, your town</span></div></div></div></div></div><div class="tel" aria-hidden="true"><div class="kijk"><div class="site"><div class="sk"><b data-naam></b><a class="sb" tabindex="-1">Call us</a></div>
+<div class="sf"><img data-foto alt=""></div>
+<div class="sh"><div><p class="sn" data-naam></p><p data-zin></p></div><div class="sa"><a class="sb" tabindex="-1">Call 06 12 34 56 78</a><a class="sm" tabindex="-1">Send an email</a></div></div>
+<div class="sd"></div>
+<div class="sv"><div><strong>Open</strong><span data-open></span></div><div><strong>Address</strong><span>1 Example Street, your town</span></div></div></div></div></div></div>
+<p class="leesbaar" id="uitleg" aria-live="polite"></p>
+<div class="midden"><div class="knoppen"><a class="knop" href="en.html?pakket=een#contact" id="vraag">Request this site</a><a class="knop glas" href="pricing.html">€295, see all prices</a></div></div>
+</div></section>
+<section class="band warm"><div class="in"><div class="midden"><h2>What goes on your site</h2><p>Exactly what customers look for before they call.</p></div>
+<div class="vier"><div><h3>A photo of your business</h3><p>People see right away where they will end up. A good photo from your phone is enough.</p></div><div><h3>Your services</h3><p>Briefly explained, with or without prices. Customers know at once if you can help.</p></div><div><h3>Call with one tap</h3><p>On a phone, the button calls you directly. Email works too.</p></div><div><h3>Hours and address</h3><p>When you are open and where to find you, with a link to the map.</p></div></div></div></section>
+<section class="band groen"><div class="in"><div class="midden"><h2>How we split the work</h2></div>
+<div class="samen"><div><h3>What you send</h3><ul><li>One or more photos of your business</li><li>A short list of your services</li><li>Your phone number, address and opening hours</li></ul></div><div><h3>What we do</h3><ul><li>Design the page around your photo</li><li>Build it and test it on phones and computers</li><li>Help you with your domain name and hosting</li></ul></div></div></div></section>
+<section class="band diep"><div class="in midden"><h2>€295 for the whole page</h2><p>That is the total price, including one round of changes. Need more pages? Then a Website for €595 is the better choice.</p><div class="knoppen"><a class="knop" href="en.html?pakket=een#contact">Request your site</a><a class="knop glas" href="pricing.html">Compare the packages</a></div></div></section>
+</main>
+<footer id="voet"><div class="in"><div class="merk"><h2><img src="img/logo-licht.svg" alt="JH Studio" width="84" height="97"></h2><p>Websites and automation for businesses.</p><p>© 2026 JH Studio</p></div><nav aria-label="What we make"><h2>What we make</h2><a href="professional-website.html">Professional website</a><a href="small-business-website.html">Small business</a><a href="automation.html">Automation</a></nav><nav aria-label="Get started"><h2>Get started</h2><a href="pricing.html">Pricing</a><a href="en.html#contact">Contact</a><a href="mailto:info@jhstudio.nl">info@jhstudio.nl</a></nav><nav aria-label="Terms and privacy"><h2>Legal</h2><a href="privacy-statement.html">Privacy</a><a href="website-voor-zzp.html" hreflang="nl" lang="nl">Nederlands</a><a href="terms.html">Terms</a><a href="#top">Back to top</a></nav></div></footer>
+<script src="menu.js?v=2"></script>
+<script src="zzp.js?v=4"></script>
+</body>
+</html>
