@@ -8,7 +8,7 @@
   const plat=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'').slice(0,28);
   const naam=()=>inp.value.trim()||VAK[vak].naam;
   function namen(){const n=naam();$$('[data-naam]').forEach(e=>e.textContent=n);$('[data-adres]').textContent=(plat(n)||vt('jouwbedrijf'))+(inp.value.trim()?(vt('.voorbeeld')==='.example'?'.com':'.nl'):vt('.voorbeeld'));$('#uitleg').textContent=vt('Voorbeeld van een site voor ')+n+vt(', met een foto van ')+vt(VAK[vak].alt)+vt(', drie diensten en een belknop.');
-    try{inp.value.trim()?sessionStorage.setItem('jh-naam',inp.value.trim()):sessionStorage.removeItem('jh-naam')}catch{}}
+    jhBewaar('sessie','jh-naam',inp.value.trim()||null)}
   function zet(){const v=VAK[vak];$$('.site').forEach(s=>{const groot=!!s.closest('.scherm');s.style.setProperty('--k',v.k);s.style.setProperty('--w',v.w);s.style.setProperty('--y',v.y);
       const vakje=s.querySelector('.sf'),oud=vakje.querySelector('img:not(.uit)'),bron=`img/zaak/${v.foto}${groot?'':'-klein'}.webp?v=3`;
       if(eerst){oud.src=bron}else{const im=new Image();im.src=bron;im.alt='';im.decoding='async';const klaar=()=>{if(vak!==v.foto)return;vakje.querySelectorAll('img').forEach(e=>{e.classList.add('uit');setTimeout(()=>e.remove(),520)});vakje.prepend(im)};im.decode().then(klaar,klaar)}

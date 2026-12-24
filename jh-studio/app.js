@@ -274,7 +274,7 @@ function regie(){ctx?.revert();ctx=null;root.classList.toggle('still',still);$('
     if(!still)ctx=gsap.context(()=>{gsap.fromTo('#zin span',{opacity:.0},{opacity:1,duration:.5,stagger:.12,ease:'none',scrollTrigger:{trigger:'#aanpak',start:'top 12%',end:'bottom 125%',scrub:.4}});gsap.to('#zin',{opacity:0,y:-90,ease:'none',scrollTrigger:{trigger:'#aanpak',start:'bottom 108%',end:'bottom 70%',scrub:true}})});
     ScrollTrigger.refresh()}
   meetPlek();teksten();W3?.meet();W3?.wek()}
-$('#rust').onclick=$('#aan').onclick=()=>{still=!still;store.set('jh-still',still?'1':'0');regie()};mq.addEventListener?.('change',()=>{if(store.get('jh-still')===null){still=mq.matches;regie()}});
+$('#rust').onclick=$('#aan').onclick=()=>{still=!still;jhBewaar('blijvend','jh-still',still?'1':'0');regie()};mq.addEventListener?.('change',()=>{if(store.get('jh-still')===null){still=mq.matches;regie()}});
 regie();
 /* start: echte 3D, anders de filmversie met dezelfde scroll-animaties, en pas als ook dat niet lukt een stilstaand beeld */
 const klaar=w=>{W3=window.__jh=w;w.meet();window.ScrollTrigger?.addEventListener('refresh',()=>W3===w&&w.meet());root.classList.remove('plat');$('#laad').classList.add('af');teksten()};

@@ -197,7 +197,7 @@ async function wereld(){
 /* ───── Teksten en prijs in dezelfde tel; ook als er geen 3D is ───── */
 let ty=-1,tt=null;const klok=()=>{requestAnimationFrame(klok);if(window.__film)return;const y=scrollY;if(y===ty&&(still||tt!==null&&Math.abs(tt-plekT(y))<.0005)){if(tt!==null&&!still)tt=plekT(y);return}ty=y;const d=plekT(y);tt=still||tt===null?d:W3&&W3.ts!==null?W3.ts:tt+(d-tt)*.24;zetRol(still?Math.round(clamp(d,1,4)):tt);teksten(still?Math.round(d):tt);platen?.forEach((im,i)=>(im.style.translate=`0 ${-wegpx(y)}px`,im).classList.toggle('nu',i===Math.round(clamp(still?d:tt,0,4))))};
 const stand=()=>{root.classList.toggle('still',still);$('#rust').textContent=still?vt('Zet beweging aan'):vt('Zet beweging uit');$('#rust').setAttribute('aria-pressed',still);ty=-1;W3?.wek()};
-$('#rust').onclick=()=>{still=!still;store.set('jh-still',still?'1':'0');stand()};mq.addEventListener?.('change',()=>{if(store.get('jh-still')===null){still=mq.matches;stand()}});
+$('#rust').onclick=()=>{still=!still;jhBewaar('blijvend','jh-still',still?'1':'0');stand()};mq.addEventListener?.('change',()=>{if(store.get('jh-still')===null){still=mq.matches;stand()}});
 addEventListener('resize',()=>{meet();ty=-1});addEventListener('load',()=>{meet();ty=-1});document.fonts?.ready.then(()=>{meet();ty=-1});
 meet();stand();requestAnimationFrame(klok);root.classList.add('js');
 if(new URLSearchParams(location.search).has('film'))zonder3D();
