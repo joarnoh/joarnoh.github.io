@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="ski/snowboard">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,500;0,600;0,700;1,700;1,800&display=swap">
-<script>window.VERSIE='4508572dda';window.BEST={"bel.mp3": "ffbdd12e", "berg0.webp": "0b17c64b", "berg0a.webp": "7ca0fd9b", "berg0ak.webp": "2c169129", "berg0k.webp": "9b2d387a", "berg1.webp": "9f624e70", "berg1a.webp": "b17e199d", "berg1ak.webp": "5ccbdbbd", "berg1k.webp": "052fbd10", "berg2.webp": "ba7c85eb", "berg2a.webp": "fdc20b2f", "berg2ak.webp": "a0cd8a0d", "berg2k.webp": "b8c73d29", "boarding.webp": "100141a0", "boom.webp": "b6524f2f", "boomk.webp": "5a350224", "boomn.webp": "1c41ffc2", "boomnk.webp": "80371b60", "funk.mp3": "175e0602", "hut.mp3": "590d806f", "huttenga-logo.png": "beccaf45", "huttenga.webp": "1b37514a", "icoon-180.png": "24e2364a", "icoon-512.png": "ed76b8b9", "jhstudio-logo.png": "2afffc10", "kerst.mp3": "7e0ce388", "kerstman.js": "f9d598af", "munt.webp": "e1edc194", "podium-board.webp": "824d3325", "podium-leeg.webp": "84e8c668", "podium-ski.webp": "45200d9e", "publiek.mp3": "7ab4cb22", "reclame.webp": "60e05105", "rosa-logo.png": "4776e2bb", "rosa.webp": "b5bef8df", "scooter.js": "29220fcc", "surf.mp3": "6fe5561d", "thema.mp3": "2089232c", "vbb-logo.png": "fb8ccfa5", "vbb.webp": "6adeab89", "winkel.webp": "d159b0e4"}</script>
+<script>window.VERSIE='84d840d8da';window.BEST={"bel.mp3": "ffbdd12e", "berg0.webp": "21d78d9e", "berg0a.webp": "31aba802", "berg0ak.webp": "35d01322", "berg0k.webp": "e273ed56", "berg1.webp": "780d0437", "berg1a.webp": "d50f2171", "berg1ak.webp": "53065ddf", "berg1k.webp": "9f8225f7", "berg2.webp": "13359c26", "berg2a.webp": "c66459da", "berg2ak.webp": "6808c946", "berg2k.webp": "e0d94a57", "boarding.webp": "100141a0", "boom.webp": "b6524f2f", "boomk.webp": "5a350224", "boomn.webp": "1c41ffc2", "boomnk.webp": "80371b60", "funk.mp3": "175e0602", "hut.mp3": "590d806f", "huttenga-logo.png": "beccaf45", "huttenga.webp": "1b37514a", "icoon-180.png": "24e2364a", "icoon-512.png": "ed76b8b9", "jhstudio-logo.png": "2afffc10", "kerst.mp3": "7e0ce388", "kerstman.js": "f9d598af", "munt.webp": "e1edc194", "podium-board.webp": "824d3325", "podium-leeg.webp": "84e8c668", "podium-ski.webp": "45200d9e", "publiek.mp3": "7ab4cb22", "reclame.webp": "60e05105", "rosa-logo.png": "4776e2bb", "rosa.webp": "b5bef8df", "scooter.js": "29220fcc", "surf.mp3": "6fe5561d", "thema.mp3": "2089232c", "vbb-logo.png": "fb8ccfa5", "vbb.webp": "6adeab89", "winkel.webp": "d159b0e4"}</script>
 <style>
 :root{color-scheme:light;--t:env(safe-area-inset-top,0px);--b:env(safe-area-inset-bottom,0px);--l:env(safe-area-inset-left,0px);--r:env(safe-area-inset-right,0px);--ink:#10263d;--snow:#fff;--hot:#f2401f;--mist:#dce9f4}
 *{box-sizing:border-box;min-width:0}
@@ -298,7 +298,7 @@ h1{left:calc(var(--pl) + var(--pw) + 10px);right:max(10px,var(--r));top:calc(cla
 <section class="panel" id="err" hidden><h2>Geen 3D</h2><p id="em"></p><button class="go" id="emb" hidden>Opnieuw laden</button></section>
 
 <script src="three.min.js"></script>
-<script src="taal.js?v=9fdea653"></script>
+<script src="taal.js?v=6aad1d1b"></script>
 <script src="figuren.js?v=f2825373"></script>
 <script src="decor.js?v=15b33062"></script>
 <script>
@@ -375,13 +375,22 @@ function ijs(x,d){const k=floor(d/IJP),z=k*31+C.seed*7;if(ijsK<=0||d<150||d>C.L-
 // ijs onder de ski's, ook op een bevroren meer
 const ijsOp=(x,d)=>{const lat=x-cx(d);if(lat>C.W+6){const m=meerBij(d);if(m>0&&meerQ(lat,d,m)<1.02)return 1}return ijs(x,d)};
 const inWater=(x,d)=>{const lat=x-cx(d);if(lat<C.W+10)return false;const m=meerBij(d);return m>0&&meerQ(lat,d,m)<.56};
+/* Bergflank naast de piste: ribben en geulen naar beneden, losse rotsbanden en een grillige kam. De competitie van 24 december houdt zijn oude helling. */
+let oudLand=false;
+function flank(x,d,t,L){const z=L?0:57,s=t*t/(t+8),v=noise(d*.0052+z,2.3);let y=s*(L?.40+.13*v:.27+.17*sin(d*.0045+2)+.07*v);if(t<14)return y;
+ const w=ss(14,52,t),wv=noise(d*.013+z,t*.017),q=d*.0195+z+.55*wv+t*.0022,n=1-abs(noise(q,t*.0045+z)),r=n*n;      // rib en geul
+ y+=w*min(1.15,t/85)*(17*(r-.55)+5*noise(d*.047+z,t*.021));
+ const c=noise(d*.0125+z+4,t*.019)+.42*noise(d*.036+z,t*.043)+.16*noise(d*.10,t*.11+z),m=ss(-.22,.25,noise(d*.0068+z+9,.7))*ss(18,40,t);
+ if(m>0)y+=m*(13*ss(-.04,.19,c)+9*ss(.30,.50,c));                                                                      // rotsbanden met een onregelmatige rand
+ if(t>55)y+=ss(55,165,t)*(24*noise(d*.0088+z,6.1)+11*noise(d*.026+z,3.7)+5*noise(d*.071+z,8.2));                       // kam
+ return y}
 function base(x,d){
   const lat=x-cx(d),t=max(0,abs(lat)-C.W),k=ss(0,70,d)*(1-ss(C.L-60,C.L,d)),e=d-C.L;
   let y=e>0?-C.S*C.L-.05*e-(C.S-.05)*45*(1-exp(-e/45)):-C.S*d;
   y+=k*(1.1*sin(d*.055+1)+.45*sin(d*.12)+7*sin(d*.011));
-  const s=t*t/(t+8);
-  y+=s*(lat<0?.46:.2+.24*sin(d*.0045+2));
-  if(t>16){const m=ss(-.05,.3,noise(d*.011+(lat<0?3:31),7));if(m>0){const w=t+9*noise(d*.045,lat<0?1:5)+3*noise(d*.16,x*.1);y+=m*(ss(24,30,w)*9+ss(44,51,w)*12)}}
+  if(!oudLand&&t>0)y+=flank(x,d,t,lat<0);
+  if(oudLand){const s=t*t/(t+8);y+=s*(lat<0?.46:.2+.24*sin(d*.0045+2))}
+  if(oudLand&&t>16){const m=ss(-.05,.3,noise(d*.011+(lat<0?3:31),7));if(m>0){const w=t+9*noise(d*.045,lat<0?1:5)+3*noise(d*.16,x*.1);y+=m*(ss(24,30,w)*9+ss(44,51,w)*12)}}
   if(t>0){y+=min(1,t/10)*2.3*noise(x*.06,d*.06)+min(1,t/3)*.28;if(t>2)y+=min(1,(t-2)/7)*(.95*noise(x*.15+4,d*.13)+.34*noise(x*.38,d*.33+8))}
   y+=.13*noise(x*.17+9,d*.17);
   if(lat>C.W+3){const m=meerBij(d);if(m>0){const w=ss(1.8,1.08,meerQ(lat,d,m))*ss(C.W+3,C.W+9,lat);if(w>0)y=lerp(y,pisteY(m)-.4,w)}}
@@ -423,7 +432,7 @@ T.ShaderChunk.fog_fragment=`#ifdef USE_FOG
  {float fd=length(vFogP);float s=max(dot(vFogP/fd,fSun),0.);float md=1.;
   if(mist>0.){float hh=vFogW.y-vFogW.z*mist;vec2 mq=(vFogW.xz+cameraPosition.xz)*.0026;float bk=texture2D(fnt,mq+ftm*vec2(.0021,.0012)).b*.65+texture2D(fnt,mq*2.7-ftm*vec2(.0017,.0026)).b*.35;md=.72+2.1*smoothstep(.42,.70,bk)*exp(-max(hh+2.,0.)*.075);}
   float f=max(1.-exp(-pow(fd*fogDensity*md,1.7)),smoothstep(fv.x,fv.y,fd));
- gl_FragColor.rgb=mix(gl_FragColor.rgb,D2L(hor+glow*(pow(s,6.)*.18+pow(s,40.)*.22)),f);}
+ vec3 fc=hor+glow*(pow(s,6.)*.18+pow(s,40.)*.22);fc/=max(1.,max(fc.r,max(fc.g,fc.b))/.97);gl_FragColor.rgb=mix(gl_FragColor.rgb,mix(pow(max(fc,0.),vec3(2.2))*1.7,D2L(fc),smoothstep(.45,1.,f)),f);}
 #endif`;
 const shared=s=>{s.uniforms.fSun=U.fSun;s.uniforms.hor=U.hor;s.uniforms.glow=U.glow;s.uniforms.time=U.time;s.uniforms.nt=U.nt;s.uniforms.nd=U.nd;s.uniforms.fnt=U.nt;s.uniforms.ftm=U.time;s.uniforms.fv=U.fv;s.uniforms.mist=U.mist};
 T.Material.prototype.onBeforeCompile=shared;
@@ -488,7 +497,7 @@ function panorama(piste){const kl=kw?'':'k',k=piste+(kw?0:3);if(panoNr===k)retur
 let panoIn=0;
 
 /* sneeuwdek in stukken */
-const CL=48,NZ=24,NX=72,BACK=2;let AHEAD=K.ver;
+const CL=48,NZ=24,NX=84,BACK=2;let AHEAD=K.ver;
 const snowMat=new T.MeshStandardMaterial({roughness:.78,metalness:0});snowMat.defines={...snowMat.defines,KW:kw};
 snowMat.onBeforeCompile=s=>{shared(s);s.uniforms.spark=U.spark;s.uniforms.sss=U.sss;s.uniforms.time=U.time;
  s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute vec4 lat;varying vec4 vL;varying vec3 vW,vN;').replace('#include <begin_vertex>','#include <begin_vertex>\nvL=lat;vW=position;vN=normal;');
@@ -499,7 +508,14 @@ snowMat.onBeforeCompile=s=>{shared(s);s.uniforms.spark=U.spark;s.uniforms.sss=U.
   float ij=smoothstep(.30,.62,vL.z+(ns(vW.xz*.9)-.5)*.34*step(.01,vL.z));
   float fw=fwidth(vL.x);float cord=sin(vL.x*20.)*gr*(1.-smoothstep(.04,.14,fw))*(1.-ij);diffuseColor.rgb*=1.+cord*.03;float nr=1.-smoothstep(5.,42.,dist);vec4 kA=texture2D(nt,vW.xz*.83),kB=texture2D(nt,vW.xz*2.9);float kl=smoothstep(.52,.80,kA.b)*nr;diffuseColor.rgb*=1.-kl*.07*(1.-gr*.4)+(kB.b-.5)*.05*nr;
   float wide=smoothstep(.46,.5,abs(fract(vL.x/5.2)-.5));diffuseColor.rgb*=1.-wide*gr*.05;
-  float rk=smoothstep(.80,.66,normalize(vN).y+(fb(vW.xz*.35+vW.y*.5)-.5)*.42)*(1.-gr);float sr=ns(vec2((vW.x+vW.z)*.25,vW.y*1.7));{vec2 rq=vec2(vW.x+vW.z*.6,vW.y*1.6);float r1=texture2D(nt,rq*.055).b,r2=texture2D(nt,rq*.21+.4).b,lg=.5+.5*sin(vW.y*4.2+r1*9.),kl=smoothstep(.0,.16,abs(texture2D(nt,rq*vec2(.10,.035)).a-.5));vec3 rc=mix(vec3(.12,.125,.15),vec3(.40,.375,.35),clamp(r1*.7+r2*.75-.25+lg*.12,0.,1.))*mix(.45,1.,kl);float ls=smoothstep(.62,.80,normalize(vN).y+(r2-.5)*.9+lg*.14);diffuseColor.rgb=mix(diffuseColor.rgb,mix(rc,vec3(.86),ls),rk);rk*=1.-ls;}
+  float rk=smoothstep(.80,.66,normalize(vN).y+(fb(vW.xz*.35+vW.y*.5)-.5)*.42)*(1.-gr);vec3 rN=vec3(0.);
+   // rots: van opzij geprojecteerd, zodat scheuren en breukvlakken niet uitrekken. Sneeuw blijft liggen op richels.
+   if(rk>.004){vec3 N=normalize(vN);vec2 ww=pow(abs(N.xz)+.02,vec2(4.));ww/=ww.x+ww.y;vec2 pz=vec2(vW.z+vW.y*.22,vW.y-vW.z*.16),px=vec2(vW.x+vW.y*.22,vW.y+vW.x*.12);
+    vec4 r1=texture2D(nt,pz*vec2(.016,.021))*ww.x+texture2D(nt,px*vec2(.016,.021)+.3)*ww.y,r2=texture2D(nt,pz*vec2(.075,.052))*ww.x+texture2D(nt,px*vec2(.075,.052)+.6)*ww.y,r3=texture2D(nt,pz*.23)*ww.x+texture2D(nt,px*.23+.1)*ww.y;
+    float ver=smoothstep(170.,45.,dist),k1=smoothstep(.0,.11,abs(r2.a-.5)),k2=mix(1.,smoothstep(.0,.13,abs(r3.a-.5)),ver),to=clamp((r1.b-.5)*1.5+(r2.b-.5)*1.3+(r3.b-.5)*1.1*ver+.45,0.,1.);
+    vec3 rc=mix(vec3(.085,.09,.108),vec3(.36,.335,.31),to);rc=mix(rc,vec3(.30,.24,.19),smoothstep(.55,.8,r1.a)*.35);rc*=mix(.34,1.,k1)*mix(.58,1.,k2);
+    float ls=smoothstep(.0,.13,N.y-.60+(r2.b-.5)*1.05+(r3.b-.5)*.75*ver+(r1.b-.5)*.5);diffuseColor.rgb=mix(diffuseColor.rgb,mix(rc,vec3(.88),ls),rk);rk*=1.-ls;
+    rN=(vec3(0.,0.,1.)*ww.x+vec3(1.,0.,0.)*ww.y)*((r2.r-.5)*2.2+(r3.r-.5)*1.7*ver)+vec3(0.,1.,0.)*((r2.g-.5)*1.7+(r3.g-.5)*1.4*ver);rN*=rk;}
   // schaduw in plooien en langs de pisterand, en blank ijs met barsten en luchtbellen
   diffuseColor.rgb*=mix(vec3(.60,.68,.84),vec3(1.),vL.w);
   if(ij>.001){float c1=abs(texture2D(nt,vW.xz*vec2(.045,.028)).a-.5),c2=abs(texture2D(nt,vW.zx*.071+.31).a-.5);float bw=.006+fwidth(vW.x)*.06;float br=max(1.-smoothstep(.0,bw,c1),(1.-smoothstep(.0,bw,c2))*.6)*exp(-dist*.03);vec3 yc=mix(vec3(.24,.45,.60),vec3(.52,.72,.83),texture2D(nt,vW.xz*.11).b);yc=mix(yc,vec3(.88,.95,1.),br*.7);yc=mix(yc,vec3(.80,.87,.93),smoothstep(.56,.72,texture2D(nt,vW.xz*.19).b)*.75);diffuseColor.rgb=mix(diffuseColor.rgb,yc,ij*.88);}`)
@@ -512,8 +528,8 @@ snowMat.onBeforeCompile=s=>{shared(s);s.uniforms.spark=U.spark;s.uniforms.sss=U.
   #else
   vec4 k2=k1;
   #endif
-  vec2 g=((k1.rg-.5)*.8+(k2.rg-.5)*.9)*(mix(.75,.13,gr)+rk*1.6);if(rk>.01){vec4 k3=texture2D(nt,vec2(vW.x+vW.z*.6,vW.y*1.6)*.21);g+=(k3.rg-.5)*2.4*rk;}g+=((kA.rg-.5)*(.62-.22*gr)+(kB.rg-.5)*.5)*nr;g.x+=cos(vL.x*20.+(k1.b-.5)*1.5)*(.07+.17*k1.a)*gr*(1.-smoothstep(.04,.14,fw));g*=1.-.86*ij;
-  normal=normalize(normal-(viewMatrix*vec4(g.x,0.,g.y,0.)).xyz);}`)
+  vec2 g=((k1.rg-.5)*.8+(k2.rg-.5)*.9)*mix(.75,.13,gr)*(1.-rk);g+=((kA.rg-.5)*(.62-.22*gr)+(kB.rg-.5)*.5)*nr;g.x+=cos(vL.x*20.+(k1.b-.5)*1.5)*(.07+.17*k1.a)*gr*(1.-smoothstep(.04,.14,fw));g*=1.-.86*ij;
+  normal=normalize(normal-(viewMatrix*vec4(vec3(g.x,0.,g.y)+rN,0.)).xyz);}`)
  .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
   #if KW>0
   {vec2 c=floor(vW.xz*22.);float r=hs(c);vec2 f=fract(vW.xz*22.)-.5;vec3 vd=normalize(vViewPosition);
@@ -525,7 +541,7 @@ snowMat.onBeforeCompile=s=>{shared(s);s.uniforms.spark=U.spark;s.uniforms.sss=U.
   float fr=pow(1.-clamp(dot(normal,vd),0.,1.),5.)*(1.-smoothstep(30.,140.,dist));
   outgoingLight+=(vec3(.10,.22,.42)*wr*(1.+tegen*1.6)*(1.-rk)*(1.-ij)*sss+pow(max(hor,0.),vec3(2.2))*fr*mix(.16,.75,ij))*(1.-rk);}
   #include <opaque_fragment>`)};
-const xs=[];for(let i=0;i<=NX;i++){const u=i/NX*2-1,a=abs(u);xs.push(Math.sign(u)*(a*26+a*a*a*a*150))}
+const xs=[];for(let i=0;i<=NX;i++){const u=i/NX*2-1,a=abs(u);xs.push(Math.sign(u)*(a*30+a*a*a*146))}
 const gridIx=[1,2,4].map(z=>{const o=[];for(let j=0;j<NZ;j+=z)for(let i=0;i<NX;i++){const a=j*(NX+1)+i,b=a+(NX+1)*z;o.push(a,a+1,b,a+1,b+1,b)}return new T.BufferAttribute(new Uint16Array(o),1)});
 const chunks=new Map(),pool=[];
 function newChunk(){const g=new T.BufferGeometry(),n=(NX+1)*(NZ+1);
@@ -994,7 +1010,7 @@ function mood(){const s=V(...C.sun).normalize();U.sunD.value.copy(s);sun.color.s
  for(const k of['top','mid','hor','glow','rock','shade','lit'])U[k].value.copy(raw(C[k]));U.cloud.value=C.cloud;U.night.value=C.night;U.gw.value=C.night?1:C===PISTES[1]||C.seed===27?.32:0;U.spark.value=(C.night?.7:2.2)*(coarse?.6:1);
  scene.fog.color.set(C.hor);scene.fog.density=meerMat.uniforms.fogD.value=C.fog;snowMat.color.set(C.snowT);U.sss.value=C.sss;kwDeel();lamps.visible=!!C.night;panoIn=0;panoNr=-1;panorama(pref.piste);winMat.color.setScalar(C.night?5:pref.piste===1?2.6:.8);makeEnv()}
 
-const LIFTEN=[[0,-590,-387,-1325,1,-616,-381,-1353,1,-642,-374,-1382,1,-667,-364,-1411,1,-693,-354,-1440,1,-719,-344,-1468,1,-745,-326,-1497,1,-771,-313,-1526,1,-797,-292,-1554,1,-822,-273,-1583,1,-848,-239,-1612,1,-874,-219,-1641,1,-900,-192,-1670,1,-926,-161,-1698,1,-952,-132,-1727,1,-978,-94,-1756,1,-1004,-67,-1784,1,-1029,-20,-1813,1,-1055,31,-1842,1,-1081,80,-1871,1,-1107,116,-1899,1,-1133,150,-1928,1,-1159,183,-1957,1,-1184,189,-1986,1,-1210,226,-2014,1],[1,-668,-5,-2409,1,-667,15,-2460,1,-666,33,-2512,1,-665,27,-2563,1,-664,59,-2615,1,-663,46,-2666,1,-662,78,-2718,1,-661,80,-2769,1,-660,78,-2821,1,-658,88,-2872,1,-657,92,-2924,1,-656,76,-2975,0,-655,61,-3026,0,-654,39,-3078,0,-653,12,-3129,0,-652,-3,-3181,0,-651,-12,-3232,0,-650,-20,-3284,0,-649,-20,-3335,0,-648,13,-3387,0,-647,0,-3438,1,-646,21,-3489,1,-645,44,-3541,0,-644,48,-3592,1,-642,65,-3644,1],[0,556,-343,-1712,1,558,-333,-1757,1,559,-321,-1802,1,561,-313,-1846,1,562,-301,-1891,1,564,-292,-1936,1,565,-280,-1981,1,567,-273,-2026,1,568,-267,-2070,1,570,-260,-2115,1,571,-252,-2160,1,573,-250,-2205,1,574,-243,-2250,1,576,-244,-2295,1,577,-243,-2340,1,579,-244,-2384,1,580,-244,-2429,1,582,-241,-2474,1,584,-241,-2519,1,585,-238,-2564,1,586,-232,-2608,1,588,-227,-2653,1,590,-220,-2698,1,591,-212,-2743,1,592,-197,-2788,1],[1,773,-393,-1286,1,799,-387,-1310,1,826,-380,-1335,1,853,-373,-1360,1,880,-364,-1384,1,906,-354,-1409,1,933,-344,-1434,1,960,-329,-1458,1,986,-313,-1483,1,1013,-292,-1507,1,1040,-281,-1532,1,1067,-257,-1557,1,1093,-224,-1581,1,1120,-220,-1606,1,1147,-207,-1630,1,1174,-191,-1655,1,1200,-174,-1680,1,1227,-153,-1704,1,1254,-130,-1729,1,1281,-106,-1754,1,1307,-83,-1778,1,1334,-63,-1803,1,1361,-42,-1828,1,1388,12,-1852,1,1414,20,-1877,1],[1,-1094,-347,-951,1,-1127,-335,-963,1,-1160,-320,-974,1,-1193,-303,-986,1,-1226,-287,-997,1,-1260,-265,-1008,1,-1292,-235,-1020,1,-1326,-217,-1031,1,-1359,-183,-1043,1,-1392,-160,-1054,1,-1425,-137,-1066,1,-1458,-104,-1077,1,-1491,-73,-1088,1,-1524,-41,-1100,1,-1557,-7,-1111,1,-1590,26,-1123,1,-1623,57,-1134,1,-1656,92,-1146,1,-1689,125,-1157,1,-1722,154,-1168,1,-1755,201,-1180,1,-1788,238,-1191,1,-1821,298,-1203,1,-1854,282,-1214,1,-1887,296,-1225,1],[0,1426,-362,-926,1,1465,-355,-937,1,1504,-346,-949,1,1543,-336,-960,1,1582,-326,-972,1,1621,-316,-984,1,1660,-306,-995,1,1699,-294,-1007,1,1738,-282,-1018,1,1776,-269,-1030,1,1816,-253,-1041,1,1854,-238,-1053,1,1894,-225,-1064,1,1932,-213,-1076,1,1971,-199,-1088,1,2010,-181,-1099,1,2049,-160,-1111,1,2088,-138,-1122,1,2127,-116,-1134,1,2166,-88,-1145,1,2205,-62,-1157,1,2244,-32,-1168,1,2283,-2,-1180,1,2322,34,-1192,1,2361,80,-1203,1]];
+const LIFTEN=[[0,-778,-334,-1187,1,-812,-323,-1217,1,-847,-304,-1247,1,-881,-287,-1277,1,-915,-265,-1307,1,-950,-261,-1336,1,-984,-236,-1366,1,-1019,-213,-1396,1,-1053,-207,-1426,1,-1087,-194,-1456,1,-1122,-176,-1486,1,-1156,-162,-1516,1,-1190,-139,-1546,1,-1225,-114,-1576,1,-1259,-90,-1606,1,-1294,-69,-1636,1,-1328,-50,-1666,1,-1362,-30,-1696,1,-1397,4,-1726,1,-1431,23,-1756,1,-1466,49,-1786,1,-1500,70,-1815,1,-1534,94,-1845,1,-1569,132,-1875,1,-1603,161,-1905,1],[1,500,-394,-1273,1,524,-389,-1315,1,547,-382,-1356,1,571,-373,-1398,1,594,-363,-1440,1,617,-348,-1481,1,641,-329,-1523,1,664,-300,-1565,1,688,-286,-1606,1,711,-275,-1648,1,734,-271,-1690,1,758,-276,-1731,1,781,-266,-1773,1,804,-254,-1814,1,828,-242,-1856,1,851,-227,-1898,1,874,-204,-1939,1,898,-188,-1981,1,921,-181,-2022,1,945,-166,-2064,1,968,-149,-2106,1,991,-128,-2147,1,1015,-99,-2189,1,1038,-78,-2231,1,1062,-62,-2272,1],[0,1109,-392,-824,1,1153,-386,-840,1,1196,-380,-857,1,1240,-371,-873,1,1284,-370,-889,1,1327,-365,-905,1,1371,-360,-921,1,1415,-355,-938,1,1458,-348,-954,1,1502,-342,-970,1,1546,-333,-986,1,1589,-324,-1002,1,1633,-313,-1018,1,1676,-299,-1035,1,1720,-286,-1051,1,1764,-266,-1067,1,1807,-252,-1083,1,1851,-243,-1099,1,1895,-230,-1116,1,1938,-216,-1132,1,1982,-201,-1148,1,2026,-181,-1164,1,2069,-164,-1180,1,2113,-145,-1196,1,2156,-120,-1213,1],[1,727,-398,-1143,1,771,-393,-1169,1,815,-388,-1194,1,859,-383,-1220,1,903,-379,-1246,1,947,-372,-1271,1,992,-367,-1297,1,1036,-362,-1322,1,1080,-356,-1348,1,1124,-338,-1373,1,1168,-335,-1399,1,1212,-325,-1425,1,1256,-316,-1450,1,1300,-307,-1476,1,1344,-299,-1501,1,1388,-290,-1527,1,1432,-276,-1552,1,1476,-262,-1578,1,1520,-247,-1604,1,1564,-234,-1629,1,1608,-218,-1655,1,1652,-201,-1680,1,1696,-178,-1706,1,1740,-152,-1731,1,1784,-128,-1757,1],[0,-1498,-202,-1250,1,-1543,-185,-1266,1,-1588,-167,-1283,1,-1633,-148,-1299,1,-1678,-131,-1315,1,-1724,-113,-1332,1,-1769,-96,-1348,1,-1814,-80,-1364,1,-1859,-65,-1380,1,-1904,-49,-1396,1,-1949,-34,-1413,1,-1994,-12,-1429,1,-2039,2,-1445,1,-2084,23,-1462,1,-2130,42,-1478,1,-2175,64,-1494,1,-2220,86,-1510,1,-2265,113,-1527,1,-2310,139,-1543,1,-2355,162,-1559,1,-2400,184,-1575,1,-2445,208,-1592,1,-2491,233,-1608,1,-2536,257,-1624,1,-2581,284,-1640,1],[1,-231,-424,-1484,1,-253,-422,-1503,1,-274,-420,-1521,1,-296,-417,-1540,1,-318,-414,-1559,1,-340,-410,-1577,1,-362,-408,-1596,1,-383,-399,-1615,1,-405,-391,-1633,1,-427,-383,-1652,1,-448,-372,-1670,1,-470,-360,-1689,1,-492,-362,-1708,0,-514,-368,-1726,0,-535,-357,-1745,0,-557,-350,-1764,0,-579,-345,-1782,0,-600,-336,-1801,0,-622,-325,-1820,1,-644,-320,-1838,1,-666,-310,-1857,1,-688,-296,-1876,1,-709,-284,-1894,1,-731,-266,-1913,1,-753,-254,-1932,1]];
 /* skigebied in de verte: zes liften op de bergen van het panorama, op ware afstand (1,4 tot 3,7 km) */
 const verLift=(()=>{const g=new T.Group(),S=2.9,GLAS=0x33506e,LIN=[],lines=[];
  const mastG=merge([[cyl(.32,.55,12,7),0x8e9ba8,M4(0,6)],[box(5.2,.34,.4),0x8e9ba8,M4(0,12)],[box(.24,.3,2.7),0x3a4654,M4(-2.2,11.7)],[box(.24,.3,2.7),0x3a4654,M4(2.2,11.7)],[box(1,.06,1.7),0x5a6672,M4(-1.7,11.2)],[box(1,.06,1.7),0x5a6672,M4(1.7,11.2)],[box(5.3,.22,.5),0xf4f8ff,M4(0,12.28)],[cyl(1.2,1.6,.9,7),0xf4f8ff,M4(0,.2)],[box(.5,.05,.05),0xf2b01c,M4(1.7,12,.8)],[box(.5,.05,.05),0xf2b01c,M4(-1.7,12,.8)]]);
@@ -1563,7 +1579,7 @@ const openSound=()=>{soundFrom=vrRit?'pause':state;soundUI();beeldUI();$('gel').
 $('gb1').onclick=$('gb2').onclick=openSound;$('gok').onclick=()=>{$('gel').hidden=true;$(soundFrom==='pause'?'pz':'menu').hidden=false;playTrack()};
 // browsers laten pas geluid toe na een eerste aanraking of toets
 for(const t of['pointerup','keydown'])addEventListener(t,e=>{if(!AC&&state==='menu'&&!e.target.closest?.('#start,#gb1'))audio()});
-function loadPiste(){C=PISTES[pref.piste];ijsK=nieuwAan()?C.ijs:0;if(eind())C={...C,L:1e8,o0:C.obst,c0:C.cd};bochtK=nieuwAan()?1:0;bochtMax=-2;while(bochtMax<1e6&&bochtA(bochtMax+1)+C.bl<C.L-95)bochtMax=eind()?1e6:bochtMax+1;dust=raw(C.night?0xa9c4ea:pref.piste===1?0xffe0cc:0xffffff);avU.lit.value.copy(raw(C.night?0xd4e6ff:C.lit));buildCourse();mood();reset()}
+function loadPiste(){oudLand=dagAan&&dg?.dag==='2026-12-24';C=PISTES[pref.piste];ijsK=nieuwAan()?C.ijs:0;if(eind())C={...C,L:1e8,o0:C.obst,c0:C.cd};bochtK=nieuwAan()?1:0;bochtMax=-2;while(bochtMax<1e6&&bochtA(bochtMax+1)+C.bl<C.L-95)bochtMax=eind()?1e6:bochtMax+1;dust=raw(C.night?0xa9c4ea:pref.piste===1?0xffe0cc:0xffffff);avU.lit.value.copy(raw(C.night?0xd4e6ff:C.lit));buildCourse();mood();reset()}
 function paint(){for(const id of['mode','gear','piste'])for(const b of $(id).children)if(b.dataset.v)b.setAttribute('aria-pressed',b.dataset.v===String(pref[id]));
  pref.wie=pref.wie?1:0;const k=JAS[pref.kleur];me.wie(pref.wie);me.color(k);me.goud(dgTitel());me.helm(pref.helm?+pref.helm[4]:0);for(const b of $('wie').children)b.setAttribute('aria-pressed',+b.dataset.w===pref.wie);spullen();const h=c=>'#'+c.toString(16).padStart(6,0);$('jas').lastChild.style.background=`linear-gradient(100deg,${h(k[0])} 60%,${h(k[1])} 60%)`;
  $('jas').firstChild.textContent=pref.kleur===HUT?'Huttenga':pref.kleur===JHS?'JH Studio':pref.kleur===VBB?'VBB':pref.kleur===ROSA?'Rosa':PAKN[pref.kleur-PATR]||'Jas';const o=pref.best[key()];$('rec').textContent=o?o.m?`Jouw record: ${nf(o.s)} punten, ${nf(o.m)} m`:`Jouw record: ${nf(o.s)} punten, ${fmt(o.t)}`:eind()?(heb('hart')?'Vier':'Drie')+' levens, steeds moeilijker':`${nf(PISTES[pref.piste].L)} meter afdaling`}
@@ -1840,12 +1856,12 @@ const vrLink=()=>{const m=/^#race=([a-z]{4})$/i.exec(location.hash);if(!m)return
 addEventListener('hashchange',vrLink);
 
 /* Na een update ziet iedereen die al eens speelde één keer wat er nieuw is. Bij een volgende update: nieuwe id en nieuwe regels. */
-const NIEUWS={id:'2026-12-24-vrienden',lijst:[
+const NIEUWS={id:'2026-12-24-bergen',lijst:[
+ ['M1 20L9 5l4 7 3-4 7 12zM6.500 10l2.500 2 2-1.500','Echte bergen','Nieuwe toppen, rotswanden en dalen rondom elke piste.'],
  ['M8 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM1 21c0-5 3-7 7-7s7 2 7 7M16 4a3.500 3.500 0 0 1 0 7M18 14.500c3 .8 5 3 5 6.500','Race met vrienden','Maak een kamer, deel de code en race met z\'n zessen tegelijk.'],
  ['M12 20a7.500 7.500 0 1 1 5-1.900M2 20h20','Nieuwe loopings','Kleiner, van echte sneeuw en ijs, met lichtjes.'],
  ['M8 3L3 7l2.500 4L7 10v11h10V10l1.500 1L21 7l-5-4c-1 2.500-7 2.500-8 0z','Tien nieuwe pakken','Zes gratis en vier voor munten. Ze gloeien in het donker.'],
- ['M4 8h16l-1.500 13h-13zM8.500 10V6.500a3.500 3.500 0 0 1 7 0V10','Veel meer in de winkel','Nieuwe ski\'s, boards, helmen, sporen en extra\'s.'],
- ['M5 22V3M5 4h14v10H5M12 4v10M5 9h14','Vlaggen bij de finish','Een idee uit de feedback.']]};
+ ['M4 8h16l-1.500 13h-13zM8.500 10V6.500a3.500 3.500 0 0 1 7 0V10','Veel meer in de winkel','Nieuwe ski\'s, boards, helmen, sporen en extra\'s.']]};
 const eerder=!!localStorageHad;function nieuws(){if(pref.nieuws===NIEUWS.id)return;if(!eerder){pref.nieuws=NIEUWS.id;save();return}
  $('nwl').replaceChildren(...NIEUWS.lijst.map(([p,k,t])=>{const l=doc.createElement('li'),d=doc.createElement('div'),b=doc.createElement('b'),s=doc.createElement('span');l.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+p+'"/></svg>';b.textContent=k;s.textContent=t;d.append(b,s);l.append(d);return l}));
  $('menu').hidden=true;$('nws').hidden=false;$('nwo').onclick=()=>{pref.nieuws=NIEUWS.id;save();$('nws').hidden=true;$('menu').hidden=false;midT=-1;dgHaal()}}
