@@ -34,8 +34,8 @@ $('#form').addEventListener('submit',async e=>{e.preventDefault();if(bezig)retur
 $('#nogeen').onclick=()=>{$('#form').classList.remove('klaar');$('#binnen').hidden=true;F.idee.value='';kiesPakket(null);$('#klaar').textContent='';voorbeeldVers=true;plek=null;F.idee.focus()};
 
 /* ───── Voorbeeldsites op volledig scherm ───── */
-const NAAM={hoogland:vt('Hoogland, voorbeeld van webdesign'),ritme:vt('Ritme, voorbeeld van motion design'),stil:vt('Stil, voorbeeld van 3D design')},dlg=$('#kijk');
-$$('[data-open]').forEach(b=>b.onclick=()=>{const n=b.dataset.open,f=document.createElement('iframe');f.src=`voorbeelden/${n}${EN?'-en':''}.html`;f.title=NAAM[n];$('#kt').textContent=NAAM[n];$('#kijk .vak').replaceChildren(f);dlg.classList.remove('tl');$('#maat').textContent=vt('Bekijk als telefoon');dlg.showModal();root.style.overflow='hidden'});
+const NAAM={hoogland:vt('Hoogland, voorbeeld van webdesign'),ritme:vt('Ritme, voorbeeld van motion design'),stil:vt('Stil, voorbeeld van 3D design'),'stil-studio':'Stil Studio'},dlg=$('#kijk');
+$$('[data-open]').forEach(b=>b.onclick=()=>{const n=b.dataset.open,f=document.createElement('iframe');f.src=n==='stil-studio'?`voorbeelden/stil-studio/${EN?'en.html':''}`:`voorbeelden/${n}${EN?'-en':''}.html`;f.title=NAAM[n];$('#kt').textContent=NAAM[n];$('#kijk .vak').replaceChildren(f);dlg.classList.remove('tl');$('#maat').textContent=vt('Bekijk als telefoon');dlg.showModal();root.style.overflow='hidden'});
 $('#dicht').onclick=()=>dlg.close();dlg.addEventListener('close',()=>{$('#kijk .vak').replaceChildren();root.style.overflow=''});
 $('#maat').onclick=()=>{const t=dlg.classList.toggle('tl');$('#maat').textContent=t?vt('Bekijk als computer'):vt('Bekijk als telefoon')};
 
