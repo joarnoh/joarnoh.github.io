@@ -1,10 +1,17 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-<url><loc>https://jhstudio.nl/</loc><lastmod>2026-12-23</lastmod></url>
-<url><loc>https://jhstudio.nl/professionele-website.html</loc><lastmod>2026-12-23</lastmod></url>
-<url><loc>https://jhstudio.nl/website-voor-zzp.html</loc><lastmod>2026-12-23</lastmod></url>
-<url><loc>https://jhstudio.nl/automatisering.html</loc><lastmod>2026-12-23</lastmod></url>
-<url><loc>https://jhstudio.nl/prijzen.html</loc><lastmod>2026-12-23</lastmod></url>
-<url><loc>https://jhstudio.nl/privacy.html</loc><lastmod>2026-12-23</lastmod></url>
-<url><loc>https://jhstudio.nl/voorwaarden.html</loc><lastmod>2026-12-23</lastmod></url>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+<url><loc>https://jhstudio.nl/</loc><lastmod>2026-12-24</lastmod><xhtml:link rel="alternate" hreflang="nl" href="https://jhstudio.nl/"/><xhtml:link rel="alternate" hreflang="en" href="https://jhstudio.nl/en.html"/></url>
+<url><loc>https://jhstudio.nl/en.html</loc><lastmod>2026-12-24</lastmod><xhtml:link rel="alternate" hreflang="nl" href="https://jhstudio.nl/"/><xhtml:link rel="alternate" hreflang="en" href="https://jhstudio.nl/en.html"/></url>
+<url><loc>https://jhstudio.nl/professionele-website.html</loc><lastmod>2026-12-24</lastmod><xhtml:link rel="alternate" hreflang="nl" href="https://jhstudio.nl/professionele-website.html"/><xhtml:link rel="alternate" hreflang="en" href="https://jhstudio.nl/professional-website.html"/></url>
+<url><loc>https://jhstudio.nl/professional-website.html</loc><lastmod>2026-12-24</lastmod><xhtml:link rel="alternate" hreflang="nl" href="https://jhstudio.nl/professionele-website.html"/><xhtml:link rel="alternate" hreflang="en" href="https://jhstudio.nl/professional-website.html"/></url>
+<url><loc>https://jhstudio.nl/website-voor-zzp.html</loc><lastmod>2026-12-24</lastmod><xhtml:link rel="alternate" hreflang="nl" href="https://jhstudio.nl/website-voor-zzp.html"/><xhtml:link rel="alternate" hreflang="en" href="https://jhstudio.nl/small-business-website.html"/></url>
+<url><loc>https://jhstudio.nl/small-business-website.html</loc><lastmod>2026-12-24</lastmod><xhtml:link rel="alternate" hreflang="nl" href="https://jhstudio.nl/website-voor-zzp.html"/><xhtml:link rel="alternate" hreflang="en" href="https://jhstudio.nl/small-business-website.html"/></url>
+<url><loc>https://jhstudio.nl/automatisering.html</loc><lastmod>2026-12-24</lastmod><xhtml:link rel="alternate" hreflang="nl" href="https://jhstudio.nl/automatisering.html"/><xhtml:link rel="alternate" hreflang="en" href="https://jhstudio.nl/automation.html"/></url>
+<url><loc>https://jhstudio.nl/automation.html</loc><lastmod>2026-12-24</lastmod><xhtml:link rel="alternate" hreflang="nl" href="https://jhstudio.nl/automatisering.html"/><xhtml:link rel="alternate" hreflang="en" href="https://jhstudio.nl/automation.html"/></url>
+<url><loc>https://jhstudio.nl/prijzen.html</loc><lastmod>2026-12-24</lastmod><xhtml:link rel="alternate" hreflang="nl" href="https://jhstudio.nl/prijzen.html"/><xhtml:link rel="alternate" hreflang="en" href="https://jhstudio.nl/pricing.html"/></url>
+<url><loc>https://jhstudio.nl/pricing.html</loc><lastmod>2026-12-24</lastmod><xhtml:link rel="alternate" hreflang="nl" href="https://jhstudio.nl/prijzen.html"/><xhtml:link rel="alternate" hreflang="en" href="https://jhstudio.nl/pricing.html"/></url>
+<url><loc>https://jhstudio.nl/privacy.html</loc><lastmod>2026-12-24</lastmod><xhtml:link rel="alternate" hreflang="nl" href="https://jhstudio.nl/privacy.html"/><xhtml:link rel="alternate" hreflang="en" href="https://jhstudio.nl/privacy-statement.html"/></url>
+<url><loc>https://jhstudio.nl/privacy-statement.html</loc><lastmod>2026-12-24</lastmod><xhtml:link rel="alternate" hreflang="nl" href="https://jhstudio.nl/privacy.html"/><xhtml:link rel="alternate" hreflang="en" href="https://jhstudio.nl/privacy-statement.html"/></url>
+<url><loc>https://jhstudio.nl/voorwaarden.html</loc><lastmod>2026-12-24</lastmod><xhtml:link rel="alternate" hreflang="nl" href="https://jhstudio.nl/voorwaarden.html"/><xhtml:link rel="alternate" hreflang="en" href="https://jhstudio.nl/terms.html"/></url>
+<url><loc>https://jhstudio.nl/terms.html</loc><lastmod>2026-12-24</lastmod><xhtml:link rel="alternate" hreflang="nl" href="https://jhstudio.nl/voorwaarden.html"/><xhtml:link rel="alternate" hreflang="en" href="https://jhstudio.nl/terms.html"/></url>
 </urlset>

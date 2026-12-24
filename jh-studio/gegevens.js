@@ -9,6 +9,6 @@ window.JHGEGEVENS={
   adres:'',      // straat, postcode en plaats
   telefoon:''
 };
-(()=>{const g=window.JHGEGEVENS,maak=(t,v,h)=>{const li=document.createElement('li');li.append(t+': ');if(h){const a=document.createElement('a');a.href=h;a.textContent=v;li.append(a)}else li.append(v);return li};
+(()=>{const g=window.JHGEGEVENS,maak=(t,v,h)=>{const li=document.createElement('li');li.append((window.JHT?.(t)??t)+': ');if(h){const a=document.createElement('a');a.href=h;a.textContent=v;li.append(a)}else li.append(v);return li};
   document.querySelectorAll('[data-wie]').forEach(ul=>ul.replaceChildren(...[maak('Naam',g.naam+', JH Studio'),maak('E-mail',g.mail,'mailto:'+g.mail),g.telefoon&&maak('Telefoon',g.telefoon,'tel:'+g.telefoon.replace(/[^\d+]/g,'')),g.adres&&maak('Adres',g.adres),g.kvk&&maak('KvK-nummer',g.kvk),g.btw&&maak('Btw-id',g.btw)].filter(Boolean)));
   document.querySelectorAll('[data-als]').forEach(e=>{const [k,v]=e.dataset.als.split(':');e.hidden=!!g[k]!==(v==='ja')})})();

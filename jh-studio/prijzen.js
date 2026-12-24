@@ -1,6 +1,6 @@
 /* Prijzenpagina: elk pakket komt een stap verder uit het scherm van de laptop. */
 {
-const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],root=document.documentElement;
+const vt=window.JHT||(s=>s),EN=!!window.JHT;const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],root=document.documentElement;
 const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),glad=t=>t*t*(3-2*t),lerp=(a,b,t)=>a+(b-a)*t,TAU=Math.PI*2;
 const store={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{localStorage.setItem(k,v)}catch{}}},mq=matchMedia('(prefers-reduced-motion:reduce)');
 let still=store.get('jh-still')===null?mq.matches:store.get('jh-still')==='1',W3=null;
@@ -17,9 +17,9 @@ const naar=i=>scrollTo({top:top0+i*SEG+(i?SEG*.03:2),behavior:still?'auto':'smoo
 tabs.forEach((b,i)=>b.onclick=()=>naar(i));$('#start').onclick=()=>naar(0);
 
 /* ───── Prijs als vier draaiende rollen ───── */
-const cijfers=[...rol.querySelectorAll('.r')];cijfers.forEach((r,k)=>{r.innerHTML=Array.from({length:10},(_,d)=>`<b style="--d:${d}">${k===0&&d===0?'':d}${k===0&&d===1?'<i>.</i>':''}</b>`).join('')});
+const cijfers=[...rol.querySelectorAll('.r')];cijfers.forEach((r,k)=>{r.innerHTML=Array.from({length:10},(_,d)=>`<b style="--d:${d}">${k===0&&d===0?'':d}${k===0&&d===1?(EN?'<i>,</i>':'<i>.</i>'):''}</b>`).join('')});
 /* in rust staat er gewone tekst op precies dezelfde plek: die is altijd haarscherp */
-stuk.forEach((e,k)=>{const b=e.querySelector('.bedrag'),t=b.textContent;b.innerHTML=`<span class="lees">${t}</span><span class="cel" aria-hidden="true"><span class="e">€</span>${[...PRIJS[k]].map((c,j)=>j||c!=='0'?`<span class="v">${c}${j?'':'<i>.</i>'}</span>`:'').join('')}</span>`});
+stuk.forEach((e,k)=>{const b=e.querySelector('.bedrag'),t=b.textContent;b.innerHTML=`<span class="lees">${t}</span><span class="cel" aria-hidden="true"><span class="e">€</span>${[...PRIJS[k]].map((c,j)=>j||c!=='0'?`<span class="v">${c}${j?'':(EN?'<i>,</i>':'<i>.</i>')}</span>`:'').join('')}</span>`});
 let rolT=-1;const zetRol=t=>{t=clamp(t,1,4);if(Math.abs(t-rolT)<.0004)return;rolT=t;const vast=Math.abs(t-Math.round(t))<.006;if(rol._r!==vast){rol._r=vast;rol.style.opacity=vast?0:1;pk.classList.toggle('vast',vast)}const i=Math.min(2,Math.floor(t-1)),u=t-1-i;cijfers.forEach((r,k)=>{const a=+PRIJS[i][k],b=+PRIJS[i+1][k],e=glad(clamp((u-.05*k)/.85)),ver=k===1&&i===2?-3:b-a;r.style.transform=`translateZ(var(--rz)) rotateX(${(-(a+ver*e)*36).toFixed(2)}deg)`;const h=((a+ver*e)%10+10)%10;r.querySelectorAll('b').forEach((c,d)=>{let w=Math.abs(h-d);w=Math.min(w,10-w);c.style.visibility=w<2?'visible':'hidden'})});
   const breed=clamp(t-3);rol.style.setProperty('--dz',glad(clamp(breed*1.3)).toFixed(3))};
 
@@ -196,7 +196,7 @@ async function wereld(){
 
 /* ───── Teksten en prijs in dezelfde tel; ook als er geen 3D is ───── */
 let ty=-1,tt=null;const klok=()=>{requestAnimationFrame(klok);if(window.__film)return;const y=scrollY;if(y===ty&&(still||tt!==null&&Math.abs(tt-plekT(y))<.0005)){if(tt!==null&&!still)tt=plekT(y);return}ty=y;const d=plekT(y);tt=still||tt===null?d:W3&&W3.ts!==null?W3.ts:tt+(d-tt)*.24;zetRol(still?Math.round(clamp(d,1,4)):tt);teksten(still?Math.round(d):tt);platen?.forEach((im,i)=>(im.style.translate=`0 ${-wegpx(y)}px`,im).classList.toggle('nu',i===Math.round(clamp(still?d:tt,0,4))))};
-const stand=()=>{root.classList.toggle('still',still);$('#rust').textContent=still?'Zet beweging aan':'Zet beweging uit';$('#rust').setAttribute('aria-pressed',still);ty=-1;W3?.wek()};
+const stand=()=>{root.classList.toggle('still',still);$('#rust').textContent=still?vt('Zet beweging aan'):vt('Zet beweging uit');$('#rust').setAttribute('aria-pressed',still);ty=-1;W3?.wek()};
 $('#rust').onclick=()=>{still=!still;store.set('jh-still',still?'1':'0');stand()};mq.addEventListener?.('change',()=>{if(store.get('jh-still')===null){still=mq.matches;stand()}});
 addEventListener('resize',()=>{meet();ty=-1});addEventListener('load',()=>{meet();ty=-1});document.fonts?.ready.then(()=>{meet();ty=-1});
 meet();stand();requestAnimationFrame(klok);root.classList.add('js');

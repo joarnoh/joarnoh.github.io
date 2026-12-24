@@ -12,7 +12,7 @@ window.JHFORM=(()=>{
     try{return await new Promise((ok,nee)=>{
       /* er loopt altijd een klok, zodat de knop nooit op "Versturen" blijft hangen */
       let n=0,k=0;const stop=e=>{clearTimeout(k);nee(e)},klok=(ms,soort)=>{clearTimeout(k);k=setTimeout(()=>stop(fout(soort)),ms)};klok(30000,'tijd');
-      wid=T.render(vak,{sitekey:SITEKEY,action:'contact',execution:'execute',appearance:'interaction-only',theme:'dark',language:'nl',size:'flexible','response-field':false,
+      wid=T.render(vak,{sitekey:SITEKEY,action:'contact',execution:'execute',appearance:'interaction-only',theme:'dark',language:document.documentElement.lang||'nl',size:'flexible','response-field':false,
         callback:t=>{clearTimeout(k);ok(t)},'error-callback':()=>{/* Turnstile probeert het zelf nog één keer */if(++n>1)stop(fout('controle'));else klok(9000,'controle');return true},'timeout-callback':()=>stop(fout('tijd')),'unsupported-callback':()=>stop(fout('controle')),
         'before-interactive-callback':()=>{klok(180000,'tijd');vraagt(true)},'after-interactive-callback':()=>{klok(12000,'controle');vraagt(false)}});
       if(wid===undefined||wid===null)return stop(fout('controle'));T.execute(wid)})}
