@@ -1,0 +1,3 @@
+<!DOCTYPE html><meta charset="utf-8"><title>proef</title><pre id="u">bezig</pre><script>
+(async()=>{const U='https://skigame-ranglijst.jh-studio.workers.dev',o=[],p=async(q,d)=>{const r=await fetch(U+q,{method:'POST',body:JSON.stringify(d)});o.push(q+' '+r.status+' '+(await r.text()).slice(0,60))};
+await p('/account/in',{naam:'Bestaat niet',sleutel:'a'.repeat(64)});await p('/account/bewaar',{sessie:'x.y'});await p('/account/nieuw',{naam:'kut',sleutel:'a'.repeat(64),data:{munten:0,bezit:[]}});await p('/start',{vorm:'vrij',piste:0,gear:'ski'});document.getElementById('u').textContent=o.join('\n')+'\nklaar'})().catch(e=>document.getElementById('u').textContent='fout '+e)</script>
