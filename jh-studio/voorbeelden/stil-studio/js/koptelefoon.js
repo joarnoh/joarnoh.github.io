@@ -8,13 +8,13 @@ const HIER=new URL('..',import.meta.url).href;
 const WEG={oorkussen:[-4.3,0,0,0],doek:[-2.7,0,0,.12],klankplaat:[-.9,0,0,.26],luidspreker:[1.1,0,0,.34],bedrading:[2.1,0,0,.40],printplaat:[3.3,0,0,.38],accu:[5.0,0,0,.34],laadspoel:[5.0,0,0,.34],behuizing:[8.5,0,0,.20],deksel:[11.7,0,0,.08],
   beugel:[1.2,3.4,0,.30],scharnier:[.8,5.2,0,.34],schuif:[.2,6.6,0,.36],hoofdkussen:[0,5.6,0,.42],binnenframe:[0,8.0,0,.34],hoofdband:[0,10.4,0,.24],
   schroef1:[-2.0,0,0,.18],schroef2:[-2.0,0,0,.20],schroef3:[-2.0,0,0,.22],schroef4:[-2.0,0,0,.24],schroef5:[1.2,3.4,2.0,.10],schroef6:[1.2,3.4,-2.0,.12]};
-const RUST=1/.58; /* elk onderdeel gebruikt 58 procent van de tijd om op zijn plek te komen */
-const zacht=x=>x*x*x*(x*(x*6-15)+10);
+/* elk onderdeel gebruikt 74 procent van de tijd: ze bewegen dus grotendeels samen, met een zachte golf erin */
+const DEEL=.74;const zacht=x=>.5-.5*Math.cos(Math.PI*x);
 
-export function materialen(aniso=4){
+export function materialen(aniso=4,simpel=false){
   const L=new T.TextureLoader(),tx=(n,k=1,srgb)=>{const t=L.load(`${HIER}texturen/${n}.webp`);t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(k,k);t.anisotropy=aniso;if(srgb)t.colorSpace=T.SRGBColorSpace;t.flipY=false;return t};
   const v=(a,b=a)=>new T.Vector2(a,b),leer=tx('leer',.5),stof=tx('stof',.5),stof2=tx('stof',4),korrel=tx('korrel',1),draai=tx('gedraaid',1);
-  const s=o=>new T.MeshStandardMaterial(o),p=o=>new T.MeshPhysicalMaterial(o);
+  const s=o=>new T.MeshStandardMaterial(o),p=o=>{if(!simpel)return new T.MeshPhysicalMaterial(o);const{clearcoat,clearcoatRoughness,sheen,sheenRoughness,sheenColor,...r}=o;return new T.MeshStandardMaterial(r)};
   return{schil:p({color:0x4a4a4b,metalness:.92,roughness:.44,normalMap:korrel,normalScale:v(.05),clearcoat:.12,clearcoatRoughness:.5}),
     band:s({color:0x4a4a4b,metalness:.92,roughness:.42,normalMap:korrel,normalScale:v(.05)}),
     alu:s({color:0xc9c8c5,metalness:1,roughness:.30,normalMap:korrel,normalScale:v(.04)}),
@@ -25,10 +25,10 @@ export function materialen(aniso=4){
     koper:s({color:0xd9814e,metalness:1,roughness:.24}),goud:s({color:0xe2b264,metalness:1,roughness:.26}),print:s({map:tx('print',1,true),color:0xffffff,roughness:.62,metalness:0,envMapIntensity:.7}),
     chip:s({color:0x121213,roughness:.38}),accu:s({color:0x8d8c8a,metalness:.75,roughness:.42}),tape:s({color:0xb9743a,roughness:.5,metalness:.1}),wit:s({color:0xdcd9d2,roughness:.5})}}
 
-export async function laad({licht=false,aniso=4,voortgang}={}){
+export async function laad({licht=false,simpel=false,aniso=4,voortgang}={}){
   const g=new GLTFLoader();g.setMeshoptDecoder(MeshoptDecoder);
   const gltf=await g.loadAsync(`${HIER}modellen/koptelefoon${licht?'-licht':''}.glb`,e=>voortgang?.(e.loaded/(e.total||(licht?1.44e6:2.92e6))));
-  const M=materialen(aniso),groep=new T.Group(),delen=[];
+  const M=materialen(aniso,simpel),groep=new T.Group(),delen=[];
   for(const n of [...gltf.scene.children]){
     const naam=n.name,[soort,kant]=naam.split('_'),w=WEG[soort],z=kant==='L'?-1:kant==='R'?1:0,doos=new T.Group();doos.name=naam;doos.add(n);
     n.traverse(m=>{if(!m.isMesh)return;const k=m.material.name;m.material=M[k];m.material.vertexColors=true;m.userData.mat=k;m.castShadow=m.receiveShadow=true});
@@ -38,7 +38,7 @@ export async function laad({licht=false,aniso=4,voortgang}={}){
   return{groep,delen,M,get stand(){return nu},
     /* 0 = in elkaar, 1 = helemaal los. Bij 0 staat alles exact op zijn beginplek. */
     /* wijk: de buren van een gekozen onderdeel schuiven opzij, zodat je het goed ziet */
-    open(e,kies=null,wijk=0){e=Math.min(1,Math.max(0,e));if(!kies)wijk=0;if(e===nu&&wijk===wk&&kies===wd)return;nu=e;wk=wijk;wd=kies;const L=d=>d.midden.x*(d.kant==='L'?-1:1)+Math.abs(d.weg.x)*0+(d.kant==='L'?-1:1)*d.weg.x;for(const d of delen){const s=d.start*(1-.58)/.42,q=e<=0?0:e>=1?1:zacht(Math.min(1,Math.max(0,(e-s*.42)*RUST)));d.doos.position.copy(d.weg).multiplyScalar(q);if(wijk&&q>0&&kies!==d&&kies.kant&&d.kant===kies.kant){const s=d.kant==='L'?-1:1,v=L(d)-L(kies);if(Math.abs(v)>.05)d.doos.position.x+=s*(v>0?9:-3.2)*wijk*q;if(/beugel|schuif|scharnier|schroef[56]/.test(d.soort))d.doos.position.y+=6*wijk*q}}},
+    open(e,kies=null,wijk=0){e=Math.min(1,Math.max(0,e));if(!kies)wijk=0;if(e===nu&&wijk===wk&&kies===wd)return;nu=e;wk=wijk;wd=kies;const L=d=>d.midden.x*(d.kant==='L'?-1:1)+Math.abs(d.weg.x)*0+(d.kant==='L'?-1:1)*d.weg.x;for(const d of delen){const s=Math.min(1,d.start/.42)*(1-DEEL),q=e<=0?0:e>=1?1:zacht(Math.min(1,Math.max(0,(e-s)/DEEL)));d.doos.position.copy(d.weg).multiplyScalar(q);if(wijk&&q>0&&kies!==d&&kies.kant&&d.kant===kies.kant){const s=d.kant==='L'?-1:1,v=L(d)-L(kies);if(Math.abs(v)>.05)d.doos.position.x+=s*(v>0?9:-3.2)*wijk*q;if(/beugel|schuif|scharnier|schroef[56]/.test(d.soort))d.doos.position.y+=6*wijk*q}}},
     plek(d,uit=new T.Vector3()){return uit.copy(d.midden).add(d.doos.position)}}}
 
 /* fotostudio: grote zachte lampen als weerspiegeling, plus echte lampen voor schaduw */
