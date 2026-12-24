@@ -1,61 +1,25 @@
 <!DOCTYPE html>
-<html lang="nl"><head><meta charset="utf-8"><title>Stil koptelefoon</title>
-<link rel="icon" href="../favicon.ico" sizes="48x48"><link rel="icon" href="../img/icoon-96.png" type="image/png" sizes="96x96"><meta name="viewport" content="width=device-width,initial-scale=1">
-<script src="../verhuis.js"></script>
-<meta name="robots" content="noindex">
-<meta name="theme-color" content="#e8b39a">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400..800&family=Syne:wght@400..800&display=swap">
-<style>
-:root{--bg:#e8b39a;--ink:#26110a;--kaart:#f3cdb9}
-*{box-sizing:border-box;min-width:0}html{background:var(--bg)}body{margin:0;background:var(--bg);color:var(--ink);font:400 18px/1.5 "Schibsted Grotesk",sans-serif;transition:background-color .7s;overflow-x:clip}
-h1,h2,p,dl,dd{margin:0}button,a{font:inherit;color:inherit;touch-action:manipulation}:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
-header{position:fixed;inset:0 0 auto;z-index:5;display:flex;justify-content:space-between;align-items:center;padding:22px 4vw;font-weight:600}
-header b{font:800 24px Syne,sans-serif;letter-spacing:-.04em}header nav{display:flex;gap:28px}header a{text-decoration:none;min-height:44px;display:flex;align-items:center}
-.los{position:absolute;left:4vw;bottom:6vh;display:inline-flex;align-items:center;min-height:52px;text-decoration:none;font-weight:600;z-index:3}.koop{background:var(--ink);color:#fff!important;padding:0 22px;border-radius:30px}
-#doek{position:fixed;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}
-#held{height:100vh;height:100svh;position:relative;touch-action:pan-y}
-#held h1{position:absolute;left:50%;top:47%;transform:translate(-50%,-50%);font:800 clamp(150px,42vw,760px)/.7 Syne,sans-serif;letter-spacing:-.07em;z-index:0;color:var(--kaart);user-select:none;transition:color .7s;padding-bottom:.08em}
-#held div{position:absolute;z-index:3;bottom:5vh;left:4vw;right:4vw;display:flex;justify-content:space-between;align-items:end;gap:20px}
-#held p{max-width:25ch;font-size:clamp(19px,1.7vw,26px);line-height:1.3;font-weight:500}
-.kl{display:flex;gap:10px;border:0;margin:0;padding:0}.kl legend{float:left;font-weight:600;margin-right:12px;line-height:48px;padding:0}
-.kl button{width:48px;height:48px;border-radius:50%;border:4px solid var(--bg);background:var(--c);box-shadow:0 0 0 2px transparent;cursor:pointer;transition:box-shadow .2s,border-color .7s}.kl [aria-pressed=true]{box-shadow:0 0 0 3px var(--ink)}
-#open{height:300vh;height:300svh;position:relative;z-index:2}#open>div{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden}
-#open h2{position:absolute;left:4vw;top:13vh;font:800 clamp(36px,5vw,84px)/.95 Syne,sans-serif;letter-spacing:-.04em;max-width:9em}
-.lb{position:absolute;left:0;top:0;font-weight:600;font-size:16px;opacity:0;white-space:nowrap;transition:opacity .3s}.lb{background:var(--bg);padding:0 3px;transition:opacity .3s,background-color .7s}.lb::before{content:"";position:absolute;left:50%;bottom:100%;width:2px;height:var(--l,30px);background:var(--ink)}
-#feit{position:relative;z-index:2;background:var(--ink);color:#fff;padding:12vh 4vw;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:40px 4vw}
-#feit h2{grid-column:1/-1;font:800 clamp(34px,5vw,80px)/1 Syne,sans-serif;letter-spacing:-.04em;max-width:12em}#feit dt{font:700 clamp(28px,3vw,46px)/1.05 Syne,sans-serif;letter-spacing:-.03em}#feit dd{margin-top:12px;color:#d8c9c2;max-width:30ch}#feit small{grid-column:1/-1;color:#d8c9c2;font-size:15px}
-@media(max-width:760px){header nav a:not(.koop){display:none}#held div{flex-direction:column;align-items:start;bottom:24px}#held h1{top:42%}#feit{grid-template-columns:1fr}.lb{font-size:13px}#open h2{top:88px}}
-.kaal #doek,.kaal .lb{visibility:hidden}.kaal,.kaal body,.kaal #held{background:transparent}.k-achter header,.k-achter #held div{visibility:hidden}.k-voor #held h1{visibility:hidden}
-</style></head><body>
-<header><b>stil</b><nav><a href="#open">Techniek</a><a href="#feit">Details</a><a class="koop" href="#held">Kies je kleur</a></nav></header>
-<canvas id="doek" aria-hidden="true"></canvas>
-<section id="held"><h1>stil</h1><div><p>Een koptelefoon die de wereld even uitzet.</p><fieldset class="kl"><legend>Kleur</legend></fieldset></div></section>
-<section id="open"><div><h2>Zes lagen rust</h2><a class="koop los" href="stil-studio/">Haal elk onderdeel los</a></div></section>
-<section id="feit"><h2>Gemaakt om te repareren, niet om te vervangen</h2><dl><dt>Losse kussens</dt><dd>Klik ze eraf, was ze en klik ze weer vast.</dd></dl><dl><dt>Eén schroef</dt><dd>Daarachter zitten de accu en de print.</dd></dl><dl><dt>Vier kleuren</dt><dd>De schaal is te wisselen, dus je zit nooit vast aan je keuze.</dd></dl><small>Stil is een verzonnen product. Deze site is een voorbeeld van JH Studio.</small></section>
-<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script><script src="koptelefoon.js"></script>
-<script>
-{const $=s=>document.querySelector(s),T=window.THREE,root=document.documentElement,q=new URLSearchParams(location.search),stil=(()=>{let k=null;try{k=localStorage.getItem('jh-still')}catch{}return k===null?matchMedia('(prefers-reduced-motion:reduce)').matches:k==='1'})();
-const K={klei:['#e8b39a','#f3cdb9','#c4502e'],mos:['#b4bb95','#c9cfae','#4d5a34'],nacht:['#a9b4c9','#c3ccdd','#20242d'],krijt:['#cfcac1','#e0dcd4','#efece6']};
-$('.kl').insertAdjacentHTML('beforeend',Object.keys(K).map(k=>`<button type="button" data-k="${k}" aria-label="${k}" style="--c:${K[k][2]}"></button>`).join(''));
-const kop=T?maakKoptelefoon(T):null;let wek=1,gekozen='klei';
-const kies=k=>{root.style.setProperty('--bg',K[k][0]);root.style.setProperty('--kaart',K[k][1]);kop?.kleur(k);gekozen=k;wek=60;document.querySelectorAll('.kl button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===k))};
-$('.kl').onclick=e=>{const b=e.target.closest('button');b&&kies(b.dataset.k)};kies('klei');
-let R;if(T&&!q.has('film'))try{R=new T.WebGLRenderer({canvas:$('#doek'),antialias:true,alpha:true})}catch{}
-if(R){R.toneMapping=T.ACESFilmicToneMapping;R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;
-const sc=new T.Scene(),cam=new T.PerspectiveCamera(26,1,1,300),l=new T.DirectionalLight(0xffffff,2);sc.environment=studioLicht(T,R);l.position.set(-14,24,20);l.castShadow=true;l.shadow.mapSize.set(1024,1024);Object.assign(l.shadow.camera,{left:-20,right:20,top:20,bottom:-20});l.shadow.bias=-.0008;l.shadow.normalBias=.05;sc.add(l,kop.groep);
-const NAAM=[['Buitenschaal',9.4],['Print en accu',7],['Behuizing',3.9],['Luidspreker',.9],['Gaas',-1.9],['Oorkussen',-4.4]],lb=NAAM.map(([n])=>{const e=document.createElement('span');e.className='lb';e.style.zIndex=9-NAAM.findIndex(q=>q[0]===n);e.textContent=n;e.style.setProperty('--l',(innerWidth<760?18+NAAM.findIndex(q=>q[0]===n)*25:[30,82,134][NAAM.findIndex(q=>q[0]===n)%3])+'px');$('#open>div').append(e);return e});
-let W,H,tx=0,ty=0,mx=0,my=0,dr=0,vd=0,pak=null,op=0;const maat=()=>{W=innerWidth;H=innerHeight;R.setPixelRatio(Math.min(devicePixelRatio||1,1.75));R.setSize(W,H,false);cam.aspect=W/H;cam.updateProjectionMatrix();wek=2};addEventListener('resize',maat);maat();
-addEventListener('pointermove',e=>{if(e.pointerType==='mouse'){mx=e.clientX/W-.5;my=e.clientY/H-.5}if(pak!==null){const d=(e.clientX-pak)/W*5;pak=e.clientX;dr+=d;vd=d*40}});$('#held').addEventListener('pointerdown',e=>{if(!e.target.closest('button'))pak=e.clientX});for(const n of['pointerup','pointercancel'])addEventListener(n,()=>pak=null);
-const v=new T.Vector3();let lt=0,t=0;(function f(now){requestAnimationFrame(f);const dt=Math.min(.05,(now-lt)/1000||0);lt=now;if(!stil)t+=dt;
- const o=$('#open').getBoundingClientRect(),p=Math.min(1,Math.max(0,-o.top/(o.height-H))),uit=Math.min(1,Math.max(0,(o.bottom)/H));if(uit<=0)return;
- const doel=Math.min(1,p*2.2)*(1-Math.max(0,p-.86)/.14);op+=(doel-op)*(stil?1:1-Math.exp(-dt*7));tx+=(mx-tx)*.06;ty+=(my-ty)*.06;if(pak===null){vd*=.94;dr+=vd*dt;dr*=.985}
- kop.open(op);kop.tik(dt);kop.groep.rotation.y=-.62+Math.sin(t*.4)*.22*(1-op)+tx*.5+dr+op*.5;kop.groep.rotation.x=.06+ty*.2;const sm=W<760;kop.groep.position.x=sm?0:op*3.2;kop.groep.position.y=(sm?1.6:.2)+Math.sin(t*.8)*.15-op*.6;
- const z=(sm?100:62)+op*(sm?95:16);cam.position.set(0,2,z);cam.lookAt(0,.4,0);R.render(sc,cam);
- lb.forEach((e,i)=>{v.set(8.55+NAAM[i][1]*.62*op*1,-3.75-5.4,0).applyMatrix4(kop.groep.matrixWorld).project(cam);e.style.transform=`translate(${((v.x*.5+.5)*W).toFixed(1)}px,${((-v.y*.5+.5)*H+(sm?22+i*25:[34,86,138][i%3])).toFixed(1)}px) translateX(-50%)`;e.style.opacity=Math.max(0,op*4-3)})})(0)}
-else{/* zonder 3D: vooraf gemaakte beelden, uit elkaar op je scroll */
-const V={},cv=document.createElement('canvas'),c=cv.getContext('2d');cv.id='doek';$('#doek').replaceWith(cv);const haal=k=>V[k]||(V[k]=Object.assign(new Image(),{src:`../img/film/stil-${k}.webp`}));haal('klei');
-let W,H,D,op=0,t=0,lt=0;const maat=()=>{W=innerWidth;H=innerHeight;D=Math.min(devicePixelRatio||1,1.5);cv.width=W*D;cv.height=H*D};addEventListener('resize',maat);maat();
-(function f(now){requestAnimationFrame(f);const dt=Math.min(.05,(now-lt)/1000||0);lt=now;if(!stil)t+=dt;const o=$('#open').getBoundingClientRect(),p=Math.min(1,Math.max(0,-o.top/(o.height-H)));if(o.bottom<=0)return;
- op+=(Math.min(1,p*2.2)*(1-Math.max(0,p-.86)/.14)-op)*(stil?1:1-Math.exp(-dt*7));const i=haal(gekozen),b=i.complete&&i.naturalWidth?i:V.klei;c.clearRect(0,0,cv.width,cv.height);if(!b.complete||!b.naturalWidth)return;
- const n=Math.round(op*8),sm=W<760,u=cv.height/(2*((sm?100:62)+op*(sm?95:16))*Math.tan(13*Math.PI/180)),bw=36*u,bh=26*u,x=cv.width/2+(sm?0:op*3.2)*u-bw/2,y=cv.height/2-((sm?1.6:.2)+Math.sin(t*.8)*.15-op*.6)*u-bh/2-1.9*u;c.drawImage(b,n%3*640,Math.floor(n/3)*462,640,462,x,y,bw,bh)})(0)}}
-</script></body></html>
+<html lang="nl"><head><meta charset="utf-8"><title>Stil, een koptelefoon die de wereld even uitzet | JH Studio</title>
+<link rel="icon" href="../favicon.ico" sizes="48x48"><link rel="icon" href="../img/icoon-96.png" type="image/png" sizes="96x96"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<script src="../verhuis.js"></script><meta name="robots" content="noindex"><meta name="theme-color" content="#0f0f0f">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400..700&family=Syne:wght@700..800&display=swap"><link rel="stylesheet" href="stil-studio/stil.css?v=1">
+<link rel="preload" as="fetch" href="stil-studio/modellen/koptelefoon.glb" crossorigin>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+</head><body>
+<img id="beeld" src="stil-studio/video/stil-hoog.webp" alt="Zwarte koptelefoon met metalen beugels"><canvas id="doek" aria-hidden="true"></canvas>
+<header><b>stil</b><a class="kn" href="stil-studio/">Haal hem uit elkaar</a></header>
+<main>
+<section data-k="0" id="top"><div><h1>Zet de wereld even uit</h1><p>Scroll, en luister hoe het stil wordt.</p></div></section>
+<section data-k="1"><div><h2>Zo klinkt niets</h2><p>Stil hoort het lawaai eerder dan jij, en haalt het weg.</p></div></section>
+<section data-k="2"><div><h2>39 onderdelen, geen druppel lijm</h2><p>Alles is geschroefd. Gaat er iets stuk, dan vervang je alleen dat.</p></div></section>
+<section data-k="3"><div><h2>Zacht waar jij hem voelt</h2><p>Schuim onder een dunne laag leer. Het kussen klikt eraf om schoon te maken.</p></div></section>
+<section data-k="4"><div><h2>Eén luidspreker, goed gemaakt</h2><p>Een geribbeld membraan van 40 millimeter, zodat het licht én stijf is.</p></div></section>
+<section data-k="5"><div><h2>Luistert, en doet het omgekeerde</h2><p>De chips maken een tegengeluid. Lawaai plus tegengeluid is stilte.</p></div></section>
+<section data-k="6"><div><h2>De accu mag eruit</h2><p>Vier schroeven los, nieuwe erin. Zo gaat hij jaren langer mee.</p></div></section>
+<section data-k="7" id="kleur"><div><h2>Kies je kleur</h2><div class="kl" role="group" aria-label="Kleur"><button type="button" data-k="grafiet" aria-pressed="false" style="--c:#4a4a4b"><i></i>Grafiet</button><button type="button" data-k="krijt" aria-pressed="false" style="--c:#e9e4da"><i></i>Krijt</button><button type="button" data-k="klei" aria-pressed="false" style="--c:#b4552f"><i></i>Klei</button><button type="button" data-k="mos" aria-pressed="false" style="--c:#5f6d3d"><i></i>Mos</button></div></div></section>
+</main>
+<section id="in"><h2>Alles wat erin zit</h2><p>Tik op een onderdeel en bekijk het van dichtbij.</p><ul><li><a href="stil-studio/?deel=hoofdband">Hoofdband</a></li><li><a href="stil-studio/?deel=binnenframe">Binnenframe</a></li><li><a href="stil-studio/?deel=hoofdkussen">Hoofdkussen</a></li><li><a href="stil-studio/?deel=schuif_L">Verstelschuif</a></li><li><a href="stil-studio/?deel=scharnier_L">Scharnier</a></li><li><a href="stil-studio/?deel=beugel_L">Beugel</a></li><li><a href="stil-studio/?deel=deksel_R">Buitenplaat</a></li><li><a href="stil-studio/?deel=behuizing_R">Behuizing</a></li><li><a href="stil-studio/?deel=accu_R">Accu</a></li><li><a href="stil-studio/?deel=laadspoel_L">Laadspoel</a></li><li><a href="stil-studio/?deel=printplaat_L">Printplaat</a></li><li><a href="stil-studio/?deel=bedrading_R">Bedrading</a></li><li><a href="stil-studio/?deel=luidspreker_R">Luidspreker</a></li><li><a href="stil-studio/?deel=klankplaat_R">Klankplaat</a></li><li><a href="stil-studio/?deel=doek_L">Beschermdoek</a></li><li><a href="stil-studio/?deel=oorkussen_L">Oorkussen</a></li><li><a href="stil-studio/?deel=schroef1_R">Schroef</a></li></ul></section>
+<footer><p>Stil is een verzonnen product. Deze site is een voorbeeld van JH Studio.</p><a class="kn" href="../prijzen.html" target="_top">Zo’n site voor jouw product</a></footer>
+<script>if(!(window.HTMLScriptElement&&HTMLScriptElement.supports&&HTMLScriptElement.supports('importmap')))document.documentElement.classList.add('plat')</script>
+<script type="module" src="stil-studio/js/stil.js?v=1" onerror="document.documentElement.classList.add('plat')"></script>
+</body></html>

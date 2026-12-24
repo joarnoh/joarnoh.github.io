@@ -3,7 +3,7 @@
 <meta name="description" content="Turn the headphones, take them apart and look at every part. A 3D example by JH Studio.">
 <script src="../../verhuis.js"></script><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex"><meta name="theme-color" content="#0e0e0e">
 <link rel="icon" href="../../favicon.ico" sizes="48x48"><link rel="icon" href="../../img/icoon-96.png" type="image/png" sizes="96x96">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400..700&family=Syne:wght@700..800&display=swap"><link rel="stylesheet" href="stijl.css?v=1">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400..700&family=Syne:wght@700..800&display=swap"><link rel="stylesheet" href="stijl.css?v=2">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 </head><body>
 <canvas id="doek" tabindex="0" role="img" aria-label="Headphones in 3D. Turn with the arrow keys, zoom with plus and minus."></canvas>
@@ -20,5 +20,5 @@
 <div id="laden" role="status"><span>Loading headphones</span><i></i></div>
 <div id="zonder" hidden><h2>This browser cannot show 3D</h2><video controls playsinline preload="none" poster="video/stil-studio.webp" src="video/stil-studio.mp4"></video><dl></dl></div>
 <script>window.geen3d=function(){if(window.gestart)return;var z=document.getElementById('zonder');z.hidden=false;document.body.classList.add('klaar')};if(!(window.HTMLScriptElement&&HTMLScriptElement.supports&&HTMLScriptElement.supports('importmap')))geen3d();</script>
-<script type="module" src="js/app.js?v=1" onerror="geen3d()"></script>
+<script type="module" src="js/app.js?v=2" onerror="geen3d()"></script>
 </body></html>

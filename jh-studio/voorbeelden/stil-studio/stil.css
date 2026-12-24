@@ -1,0 +1,22 @@
+/* Stil, de productpagina: één beeldvullende 3D-ruimte waar de tekst doorheen scrolt */
+:root{color-scheme:dark;--ink:#f3f2f0;--zacht:#bdbab5;--grond:#0f0f0f;--druk:#0f0f0f;--g:max(20px,5vw)}
+.licht{--ink:#171614;--zacht:#3b3833;--druk:#fff}
+*{box-sizing:border-box;min-width:0}html{background:var(--grond);-webkit-text-size-adjust:100%}body{margin:0;color:var(--ink);font:450 19px/1.45 "Schibsted Grotesk",system-ui,sans-serif;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;overflow-x:clip}
+h1,h2,p,ul{margin:0;padding:0}ul{list-style:none}button,a{font:inherit;color:inherit;touch-action:manipulation}:focus-visible{outline:3px solid currentColor;outline-offset:4px}
+#doek,#beeld{position:fixed;left:0;top:0;width:100%;height:100vh;height:100lvh}#doek{touch-action:pan-y;opacity:0;transition:opacity .9s;cursor:grab}#doek:active{cursor:grabbing}.klaar #doek{opacity:1}
+#beeld{object-fit:cover;object-position:50% 50%}
+header{position:fixed;z-index:4;inset:0 0 auto;display:flex;justify-content:space-between;align-items:center;padding:max(16px,env(safe-area-inset-top)) var(--g) 0;pointer-events:none;transition:color .5s}header b{font:800 30px/48px Syne,sans-serif;letter-spacing:-.04em}
+.kn{pointer-events:auto;display:inline-flex;align-items:center;min-height:48px;padding:0 24px;border-radius:24px;background:var(--ink);color:var(--druk);font-weight:600;text-decoration:none;transition:background-color .5s,color .5s}
+main{position:relative;z-index:2;pointer-events:none}main section{min-height:150vh;min-height:150svh;display:flex;align-items:center;padding:0 var(--g)}main section>div{width:min(100%,40vw);transition:color .5s}
+#top{min-height:100vh;min-height:100svh;align-items:flex-end;padding-bottom:max(36px,7vh)}#top>div{width:min(100%,56vw)}
+h1,h2{font-family:Syne,sans-serif;font-weight:800;letter-spacing:-.045em;line-height:.98;text-wrap:balance}h1{font-size:clamp(46px,6.6vw,108px)}h2{font-size:clamp(35px,3.7vw,58px)}
+main p{margin-top:18px;color:var(--zacht);font-size:clamp(18px,1.4vw,22px);max-width:30ch;transition:color .5s;text-wrap:pretty}
+.kl{pointer-events:auto;display:flex;flex-wrap:wrap;gap:10px;margin-top:26px}.kl button{display:flex;align-items:center;gap:10px;min-height:52px;padding:0 20px 0 8px;border:0;border-radius:26px;background:none;box-shadow:inset 0 0 0 1.5px color-mix(in srgb,currentColor 30%,transparent);font-weight:600;cursor:pointer}.kl i{width:36px;height:36px;border-radius:50%;background:var(--c);box-shadow:inset 0 0 0 1px #0003}.kl [aria-pressed=true]{box-shadow:inset 0 0 0 3px currentColor}
+#in,footer{position:relative;z-index:3;background:#f1efeb;color:#171614}
+#in{padding:clamp(90px,14vh,170px) var(--g) clamp(70px,10vh,120px)}#in>p{margin-top:16px;color:#4a4742;font-size:20px}
+#in ul{margin-top:clamp(36px,6vh,64px);columns:2;column-gap:5vw}#in li{break-inside:avoid;border-top:1.5px solid #17161426}#in li a{display:flex;align-items:center;min-height:64px;padding:10px 0;font:700 clamp(27px,3.2vw,50px)/1.05 Syne,sans-serif;letter-spacing:-.035em;text-decoration:none;transition:padding .35s cubic-bezier(.2,.8,.2,1)}@media(hover:hover){#in li a:hover{padding-left:22px}}
+footer{padding:0 var(--g) max(48px,env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;gap:24px;justify-content:space-between;align-items:center;color:#4a4742;font-size:17px}footer p{max-width:44ch}footer .kn{background:#171614;color:#fff}
+@media(max-width:760px),(max-aspect-ratio:1/1){main section{align-items:flex-end;min-height:140svh;padding-bottom:22svh}main section>div,#top>div{width:100%}#top{min-height:100svh;padding-bottom:max(34px,5svh)}#kleur{min-height:118svh;padding-bottom:12svh}header .kn{min-height:44px;padding:0 18px;font-size:16px}#in ul{columns:1}main p{max-width:32ch}}
+/* zonder 3D: een vast beeld en gewone tekst */
+.plat #doek{display:none}.plat main section{min-height:88svh}.plat #kleur{display:none}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
