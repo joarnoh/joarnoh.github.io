@@ -32,8 +32,10 @@ const smalM=matchMedia('(max-width:760px),(max-aspect-ratio:19/20)'),ton=$('#ton
 let platen=null;const zonder3D=()=>{root.classList.add('plat');if(platen)return;platen=Array.from({length:5},(_,i)=>{if(!i)return $('#lucht .plaat');const im=new Image();im.className='plaat';im.alt='';im.decoding='async';im.src=`img/prijs/t${i}.webp?v=4`;$('#lucht').append(im);return im});ty=-1};
 
 /* ───── 3D ───── */
-/* verlaagt de scherpte alleen als dat echt sneller is */
-function tempo(stappen,grens,zet){let som=0,n=0,k=0,voor=0,vast=false,over=30;return raw=>{if(vast||raw>.3)return;if(over>0){over--;return}som+=raw;if(++n<48)return;const g=som/n;som=n=0;if(voor){if(g>voor*.88){zet(--k);vast=true;return}voor=0}if(g>grens){if(k>=stappen){vast=true;return}voor=g;zet(++k);over=12}}}
+/* telt hoeveel beelden te laat komen. Meer dan een paar? Dan een stap lichter, net zo lang tot het vloeiend loopt */
+function tempo(stappen,grens,zet){let L=[],k=0,over=20,spaar=false;return raw=>{if(raw>.2||spaar)return;if(over>0){over--;return}L.push(raw);if(L.length<40)return;const s=[...L].sort((a,b)=>a-b),laat=L.filter(x=>x>.0225).length/40,vast=L.filter(x=>x>.030&&x<.037).length/40;L=[];
+  /* energiebesparing: alles loopt netjes op halve snelheid, minder scherp helpt dan niet */if(vast>.85&&s[4]>.029){spaar=true;return}
+  if(laat>.12&&k<stappen){zet(++k);over=12}}}
 /* Het scherm is een venster: erachter ligt een kamertje met echte diepte. Alles staat in de maten van het scherm (cm): x naar rechts, y omhoog, z naar jou toe. */
 const LICHT='vec3(.33,.60,.73)';
 const ZACHT=`float zacht(vec2 p,vec4 r,float b){vec2 d=abs(p-r.xy)-r.zw;return 1.-smoothstep(-b,b,length(max(d,0.))+min(max(d.x,d.y),0.));}`;
@@ -140,7 +142,7 @@ async function wereld(){
     /* gedempte veer: rustig op gang, rustig tot stilstand */
     if(ts===null||still){ts=doel;tv=0}else{const om=2/.20,q=om*dt,e=1/(1+q+.48*q*q+.235*q*q*q),af=ts-doel,t=(tv+om*af)*dt;tv=(tv-om*t)*e;ts=doel+(af+t)*e}
     if(intro<1)intro=Math.min(1,intro+dt/2.4);const i0=1-(1-intro)**3;
-    const i=Math.min(4,Math.floor(clamp(ts,0,4.9999))),u=clamp(ts-i),a=KF[i],b=KF[i+1],mix=(p,q)=>lerp(p,q,u),z=mix(a.z,b.z)*(1+.35*(1-i0)),kp=1-Math.exp(-dt*4);sx+=(mx-sx)*kp;sy+=(my-sy)*kp;const zw=still?0:1;
+    const i=Math.min(4,Math.floor(clamp(ts,0,4.9999))),u=clamp(ts-i),a=KF[i],b=KF[i+1],mix=(p,q)=>lerp(p,q,u),z=mix(a.z,b.z)*(1+.35*(1-i0)),kp=1-Math.exp(-dt*4);sx+=(mx-sx)*kp;sy+=(my-sy)*kp;/* niets wiegt uit zichzelf: dat laat fijne letters trillen */const zw=0;
     const X=mix(a.s[0],b.s[0])*Z(z)*asp,heen=wegpx(y)/Hh,Y=(mix(a.s[1],b.s[1])+heen)*Z(z)+zw*Math.sin(tm*.8)*.26-(1-i0)*14,l=(ts<1?lerp(36,113,glad(clamp(ts/.62))):113)*i0;E.set(mix(a.r[0],b.r[0])+sy*.05+zw*Math.sin(tm*.6)*.008,mix(a.r[1],b.r[1])+sx*.12+zw*Math.sin(tm*.43)*.016-(1-i0)*1.1,mix(a.r[2],b.r[2])+zw*Math.sin(tm*.5+1)*.006);
     midden(113*Math.PI/180,v3).applyEuler(E);lap.open(l);lap.groep.rotation.copy(E);lap.groep.position.set(X-v3.x,Y-v3.y,z-v3.z);lap.groep.updateMatrixWorld(true);const zie=heen<1.15;lap.groep.visible=raam.visible=zie;lap.u.uHel.value=clamp((l-8)/22);
     /* het raam zit vast aan het scherm, ook terwijl de klep nog opengaat */

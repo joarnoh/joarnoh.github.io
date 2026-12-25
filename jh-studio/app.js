@@ -45,8 +45,10 @@ $('#zet').onclick=e=>{const b=$('#zet'),a=b.getAttribute('aria-checked')!=='true
 
 /* ───── Vaste maten ───── */
 const MT=(()=>{const p=document.createElement('div');p.style.cssText='position:fixed;top:0;left:0;width:1px;height:100vh;height:100svh;visibility:hidden;pointer-events:none';document.body.append(p);const o={s:innerHeight,meet(){o.s=p.offsetHeight||innerHeight}};o.meet();return o})();
-/* meet of dit toestel het bijhoudt; verlaagt alleen als dat ook echt helpt (in de spaarstand loopt alles op halve snelheid, dan heeft minder scherp geen zin) */
-function tempo(stappen,zet,grens=.0235){let som=0,n=0,k=0,voor=0,vast=false,over=30;return raw=>{if(vast||raw>.3)return;if(over>0){over--;return}som+=raw;if(++n<48)return;const g=som/n;som=n=0;if(voor){if(g>voor*.88){zet(--k);vast=true;return}voor=0}if(g>grens){if(k>=stappen){vast=true;return}voor=g;zet(++k);over=12}}}
+/* telt hoeveel beelden te laat komen. Meer dan een paar? Dan een stap lichter, net zo lang tot het vloeiend loopt */
+function tempo(stappen,zet){let L=[],k=0,over=20,spaar=false;return raw=>{if(raw>.2||spaar)return;if(over>0){over--;return}L.push(raw);if(L.length<40)return;const s=[...L].sort((a,b)=>a-b),laat=L.filter(x=>x>.0225).length/40,vast=L.filter(x=>x>.030&&x<.037).length/40;L=[];
+  /* energiebesparing: alles loopt netjes op halve snelheid, minder scherp helpt dan niet */if(vast>.85&&s[4]>.029){spaar=true;return}
+  if(laat>.12&&k<stappen){zet(++k);over=12}}}
 
 /* ───── Wolken en lucht ───── */
 const {GEM,LUCHT,PLUIS,OMG}=window.JHWOLK;
@@ -177,10 +179,10 @@ async function maakWereld(){
     const z=mix(a.z,b.z),lk=mix(a.l,b.l),d={x:mix(a.s[0],b.s[0])*KF.w(z),y:mix(a.s[1],b.s[1])*KF.Z(z),z,rx:mix(a.r[0],b.r[0]),ry:mix(a.r[1],b.r[1]),rz:mix(a.r[2],b.r[2]),l:lk,p:mix(a.p,b.p),slS:mix(a.sl[1],b.sl[1])};
     const k=still?1:1-Math.exp(-dt*(intro<1?2.1:11));if(!still&&intro<1)intro=Math.min(1,intro+dt/3.2);
     if(eerste&&!still){cur.x=d.x*.6;cur.y=d.y-9;cur.z=d.z*1.25;cur.ry=d.ry+Math.PI*1.08;cur.slS=d.slS;cur.p=d.p}if(eerste&&still)Object.assign(cur,d);eerste=false;
-    for(const q in d)cur[q]+=(d[q]-cur[q])*k;const kant=(a.sl[1]*(1-e)>b.sl[1]*e?a.sl[0]:b.sl[0]);if(cur.slS<.12||eerste||tm<.2)cur.slK=kant;G.uSlK.value=cur.slK;G.uSlO.value=smal?1:0;G.uSlS.value=cur.slS*(cur.slK===kant?1:Math.max(0,1-Math.abs(d.slS-cur.slS)));
+    for(const q in d){cur[q]+=(d[q]-cur[q])*k;if(Math.abs(d[q]-cur[q])<2e-4)cur[q]=d[q]}const kant=(a.sl[1]*(1-e)>b.sl[1]*e?a.sl[0]:b.sl[0]);if(cur.slS<.12||eerste||tm<.2)cur.slK=kant;G.uSlK.value=cur.slK;G.uSlO.value=smal?1:0;G.uSlS.value=cur.slS*(cur.slK===kant?1:Math.max(0,1-Math.abs(d.slS-cur.slS)));
     const kp=1-Math.exp(-dt*4);sx+=(mx-sx)*kp;sy+=(my-sy)*kp;if(!pak){vd*=Math.exp(-dt*2.6);dr+=vd*dt;dr*=Math.exp(-dt*1.1)}
     /* laptop */
-    const zw=still?0:1,ad=lk>90?1:0,rx=cur.rx+sy*.05+zw*Math.sin(tm*.6)*.008,ry=cur.ry+sx*.13+dr+zw*Math.sin(tm*.43)*.016,rz=cur.rz+zw*Math.sin(tm*.5+1)*.006,ang=Math.max(0,cur.l)*Math.PI/180,mid=sch0(113*Math.PI/180,rx,ry,rz);
+    /* de laptop zweeft niet meer uit zichzelf: elke kleine beweging laat fijne letters en knopjes op het scherm trillen */const zw=0,ad=lk>90?1:0,rx=cur.rx+sy*.05+zw*Math.sin(tm*.6)*.008,ry=cur.ry+sx*.13+dr+zw*Math.sin(tm*.43)*.016,rz=cur.rz+zw*Math.sin(tm*.5+1)*.006,ang=Math.max(0,cur.l)*Math.PI/180,mid=sch0(113*Math.PI/180,rx,ry,rz);
     lap.open(Math.max(0,cur.l));lap.groep.rotation.set(rx,ry,rz);lap.groep.position.set(cur.x-mid.x,cur.y-mid.y+zw*Math.sin(tm*.8)*.28,cur.z-mid.z);
     const zie=cur.y>-KF.Z(cur.z)*.92;lap.groep.visible=zie;key.position.set(cur.x+34,cur.y+44,cur.z+30);key.target.position.set(cur.x,cur.y-4,cur.z);
     hel+=((cur.l>42?1:0)-hel)*(still?1:1-Math.exp(-dt*5));lap.u.uHel.value=hel;
@@ -217,16 +219,16 @@ async function maakWereld(){
     if(nu===3)mu=muisBij(3,q(2));
     if(nu===4||nu===5){const w=vb.teken(tm);if(w==='C')tC.needsUpdate=true;if(w==='N')tN.needsUpdate=true;voorbeeldVers=false}
     us.uMu.value.set(...(still||wis<1?[-1,0]:mu));R.setRenderTarget(rs);R.render(ss,c0);R.setRenderTarget(null)}
-  const zw3=()=>still?0:Math.sin(tm*.5);
+  const zw3=()=>0;
   /* invoer */
   let pak=false,lx=0,px0=0,py0=0,wacht=false;
   addEventListener('pointermove',e=>{if(e.pointerType==='mouse'){mx=e.clientX/W*2-1;my=e.clientY/H*2-1}if(wacht){const ax=Math.abs(e.clientX-px0),ay=Math.abs(e.clientY-py0);if(ay>9&&ay>ax){wacht=false}else if(ax>12&&ax>ay*1.6){wacht=false;pak=true;lx=e.clientX}}if(pak){const d=(e.clientX-lx)/W*5;lx=e.clientX;dr+=d;vd=lerp(vd,d*36,.4)}},{passive:true});
   addEventListener('pointerdown',e=>{if(e.target.closest('a,button,input,label,textarea,#form,footer,.stap,dialog')||!e.target.closest('#top,.dienst'))return;px0=e.clientX;py0=e.clientY;lx=px0;if(e.pointerType==='mouse')pak=true;else wacht=true},{passive:true});
   addEventListener('pointerup',()=>pak=wacht=false,{passive:true});addEventListener('pointercancel',()=>{pak=wacht=false},{passive:true});
-  let last=0,vy=-1;let k0=0,gd=.0167;const TR=[1,.85,.72,.6,.5],meetTempo=tempo(4,k=>{const q=Math.min(4,k0+k);dpr=TR[q];maat()},klein?.0195:.0235);
+  let last=0,vy=-1;let k0=0,gd=.0167,rustT=0,tik2=false;const ysNu=()=>ys;const TR=[1,.85,.72,.6,.5],meetTempo=tempo(4,k=>{const q=Math.min(4,k0+k);dpr=TR[q];maat()});
   let traag=0,telt=0;function lus(now){if(opFilm){R.dispose();return}requestAnimationFrame(lus);if(window.__film)return;const raw=(now-last)/1000;if(dlg.open||document.hidden){last=now;return}
-    /* helemaal achter het formulier: niets te tekenen, dan typt en scrolt de telefoon lichter */if(plek&&scrollY>plek.f+2&&!opFilm){last=now;return}last=now;if(++telt>8&&raw<2&&!opFilm){traag=raw>.14&&!window.__traag?traag+1:Math.max(0,traag-2);if(traag>14)naarFilm()}/* gelijkmatige tijdstap: kleine schommelingen van de browser zie je dan niet terug */gd+=(Math.min(.05,raw)-gd)*.25;const dt=gd;if(still&&scrollY===vy&&!vuil&&!pak&&Math.abs(dr)<.002)return;
-    /* van scherpte wisselen vóór het tekenen: daarna zou het beeld één tel leeg zijn */if(!still&&tm>3)meetTempo(raw);
+    /* helemaal achter het formulier: niets te tekenen, dan typt en scrolt de telefoon lichter */if(plek&&scrollY>plek.f+2&&!opFilm){last=now;return}last=now;if(++telt>8&&raw<2&&!opFilm){traag=raw>.14&&!window.__traag?traag+1:Math.max(0,traag-2);if(traag>14)naarFilm()}/* gelijkmatige tijdstap: kleine schommelingen van de browser zie je dan niet terug */gd+=(Math.min(.05,raw)-gd)*.25;let dt=gd;/* sta je stil, dan is de helft van de beelden genoeg: dat houdt de telefoon koel en dus snel */if(klein&&!still&&scrollY===vy&&!pak&&!vuil&&Math.abs(ysNu()-scrollY)<.5&&intro>=1&&wis>=1&&us.uBk.value!==2){rustT+=gd;if(rustT>.6&&(tik2=!tik2))return;if(rustT>.6)dt=gd*2}else rustT=0;if(still&&scrollY===vy&&!vuil&&!pak&&Math.abs(dr)<.002)return;
+    /* van scherpte wisselen vóór het tekenen: daarna zou het beeld één tel leeg zijn */if(!still&&tm>3&&!rustT)meetTempo(raw);
     vy=scrollY;vuil=false;frame(dt);}
   let rw=innerWidth,rh=innerHeight;addEventListener('resize',()=>{if(innerWidth!==rw||Math.abs(innerHeight-rh)>150||innerWidth>900){rw=innerWidth;rh=innerHeight;maat();vuil=true}});
   document.fonts?.ready.then(()=>{tekenBalk();tBalk.needsUpdate=true;voorbeeldVers=true;meet()});document.fonts?.load('800 40px Anybody').then(()=>voorbeeldVers=true);
