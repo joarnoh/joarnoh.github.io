@@ -2,32 +2,31 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>What does a website cost? Fixed prices | JH Studio</title>
-<meta name="description" content="Four fixed prices for a website by JH Studio, from one page for €295 to a site in 3D for €1,695.">
+<title>What does a website cost? | JH Studio</title>
+<meta name="description" content="A website from JH Studio costs €295, €595, €995 or €1,695. See what you get for each price, from one page to a site with 3D.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <script src="verhuis.js"></script>
 <script src="engels.js?v=1"></script>
 <link rel="canonical" href="https://jhstudio.nl/pricing.html">
 <link rel="alternate" hreflang="nl" href="https://jhstudio.nl/prijzen.html"><link rel="alternate" hreflang="en" href="https://jhstudio.nl/pricing.html"><link rel="alternate" hreflang="x-default" href="https://jhstudio.nl/prijzen.html">
-<meta name="theme-color" content="#1a59b3">
-<meta property="og:title" content="JH Studio pricing"><meta property="og:image" content="https://jhstudio.nl/img/deel-en.jpg?v=3"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#151516">
+<meta property="og:description" content="A website from JH Studio costs €295, €595, €995 or €1,695. See what you get for each price, from one page to a site with 3D."><meta property="og:title" content="What does a website cost? | JH Studio"><meta property="og:image" content="https://jhstudio.nl/img/deel-en.jpg?v=4"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="favicon.ico" sizes="48x48"><link rel="icon" href="img/icoon-96.png" type="image/png" sizes="96x96"><link rel="icon" href="img/icoon-192.png" type="image/png" sizes="192x192"><link rel="manifest" href="site.webmanifest"><link rel="apple-touch-icon" href="img/icoon.png?v=2">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anybody:wdth,wght@50..150,100..900&family=Hanken+Grotesk:wght@400..700&display=swap">
-<link rel="stylesheet" href="basis.css?v=2"><link rel="stylesheet" href="kop.css?v=4">
+<link rel="preload" href="lib/anybody.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="lib/hanken.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="basis.css?v=3"><link rel="stylesheet" href="kop.css?v=5">
 <style>
-#lucht{position:fixed;inset:0 0 auto;height:100vh;height:100lvh;z-index:0;background:#2a78cc url(img/prijs/lucht.jpg) 50% 100%/cover;overflow:hidden;perspective:1400px}@media(max-aspect-ratio:19/20){#lucht{background-image:url(img/prijs/lucht-staand.jpg)}}
+#lucht{position:fixed;inset:0 0 auto;height:100vh;height:100lvh;z-index:0;background:#0f0f10 url(img/prijs/lucht.webp?v=1) 50% 100%/cover;overflow:hidden;perspective:1400px}@media(max-aspect-ratio:19/20){#lucht{background-image:url(img/prijs/lucht-staand.webp?v=1)}}
 #lucht canvas{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .9s}#lucht canvas.aan{opacity:1}
 #lucht .plaat{display:none}
-#laad{position:absolute;left:50%;bottom:9vh;width:min(260px,60vw);height:4px;margin-left:calc(min(260px,60vw)/-2);border-radius:2px;background:rgba(255,255,255,.35);overflow:hidden;transition:opacity .5s}#laad i{display:block;height:100%;background:#fff;transform:scaleX(0);transform-origin:0 50%;transition:transform .35s}#laad.af{opacity:0}
 main{position:relative;z-index:1}
-#top{min-height:100vh;min-height:100svh;padding:clamp(110px,20vh,210px) var(--g) 90px;touch-action:pan-y}
-#top h1{font-size:clamp(46px,6.3vw,112px);line-height:.92;max-width:7.4em}#top p{font-size:clamp(18px,1.5vw,22px);max-width:30ch;text-wrap:balance;margin:26px 0 30px}
+#top{min-height:100vh;min-height:100svh;padding:clamp(96px,14vh,170px) var(--g) 60px;touch-action:pan-y}
+#top h1{font-size:clamp(44px,min(5.2vw,9.4vh),96px);line-height:.94;max-width:8.6em}#top p{font-size:clamp(18px,1.5vw,22px);max-width:30ch;text-wrap:balance;margin:20px 0 22px}
+#vierp{list-style:none;margin:0 0 30px;padding:0;width:min(100%,430px);border-top:1px solid rgba(255,255,255,.2)}#vierp button{display:flex;width:100%;justify-content:space-between;align-items:center;min-height:50px;padding:0;border:0;border-bottom:1px solid rgba(255,255,255,.2);background:none;font-weight:600;cursor:pointer;transition:padding .35s var(--e)}#vierp b{font:740 22px/1 Anybody,sans-serif;letter-spacing:-.02em}@media(hover:hover){#vierp button:hover{padding-left:10px}}
 #pakketten{height:600vh;height:600svh;position:relative}
 #toneel{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;touch-action:pan-y}
-#tabs{position:absolute;z-index:3;left:var(--g);top:88px;display:flex;gap:4px;padding:5px;border-radius:28px;background:rgba(6,42,94,.55)}#tabs button{border:0;background:none;min-height:46px;padding:0 20px;border-radius:23px;font-weight:620;font-size:16px;cursor:pointer;white-space:nowrap;transition:background-color .2s,color .2s}#tabs button[aria-current]{background:#fff;color:#062a5e}@media(hover:hover){#tabs button:not([aria-current]):hover{background:rgba(255,255,255,.14)}}
+#tabs{position:absolute;z-index:3;left:var(--g);top:88px;display:flex;gap:4px;padding:5px;border-radius:28px;background:rgba(43,43,44,.80);box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}#tabs button{border:0;background:none;min-height:46px;padding:0 20px;border-radius:23px;font-weight:620;font-size:16px;cursor:pointer;white-space:nowrap;transition:background-color .2s,color .2s}#tabs button[aria-current]{background:#fff;color:#1d1d1e}@media(hover:hover){#tabs button:not([aria-current]):hover{background:rgba(255,255,255,.14)}}
 .pk{--h2:clamp(44px,4.6vw,78px);--pr:clamp(84px,9.4vw,164px);position:absolute;left:var(--g);top:50%;width:min(40vw,600px);margin-top:calc((var(--h2) + var(--pr) + 250px)/-2 + 40px);will-change:opacity,transform}
-.pk{isolation:isolate}.pk::before,#top::before{content:"";position:absolute;z-index:-1;inset:-22% -30%;background:radial-gradient(closest-side,rgba(11,66,150,.70),rgba(11,66,150,.38) 58%,rgba(11,66,150,0));pointer-events:none}#top{position:relative;isolation:isolate}#top::before{inset:4% auto 4% -18%;width:72%}
+.pk{isolation:isolate}.pk::before,#top::before{content:"";position:absolute;z-index:-1;inset:-22% -30%;background:radial-gradient(closest-side,rgba(10,10,11,.62),rgba(10,10,11,.32) 58%,rgba(10,10,11,0));pointer-events:none}#top{position:relative;isolation:isolate}#top::before{inset:4% auto 4% -18%;width:72%}
 .pk:not(:first-of-type){visibility:hidden;opacity:0}
 .pk h2{font-size:var(--h2);line-height:1}.bedrag{font:830 var(--pr)/1 Anybody,"Arial Black",sans-serif;font-stretch:104%;letter-spacing:-.045em;margin:6px 0 14px;white-space:nowrap;font-variant-numeric:tabular-nums}
 .lees{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.cel{display:inline-flex}.cel .e,#rol .e{margin-right:.13em}.cel .v{width:.70em;display:block}.cel .v:has(i){width:.90em}.cel i{font-style:normal}.js #pakketten:not(.vast) .cel{visibility:hidden}
@@ -36,41 +35,42 @@ main{position:relative;z-index:1}
 #rol{--h2:clamp(44px,4.6vw,78px);--pr:clamp(84px,9.4vw,164px);--rz:calc(var(--pr)*-1.46);display:none;position:absolute;z-index:2;left:var(--g);top:50%;margin-top:calc((var(--h2) + var(--pr) + 250px)/-2 + 40px + var(--h2) + 6px);height:var(--pr);font:830 var(--pr)/1 Anybody,"Arial Black",sans-serif;font-stretch:104%;letter-spacing:-.045em;font-variant-numeric:tabular-nums;pointer-events:none;-webkit-mask:linear-gradient(transparent,#000 12%,#000 88%,transparent);mask:linear-gradient(transparent,#000 12%,#000 88%,transparent)}
 .js #rol{display:flex}#rol .v{position:relative;width:.70em;height:1em;perspective:calc(var(--pr)*4.2)}#rol .v:first-of-type{width:calc(var(--dz,0)*.90em)}
 #rol .r{position:absolute;inset:0;transform-style:preserve-3d;transform:translateZ(var(--rz));will-change:transform}#rol b{position:absolute;inset:0;font-weight:inherit;transform:rotateX(calc(var(--d)*36deg)) translateZ(calc(var(--rz)*-1));backface-visibility:hidden;-webkit-backface-visibility:hidden}#rol b i{font-style:normal}
-#vergelijk{position:relative;background:rgba(6,42,94,.985);border-radius:40px 40px 0 0;padding:clamp(64px,10vh,120px) var(--g) clamp(60px,9vh,110px)}
+#vergelijk{position:relative;background:#1d1d1e;border-radius:40px 40px 0 0;padding:clamp(64px,10vh,120px) var(--g) clamp(60px,9vh,110px)}
 #vergelijk h2{font-size:clamp(36px,5vw,74px);margin-bottom:clamp(26px,4vh,48px)}
 .tb{width:100%;table-layout:fixed;border-collapse:collapse;font-size:clamp(16px,1.3vw,19px)}.tb th,.tb td{text-align:left;padding:18px 16px 18px 0;border-top:1px solid rgba(255,255,255,.24);vertical-align:top;line-height:1.35}.tb thead td{border:0}.tb thead th{border:0;font:760 clamp(20px,2vw,30px)/1.05 Anybody,"Arial Black",sans-serif;font-stretch:108%;letter-spacing:-.02em}.tb tbody th{font-weight:600;width:22%}.tb tr.p td{font-weight:720;font-size:1.25em}.tb .kies td{padding-top:24px}.tb .kies a{min-height:48px;padding:0 22px;border-radius:24px;font-size:16px}
 .weet{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px clamp(24px,4vw,64px);margin-top:clamp(56px,9vh,100px)}.weet h3{font-size:clamp(22px,1.9vw,28px);line-height:1.08;margin-bottom:10px}.weet p{max-width:40ch;text-wrap:pretty}
 .slot{display:flex;flex-wrap:wrap;gap:20px 34px;align-items:center;margin-top:clamp(56px,9vh,100px)}.slot p{font-size:clamp(20px,1.7vw,26px);font-weight:560;max-width:26ch;line-height:1.3}
-#tip{position:absolute;z-index:2;left:0;top:0;margin:0;padding:8px 15px;border-radius:20px;background:rgba(16,18,22,.86);font-size:15px;font-weight:560;line-height:1.3;white-space:nowrap;opacity:0;visibility:hidden;transition:opacity .35s,visibility 0s .35s;pointer-events:none}#tip.aan{opacity:1;visibility:visible;transition:opacity .35s}
+#tip{position:absolute;z-index:2;left:0;top:0;margin:0;padding:8px 15px;border-radius:20px;background:rgba(18,18,19,.86);font-size:15px;font-weight:560;line-height:1.3;white-space:nowrap;opacity:0;visibility:hidden;transition:opacity .35s,visibility 0s .35s;pointer-events:none}#tip.aan{opacity:1;visibility:visible;transition:opacity .35s}
 .still .pk{will-change:auto;transform:none!important}
 @media(max-width:760px),(max-aspect-ratio:19/20){.pk::before,#top::before{display:none}
-#top{padding:84px var(--g) 90px}#top h1{font-size:clamp(40px,12.4vw,80px)}#top p{margin:14px 0 18px;max-width:26ch}
+#top{padding:80px var(--g) 90px}#top h1{font-size:clamp(32px,9.6vw,70px)}#top p{margin:10px 0 12px;max-width:30ch;font-size:17px}#vierp{margin-bottom:0;width:100%}#vierp button{min-height:44px}#start{display:none}
 #pakketten{height:560vh;height:560svh}
 #tabs{left:12px;right:12px;top:12px;gap:0;justify-content:space-between}#tabs button{flex:1 1 auto;padding:0 8px;font-size:15px;min-height:44px}
 .pk,#rol{--h2:clamp(27px,7.6vw,56px);--pr:clamp(60px,19vw,150px)}.pk{right:var(--g);width:auto;top:80px;bottom:92px;margin:0}#rol{top:calc(80px + var(--h2) + 2px);margin:0}.bedrag{margin:2px 0 6px}.pk ul{gap:4px;font-size:16.5px;margin:0}.pk li{gap:10px;line-height:1.34}.pk .knop{position:absolute;left:0;right:0;bottom:0}
 #vergelijk{border-radius:30px 30px 0 0}.weet{grid-template-columns:minmax(0,1fr)}
 .tb,.tb tbody{display:block}.tb thead{display:none}.tb tr{display:block}.tb.k{display:none}.lijst{display:grid!important}}
-.lijst{display:none;gap:14px}.lijst article{background:var(--diep);border-radius:24px;padding:22px 22px 20px}.lijst h3{font-size:26px}.lijst .p{font:800 40px/1.1 Anybody,"Arial Black",sans-serif;letter-spacing:-.03em;margin:4px 0 10px}.lijst dl{display:grid;grid-template-columns:auto 1fr;gap:6px 18px;margin:0 0 18px}.lijst dt{color:#c4d9f2}.lijst dd{margin:0;font-weight:600}.lijst .knop{width:100%}
+.lijst{display:none;gap:14px}.lijst article{background:#2c2c2d;border-radius:24px;padding:22px 22px 20px}.lijst h3{font-size:26px}.lijst .p{font:800 40px/1.1 Anybody,"Arial Black",sans-serif;letter-spacing:-.03em;margin:4px 0 10px}.lijst dl{display:grid;grid-template-columns:auto 1fr;gap:6px 18px;margin:0 0 18px}.lijst dt{color:#c3c7cf}.lijst dd{margin:0;font-weight:600}.lijst .knop{width:100%}
 @media(min-width:761px) and (max-aspect-ratio:19/20){.lijst{grid-template-columns:repeat(2,minmax(0,1fr))}.weet{grid-template-columns:repeat(2,minmax(0,1fr))}#tabs{top:84px;left:var(--g);right:auto}#tabs button{padding:0 20px;font-size:17px;min-height:48px}.pk{top:158px;bottom:60px}#rol{top:calc(158px + var(--h2) + 2px)}.pk ul{font-size:21px;gap:8px;margin-top:10px}.pk .knop{right:auto;min-width:320px}#top{padding-top:130px}#top p{font-size:22px;margin:20px 0 26px}}
 @media(max-width:374px){#tabs button{font-size:14px;padding:0 5px}}
 @media(max-width:760px) and (max-height:660px){.pk ul li:nth-child(n+4){display:none}}
 /* zonder 3D: vooraf getekende beelden van dezelfde scène */
-.plat #lucht .plaat{display:block;position:absolute;right:1vw;top:50%;width:min(60vw,1100px);opacity:0;visibility:hidden;transform:translateY(-50%) rotateY(-8deg);transition:opacity .45s,transform .7s var(--e),visibility 0s .45s}.plat #lucht .plaat.nu{opacity:1;visibility:visible;transform:translateY(-50%);transition:opacity .45s,transform .7s var(--e)}
+.plat #lucht .plaat{display:block;height:auto;position:absolute;right:1vw;top:50%;width:min(60vw,1100px);opacity:0;visibility:hidden;transform:translateY(-50%) rotateY(-8deg);transition:opacity .45s,transform .7s var(--e),visibility 0s .45s}.plat #lucht .plaat.nu{opacity:1;visibility:visible;transform:translateY(-50%);transition:opacity .45s,transform .7s var(--e)}
 @media(max-width:760px),(max-aspect-ratio:19/20){.plat #lucht .plaat{width:min(99vw,calc((100svh - 444px)*1.34));right:50%;margin-right:calc(min(99vw,(100svh - 444px)*1.34)/-2);top:auto;bottom:146px;transform:rotateY(-8deg)}.plat #lucht .plaat.nu{transform:none}}
 @media(min-width:761px) and (max-aspect-ratio:19/20){.plat #lucht .plaat{width:min(92vw,calc((100svh - 560px)*1.32));margin-right:calc(min(92vw,(100svh - 560px)*1.32)/-2);bottom:130px}}
 /* telefoon op zijn kant */
 @media(max-height:520px) and (min-aspect-ratio:19/20){#tabs{display:none}.pk::before,#top::before{display:block}#top{padding:76px var(--g) 40px}#top h1{font-size:44px}#top p{font-size:17px;margin:10px 0 14px}.pk,#rol{--h2:28px;--pr:62px;top:70px;margin-top:0;bottom:auto;right:auto;width:min(46vw,420px)}#rol{top:104px;width:auto}.bedrag{margin:6px 0 4px}.pk ul{font-size:15.5px;gap:2px;margin:4px 0 12px}.pk .knop{position:static;min-height:46px;min-width:0}.plat #lucht .plaat,.plat #lucht .plaat.nu{right:1vw;margin:0;bottom:auto;top:50%;width:min(52vw,calc(92svh*1.32));transform:translateY(-46%)}}
 </style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "Service", "name": "Website design", "serviceType": "Webdesign", "url": "https://jhstudio.nl/pricing.html", "areaServed": "NL", "provider": {"@type": "Organization", "@id": "https://jhstudio.nl/#studio", "name": "JH Studio", "url": "https://jhstudio.nl/"}, "hasOfferCatalog": {"@type": "OfferCatalog", "name": "The four prices", "itemListElement": [{"@type": "Offer", "name": "One page", "price": "295", "priceCurrency": "EUR", "url": "https://jhstudio.nl/pricing.html", "itemOffered": {"@type": "Service", "name": "One page"}}, {"@type": "Offer", "name": "Website", "price": "595", "priceCurrency": "EUR", "url": "https://jhstudio.nl/pricing.html", "itemOffered": {"@type": "Service", "name": "Website"}}, {"@type": "Offer", "name": "Motion", "price": "995", "priceCurrency": "EUR", "url": "https://jhstudio.nl/pricing.html", "itemOffered": {"@type": "Service", "name": "Motion"}}, {"@type": "Offer", "name": "3D", "price": "1695", "priceCurrency": "EUR", "url": "https://jhstudio.nl/pricing.html", "itemOffered": {"@type": "Service", "name": "3D"}}]}}</script>
 </head>
 <body>
 <a class="skip" href="#vergelijk">Skip to the comparison</a>
 <header id="kop"><div class="in"><a class="logo" href="en.html"><img src="img/icoon.svg" alt="" width="34" height="34">JH Studio</a><nav aria-label="Main menu"><a aria-label="Professional website" href="professional-website.html"><span class="lang">Professional website</span><span class="kort" aria-hidden="true">Professional</span></a><a aria-label="Small business" href="small-business-website.html"><span class="lang">Small business</span><span class="kort" aria-hidden="true">Small business</span></a><a href="automation.html">Automation</a><a href="pricing.html" aria-current="page">Pricing</a><a class="actie" href="en.html#contact">Contact</a></nav><a class="taal" href="prijzen.html" hreflang="nl" lang="nl" aria-label="Nederlandse versie">NL</a></div></header>
 <div id="duim"><a role="button" id="menuknop" href="#voet" aria-haspopup="dialog"><i aria-hidden="true"></i>Menu</a><a href="pricing.html" aria-current="page">Pricing</a><a class="actie" href="en.html#contact">Contact</a></div>
 <dialog id="menu" aria-label="Menu"><nav aria-label="All pages"><a href="en.html">Home</a><a href="professional-website.html">Professional website<small>Motion, 3D and custom made</small></a><a href="small-business-website.html">Small business<small>Simple, with a photo and call button</small></a><a href="automation.html">Automation<small>Your own dashboard</small></a><a href="pricing.html" aria-current="page">Pricing<small>From €295</small></a></nav><button class="dicht" type="button">Close menu</button></dialog>
-<div id="lucht" aria-hidden="true"><canvas id="beeld"></canvas><div id="laad"><i></i></div></div>
+<div id="lucht" aria-hidden="true"><img class="plaat nu" src="img/prijs/t0.webp?v=3" alt="" width="1300" height="972" fetchpriority="high"><canvas id="beeld"></canvas></div>
 
 <main id="inhoud">
-<section id="top"><h1>What does a website cost?</h1><p>Four fixed prices. Each step brings your site further out of the screen.</p><button class="knop" type="button" id="start">See the prices</button></section>
+<section id="top"><h1>What does a website cost?</h1><p>Four fixed prices. Each step brings your site further out of the screen.</p><ul id="vierp" aria-label="The four prices"><li><button type="button" data-naar="0">One page <b>€295</b></button></li><li><button type="button" data-naar="1">Website <b>€595</b></button></li><li><button type="button" data-naar="2">Motion <b>€995</b></button></li><li><button type="button" data-naar="3">3D <b>€1,695</b></button></li></ul><button class="knop" type="button" id="start">See the prices</button></section>
 
 <section id="pakketten" aria-label="Four packages"><div id="toneel">
 <div id="tabs" role="group" aria-label="Choose a package"><button type="button">One page</button><button type="button">Website</button><button type="button">Motion</button><button type="button">3D</button></div>
@@ -108,9 +108,6 @@ main{position:relative;z-index:1}
 </main>
 <footer id="voet"><div class="in"><div class="merk"><h2><img src="img/logo-licht.svg" alt="JH Studio" width="84" height="97"></h2><p>Websites and automation for businesses.</p><p>© 2026 JH Studio</p></div><nav aria-label="What we make"><h2>What we make</h2><a href="professional-website.html">Professional website</a><a href="small-business-website.html">Small business</a><a href="automation.html">Automation</a></nav><nav aria-label="Get started"><h2>Get started</h2><a href="pricing.html" aria-current="page">Pricing</a><a href="en.html#contact">Contact</a><a href="mailto:info@jhstudio.nl">info@jhstudio.nl</a><button type="button" id="rust" aria-pressed="false">Turn motion off</button></nav><nav aria-label="Terms and privacy"><h2>Legal</h2><a href="privacy-statement.html">Privacy</a><a href="prijzen.html" hreflang="nl" lang="nl">Nederlands</a><a href="terms.html">Terms</a><a href="#top">Back to top</a></nav></div></footer>
 
-<script src="cookies.js?v=1"></script>
-<script src="menu.js?v=2"></script><script src="gegevens.js?v=3"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
-<script src="wolken.js?v=1"></script><script src="laptop.js?v=3"></script><script src="voorbeelden/koptelefoon.js?v=3"></script><script src="prijzen.js?v=4"></script>
+<script src="cookies.js?v=2" defer></script><script src="menu.js?v=3" defer></script><script src="gegevens.js?v=3" defer></script><script src="wolken.js?v=2" defer></script><script src="prijzen.js?v=5" defer></script>
 </body>
 </html>

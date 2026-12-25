@@ -14,8 +14,8 @@ async function maakLaptop(T,{bin,ao,toetsen,scherm,bron}){
   const VS=s=>s.replace('#include <common>','#include <common>\nvarying vec3 vP;varying vec3 vNl;').replace('#include <begin_vertex>','#include <begin_vertex>\nvP=position;vNl=normal;');
   function patch(m,soort){m.onBeforeCompile=s=>{Object.assign(s.uniforms,u);s.vertexShader=VS(s.vertexShader);let f=s.fragmentShader.replace('#include <common>','#include <common>\n'+GEM);
       const glas=soort==='glas'||soort==='glans',deck=soort!=='klep'&&!glas;
-      if(soort==='toets')f=f.replace('#include <emissivemap_fragment>',`{vec2 k=vec2((vP.x-uKB.x)/uKB.z+.5,.5-(vP.z-uKB.y)/uKB.w);if(vNl.y>.7){float l=texture2D(uTo,k).r;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.62),l*.9);totalEmissiveRadiance+=vec3(.62,.80,1.)*l*.30;}}`);
-      if(soort==='put')f=f.replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=vec3(.10,.20,.36)*.035;');
+      if(soort==='toets')f=f.replace('#include <emissivemap_fragment>',`{vec2 k=vec2((vP.x-uKB.x)/uKB.z+.5,.5-(vP.z-uKB.y)/uKB.w);if(vNl.y>.7){float l=texture2D(uTo,k).r;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.62),l*.9);totalEmissiveRadiance+=vec3(.92,.91,.88)*l*.26;}}`);
+      if(soort==='put')f=f.replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=vec3(.2,.2,.2)*.035;');
       if(soort==='alu')f=f.replace('#include <color_fragment>',`{vec2 q=vec2(vP.x-uSp.x,vP.z-uSp.y);if(vNl.y>.6&&vP.y>.8&&abs(q.x)<uSp.z*.5-.2&&abs(q.y)<uSp.w*.5-.07){vec2 g=q*vec2(6.4,6.4);g.x+=step(1.,mod(floor(g.y+100.),2.))*.5;vec2 h=fract(g)-.5;float a=length(h),w=fwidth(a)*1.2+.02;float gat=smoothstep(.31+w,.31-w,a)*smoothstep(1.2,.25,fwidth(g.x));float ver=smoothstep(.2,1.1,fwidth(g.x))*.32;diffuseColor.rgb*=1.-max(gat*.97,ver);}}`);
       f=f.replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>\n${soort==='alu'||soort==='klep'||soort==='pad'?'roughnessFactor*=.94+.12*ruisje(floor(vP.xz*34.)+floor(vP.y*34.));':''}`);
       const V=`vec3 Vl=normalize(vP-uCam);vec3 Nl=normalize(vNl);vec3 Rl=reflect(Vl,Nl);`;
