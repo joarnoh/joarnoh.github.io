@@ -13,7 +13,7 @@
   /* zonder 3D: filmbeelden, en als ook dat niet lukt foto's onder elkaar */
   const zonder3D=async()=>{if(zonder3D.al)return;zonder3D.al=true;try{if(!window.hutFilm)await new Promise((ok,nee)=>{const s=document.createElement('script');s.src='hutfilm.js?v=4';s.onload=ok;s.onerror=nee;document.head.append(s)});hut=await hutFilm({beeld,pad,HUT,klein,staand,voortgang:laatZien});start()}
     catch(e){console.error(e);laad.textContent='';lijn.hidden=true;baan.style.height='auto';const s=document.createElement('section');s.className='stil';s.style.marginTop='100svh';s.innerHTML=HUT.tekst.map((t,i)=>`<figure><img src="${pad}/still${i}.jpg" alt="${vt(t.kop)}" loading="lazy" onerror="this.remove()"><figcaption><h2>${vt(t.kop)}</h2><p>${vt(t.p)}</p></figcaption></figure>`).join('');baan.append(s);TK[0].style.opacity=1;TK[0].style.visibility='visible';TK.slice(1).forEach(t=>t.remove())}};
-  let D=1,k0=0;const TR=[1,.82,.68,.56,.46],D0=()=>Math.min(devicePixelRatio||1,klein?3:2,Math.sqrt((klein?3.4e6:7.6e6)/(innerWidth*Math.max(innerHeight,H))));
+  let D=1,k0=0;const TR=[1,.82,.68,.56,.46],D0=()=>Math.min(devicePixelRatio||1,klein?2.4:2,Math.sqrt((klein?2.1e6:7e6)/(innerWidth*Math.max(innerHeight,H))));
   /* verlaagt de scherpte alleen als dat echt sneller is; in de spaarstand van een telefoon helpt het niet en blijft alles scherp */
   const tempo=(stappen,zet)=>{let som=0,n=0,k=0,voor=0,vast=false,over=30;return raw=>{if(vast||raw>.3)return;if(over>0){over--;return}som+=raw;if(++n<48)return;const g=som/n;som=n=0;if(voor){if(g>voor*.88){zet(--k);vast=true;return}voor=0}if(g>(klein?.0195:.0235)){if(k>=stappen){vast=true;return}voor=g;zet(++k);over=12}}};
   if(q.has('film'))return zonder3D();
@@ -40,15 +40,13 @@
     const lees=()=>{doel=clamp(scrollY/Math.max(1,baan.offsetHeight-H))*LEN};lees();cur=doel;if(q.has('s')){doel=cur=clamp(+q.get('s'))*LEN}
     let nu=-1;const af=lijn.querySelector.bind(lijn),zet=dw=>{const f=cur/LEN,hp=Math.round(f*lijn._w*2);if(hp!==zet.hp||dw){zet.hp=hp;const lA=af('#af'),lH=af('#hier');lA.style.strokeDashoffset=1-f;const y=lijn._Y(hut.stand(cur).z);lH.setAttribute('transform',`translate(${clamp(f*lijn._w,6,lijn._w-6).toFixed(1)} ${y.toFixed(1)})`)}let i=0;HS.forEach((h,j)=>{if(f>=h-.022)i=j});if(i!==nu||dw){nu=i;lijn.querySelectorAll('button').forEach((b,j)=>j===i?b.setAttribute('aria-current','true'):b.removeAttribute('aria-current'))}
       TK.forEach((t,j)=>{const [a,b]=TT[j],o=glad(clamp((cur-a)/.55))*(1-glad(clamp((cur-b+.5)/.5)));if(o<.01){if(t.style.visibility!=='hidden'){t.style.visibility='hidden';t.style.opacity=0}}else{t.style.visibility='visible';t.style.opacity=o.toFixed(3);t.style.transform=`translate3d(0,${((1-o)*(cur<a+.6?22:-22)).toFixed(1)}px,0)`}})};
-    let last=0,rust=0,snel=0,actief=true,kq=k0,scherp=false;const meetTempo=tempo(4,k=>{kq=Math.min(4,k0+k);D=D0()*TR[kq];maat()});document.addEventListener('visibilitychange',()=>{actief=!document.hidden;last=performance.now()});
-    const lus=now=>{requestAnimationFrame(lus);if(window.__film||!actief||zonder3D.al&&hut.soort!=='film')return;const raw=(now-last)/1000;last=now;const dt=Math.min(.05,raw);if(!q.has('s'))lees();
+    let last=0,gd=.0167,rust=0,snel=0,actief=true,kq=k0,scherp=false;const meetTempo=tempo(4,k=>{kq=Math.min(4,k0+k);D=D0()*TR[kq];maat()});document.addEventListener('visibilitychange',()=>{actief=!document.hidden;last=performance.now()});
+    const lus=now=>{requestAnimationFrame(lus);if(window.__film||!actief||zonder3D.al&&hut.soort!=='film')return;const raw=(now-last)/1000;last=now;gd+=(Math.min(.05,raw)-gd)*.25;const dt=gd;if(!q.has('s'))lees();
       const vor=cur;
       /* gedempte veer: de camera komt rustig op gang en komt rustig tot stilstand, zonder schokje als je vinger loslaat */
       if(still||Math.abs(doel-cur)<.0004&&Math.abs(snel)<.002){cur=doel;snel=0}else{const tt=klein?.18:.24,om=2/tt,q=om*dt,e=1/(1+q+.48*q*q+.235*q*q*q),af_=clamp(cur-doel,-7.5*tt,7.5*tt),t=(snel+om*af_)*dt;snel=(snel-om*t)*e;cur=clamp(cur-af_+(af_+t)*e,0,LEN)}
       const bw=Math.abs(cur-vor);kx*=Math.exp(-bw*1.3);ky*=Math.exp(-bw*1.3);sx+=(mx-sx)*Math.min(1,dt*3);sy+=(my-sy)*Math.min(1,dt*3);const lx=kx-(klein?0:sx*.10),ly=ky-(klein?0:sy*.055);hut.kijk(lx,ly);
       const beweegt=bw>.0006||pak||Math.abs(mx-sx)>.004;rust=beweegt?0:rust+dt;
-      /* langzamer toestel: onderweg lichter tekenen, in rust op volle scherpte */
-      if(hut.soort!=='film'&&kq>0){if(beweegt&&scherp){scherp=false;D=D0()*TR[kq];maat()}else if(!scherp&&rust>.4){scherp=true;D=D0();maat();lus.k=-1}}
       if(!beweegt&&hut.soort!=='film'&&(klein||scherp)&&(scherp||rust>1)&&(lus.k=(lus.k||0)+1)%(scherp?5:2))return;
       /* van scherpte wisselen vóór het tekenen: daarna zou het beeld één tel leeg zijn */if(beweegt&&hut.soort!=='film')meetTempo(raw);
       hut.teken(cur,dt,still?0:1);zet();

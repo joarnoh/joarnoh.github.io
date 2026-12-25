@@ -1,5 +1,5 @@
 /* De productpagina van Stil. Elke <section data-k> heeft een eigen camerastand; het scrollen glijdt van de ene naar de andere. */
-import * as T from 'three';import {laad,studio} from './koptelefoon.js?v=2';import {zetCamera} from './regie.js?v=2';import {scherm} from './scherm.js?v=1';
+import * as T from 'three';import {laad,studio} from './koptelefoon.js?v=2';import {zetCamera} from './regie.js?v=2';import {scherm} from './scherm.js?v=2';
 const $=s=>document.querySelector(s),EN=document.documentElement.lang==='en',cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),gl=x=>x*x*(3-2*x),mix=(a,b,k)=>a+(b-a)*k,root=document.documentElement;
 const RUSTIG=(()=>{let k=null;try{k=localStorage.getItem('jh-still')}catch{}return k===null?matchMedia('(prefers-reduced-motion:reduce)').matches:k==='1'})();
 const KLEUR={grafiet:{schil:0x4a4a4b,grond:'#0f0f0f'},krijt:{schil:0xe9e4da,grond:'#d3cfc6'},klei:{schil:0xb4552f,grond:'#d9a78e'},mos:{schil:0x5f6d3d,grond:'#a9b18b'}};

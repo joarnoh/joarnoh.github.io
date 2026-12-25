@@ -13,7 +13,7 @@ async function start(){
   const K=await laad({licht:zwak,simpel:klein,aniso:8,voortgang:p=>$('#laden i').style.setProperty('--p',cl(p)*100+'%')});sc.add(K.groep);
   const DONKER=new T.Color(.0085,.0085,.0085),LICHT=new T.Color(1.35,1.34,1.31),grond=sc.background=DONKER.clone();let isLicht=false,gl=0;
   const vloer=new T.Mesh(new T.PlaneGeometry(200,200),new T.ShadowMaterial({opacity:.0,color:0}));vloer.rotation.x=-Math.PI/2;vloer.position.y=-8.75;vloer.receiveShadow=true;sc.add(vloer);
-  const P=nabewerking(R,{monsters:zwak?2:4,gloed:.05});const DPR=devicePixelRatio||1,VOL=Math.min(Math.max(DPR,1.5),klein?3:2),LAAG=klein?1.5:1;let W,H,staand,vol=VOL,scherp=klein?Math.min(VOL,zwak?1.75:2.4):VOL;
+  const P=nabewerking(R,{monsters:zwak?2:4,gloed:.05});const DPR=devicePixelRatio||1,VOL=Math.min(Math.max(DPR,1.5),klein?3:2),LAAG=klein?1.5:1;let W,H,staand,vol=VOL,scherp=klein?Math.min(VOL,zwak?1.6:2.1):VOL;
   const maat=()=>{W=innerWidth;H=innerHeight;staand=W/H<1;vol=Math.min(VOL,Math.sqrt(5.2e6/(W*H)));const b=Math.min(scherp,vol);R.setPixelRatio(vol);R.setSize(W,H,false);P.maat(Math.round(W*b),Math.round(H*b),Math.round(W*vol),Math.round(H*vol));cam.aspect=W/H;cam.updateProjectionMatrix();vuil=3};
   /* toestand: film (met tijd) of vrij (zelf draaien) */
   let vuil=3,stil=0,schaduw=3,film=!RUSTIG,speelt=!RUSTIG,t=0,auto=!RUSTIG,gekozen=null,aangeraakt=0,zoom=1,tip=false;
@@ -104,7 +104,7 @@ async function start(){
     duren.push(echt);if(duren.length<50||vastgezet)return;duren.sort((a,b)=>a-b);const m=duren[25];duren=[];
     /* hapert het? Probeer dan kleiner beeld. Helpt dat niet (bijvoorbeeld in de energiebesparende stand), dan weer terug naar scherp. */
     if(proef){if(m>proef.m*.86){scherp=proef.s;vastgezet=true;maat()}proef=null}
-    if(!vastgezet&&m>21&&scherp>LAAG){proef={m,s:scherp};scherp=Math.max(LAAG,scherp*.82);maat()}}
+    if(!vastgezet&&m>18.6&&scherp>LAAG){proef={m,s:scherp};scherp=Math.max(LAAG,scherp*.82);maat()}}
   await(R.compileAsync?.(sc,cam)??0);for(const m of Object.values(K.M))for(const x of[m.map,m.normalMap])if(x?.image)R.initTexture(x);
   const vraag=new URLSearchParams(location.search).get('deel'),ds=vraag&&K.delen.find(d=>d.naam===vraag);if(ds){film=true;speelt=false;t=5;teken(.016);losVanFilm();kies(ds)}
   teken(.016);window.gestart=1;document.body.classList.add('klaar');requestAnimationFrame(lus);

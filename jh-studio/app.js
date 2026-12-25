@@ -143,7 +143,7 @@ async function maakWereld(){
   /* de motionsite speelt live, als vectorbeeld */
   const RT=window.maakRitme(window.gsap),rk=RT.kaart(klein?1.15:2),tL=new T.CanvasTexture(rk.doek);tL.anisotropy=glx8;tL.colorSpace=T.NoColorSpace;const v4s=(n,l)=>({value:Array.from({length:n},(_,i)=>new T.Vector4(...(l?l[i]:[0,0,1,1])))}),ur={tL:{value:tL},uRa:v4s(12,rk.uv),uRb:v4s(12,rk.lb),uRs:v4s(8),uRi:{value:new Float32Array(9)},uRu:{value:new Float32Array(14)},uRt:{value:new T.Vector4()},uRq:{value:new T.Vector4()},uRc:{value:new T.Vector4()}};let ritT=0;
   /* koptelefoon in een eigen 3D-beeld */
-  const r3=new T.WebGLRenderTarget(klein?1290:2048,klein?762:1210,{type:T.HalfFloatType,samples:4,generateMipmaps:false,minFilter:T.LinearFilter}),s3d=new T.Scene(),c3=new T.PerspectiveCamera(26,1280/756,1,300);s3d.add(kop.groep);s3d.environment=studioLicht(T,R);{const l=new T.DirectionalLight(0xffffff,2);l.position.set(-14,24,20);l.castShadow=true;l.shadow.mapSize.set(klein?512:1024,klein?512:1024);Object.assign(l.shadow.camera,{left:-32,right:32,top:32,bottom:-32});l.shadow.bias=-.0008;l.shadow.normalBias=.05;s3d.add(l)}
+  const r3=new T.WebGLRenderTarget(klein?1000:1800,klein?590:1064,{type:T.HalfFloatType,samples:4,generateMipmaps:false,minFilter:T.LinearFilter}),s3d=new T.Scene(),c3=new T.PerspectiveCamera(26,1280/756,1,300);s3d.add(kop.groep);s3d.environment=studioLicht(T,R);{const l=new T.DirectionalLight(0xffffff,2);l.position.set(-14,24,20);l.castShadow=true;l.shadow.mapSize.set(klein?512:1024,klein?512:1024);Object.assign(l.shadow.camera,{left:-32,right:32,top:32,bottom:-32});l.shadow.bias=-.0008;l.shadow.normalBias=.05;s3d.add(l)}
   const hx=h=>new T.Vector3(...[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255)),BG={};for(const k in STILBG)BG[k]=STILBG[k].map(hx);kop.kleur('grafiet');
   /* voorbeeld van het formulier */
   const vb=tekenaar(dag.image,klein?1:1.6),tC=new T.CanvasTexture(vb.cC);tC.anisotropy=glx8;tC.colorSpace=T.NoColorSpace;const tN=new T.CanvasTexture(vb.cN);tN.anisotropy=glx8;tN.colorSpace=T.NoColorSpace;
@@ -161,9 +161,9 @@ async function maakWereld(){
     const zij=i%2?1:-1,s=.55+rnd()*.75;m.scale.set(MA[k][0]*s,MA[k][1]*s,1);PL.push({m,z0:(i+.5)/NP*DIEP,kant:zij,xr:rnd(),yr:rnd(),s,k,dr:(rnd()-.5)*.8,ijl:k>5});scA.add(m)}
 
   /* ── regie: sleutelstanden langs de scroll ── */
-  /* telefoon: lucht en koptelefoon om de beurt, dan is elk beeld ongeveer even zwaar */let ys=scrollY,yv=0,tel=0,alles=2;const beurt=i=>!klein||still||alles>0||tel%2===i;let W=1,H=1,Hv=()=>1,asp=1,smal=false,KF=[],SEC=[],vuil=true,mx=0,my=0,sx=0,sy=0,dr=0,vd=0,tm=0,intro=still?1:0,vlucht=0,vv=0,ly=scrollY,hel=0;
+  /* elk beeld tekent alles: dan is elk beeld even zwaar en loopt alles even vloeiend. Op de telefoon staat de scherpte daar vooraf op ingesteld */let ys=scrollY,yv=0,tel=0,alles=2;let W=1,H=1,Hv=()=>1,asp=1,smal=false,KF=[],SEC=[],vuil=true,mx=0,my=0,sx=0,sy=0,dr=0,vd=0,tm=0,intro=still?1:0,vlucht=0,vv=0,ly=scrollY,hel=0;
   const ZO=lap.K.scr,sch0=(a,rx,ry,rz)=>{const c=Math.cos(a),s=Math.sin(a);return new T.Vector3(0,ZO[3]*c+ZO[2]*s+lap.K.AZ,-ZO[3]*s+ZO[2]*c+lap.K.AY).applyEuler(new T.Euler(rx,ry,rz,'XYZ'))};
-  function maat(){MT.meet();W=vlak.clientWidth;H=vlak.clientHeight;asp=W/H;smal=asp<.95;const P=Math.min(devicePixelRatio||1,klein?3:2,Math.sqrt((klein?3.4e6:8.6e6)/(W*H)))*dpr;R.setPixelRatio(P);R.setSize(W,H,false);cam.fov=smal?40:30;cam.aspect=asp;cam.updateProjectionMatrix();const lk=Math.min(P,klein?1.3:1.25*Math.max(dpr,.8)),lw=Math.round(W*lk),lh=Math.round(H*lk);LA.setSize(lw,lh);LB.setSize(lw,lh);alles=2;G.uRes.value.set(lw,lh);ul.uAsp.value=asp;ul.uFo.value=smal?.80:Math.min(.60,2*Math.atan(.61/asp));meet()}
+  function maat(){MT.meet();W=vlak.clientWidth;H=vlak.clientHeight;asp=W/H;smal=asp<.95;const P=Math.min(devicePixelRatio||1,klein?2.4:2,Math.sqrt((klein?2.1e6:7.4e6)/(W*H)))*dpr;R.setPixelRatio(P);R.setSize(W,H,false);cam.fov=smal?40:30;cam.aspect=asp;cam.updateProjectionMatrix();const lk=Math.min(P,klein?.95*Math.max(dpr,.75):1.15*Math.max(dpr,.75)),lw=Math.round(W*lk),lh=Math.round(H*lk);LA.setSize(lw,lh);LB.setSize(lw,lh);alles=2;G.uRes.value.set(lw,lh);ul.uAsp.value=asp;ul.uFo.value=smal?.80:Math.min(.60,2*Math.atan(.61/asp));meet()}
   let dpr=1;
   function meet(){KF=sleutels(W,H,ZO);SEC=KF.sec;vuil=true}
   const cur={x:0,y:0,z:-90,rx:.1,ry:Math.PI-.45,rz:0,l:18,p:.13,slS:0,slK:1};let eerste=true,wis=null,actief=0,nieuwT=0;
@@ -197,7 +197,7 @@ async function maakWereld(){
     /* schermbeeld */
     if(zie&&hel>.01)scherm(y,dt);
     camLos();lap.voor(cam);if(window.__droog)return;
-    if(beurt(0)){let vo=false;for(const p of PL)p.m.visible=p.zie&&!p.voor;bg.visible=true;sch.visible=zie;R.setRenderTarget(LA);R.render(scA,cam);
+    {let vo=false;for(const p of PL)p.m.visible=p.zie&&!p.voor;bg.visible=true;sch.visible=zie;R.setRenderTarget(LA);R.render(scA,cam);
     for(const p of PL){p.m.visible=p.zie&&p.voor;vo=vo||p.m.visible}VB.visible=vo;if(vo){bg.visible=sch.visible=false;R.setRenderTarget(LB);R.render(scA,cam)}}
     /* schaduw alleen opnieuw als de laptop echt draait */
     const so=lap.groep.rotation,ds=Math.abs(so.x-sv[0])+Math.abs(so.y-sv[1])+Math.abs(cur.l-sv[2])*.02;if(zie&&ds>.004){sv[0]=so.x;sv[1]=so.y;sv[2]=cur.l;R.shadowMap.needsUpdate=true}
@@ -212,31 +212,31 @@ async function maakWereld(){
     const q=j=>clamp((y-SEC[j][0])/Math.max(1,SEC[j][1]));let mu=[-1,0];
     if(nu===1||us.uA.value===1){const p=q(0);us.uSc.value+=(scrolHoog(p)-us.uSc.value)*(still?1:1-Math.exp(-dt*9));mu=muisBij(1,p)}
     if(nu===2||us.uA.value===2){if(!still)ritT+=dt;RT.zet(still?1.45:ritT);RT.vul(us)}
-    if((nu===3||nu===5||us.uA.value===3)&&beurt(1)){kopDt=klein&&!still?dt*2:dt;const c=nu===5,p=c?0:q(2),r=clamp((p-.36)/.48),o=still?0:clamp(r/.40)*(1-glad(clamp((r-.58)/.30))),kl=c?'grafiet':stilKleur(p);kop.kleur(kl);kop.tik(still?9:kopDt);const m=still?1:1-Math.exp(-kopDt*6);us.uBg.value.lerp(BG[kl][0],m);us.uBw.value.lerp(BG[kl][1],m);us.uIn.value.lerp(BG[kl][2],m);
-      kop.open(o);kop.groep.rotation.set(.06,-.62+zw3()*.20*(1-o)+r*(1.05+.35*r)+dr*.5,0);kop.groep.position.set(0,.2-o*1.2,0);c3.position.set(0,2+o*3,55+o*33);c3.lookAt(0,.2+o*2.2,0);const oc=R.getClearColor(new T.Color()),oa=R.getClearAlpha();R.setClearColor(0,0);R.shadowMap.needsUpdate=!klein||tel%4===1||alles>0;R.setRenderTarget(r3);R.clear();R.render(s3d,c3);R.setClearColor(oc,oa)}
+    if((nu===3||nu===5||us.uA.value===3)){kopDt=dt;const c=nu===5,p=c?0:q(2),r=clamp((p-.36)/.48),o=still?0:clamp(r/.40)*(1-glad(clamp((r-.58)/.30))),kl=c?'grafiet':stilKleur(p);kop.kleur(kl);kop.tik(still?9:kopDt);const m=still?1:1-Math.exp(-kopDt*6);us.uBg.value.lerp(BG[kl][0],m);us.uBw.value.lerp(BG[kl][1],m);us.uIn.value.lerp(BG[kl][2],m);
+      kop.open(o);kop.groep.rotation.set(.06,-.62+zw3()*.20*(1-o)+r*(1.05+.35*r)+dr*.5,0);kop.groep.position.set(0,.2-o*1.2,0);c3.position.set(0,2+o*3,55+o*33);c3.lookAt(0,.2+o*2.2,0);const oc=R.getClearColor(new T.Color()),oa=R.getClearAlpha();R.setClearColor(0,0);R.shadowMap.needsUpdate=true;R.setRenderTarget(r3);R.clear();R.render(s3d,c3);R.setClearColor(oc,oa)}
     if(nu===3)mu=muisBij(3,q(2));
     if(nu===4||nu===5){const w=vb.teken(tm);if(w==='C')tC.needsUpdate=true;if(w==='N')tN.needsUpdate=true;voorbeeldVers=false}
-    us.uMu.value.set(...(still||wis<1?[-1,0]:mu));/* de weerschijn op de toetsen is wazig: op een telefoon hoeft die niet elke tel opnieuw */if(!klein||wis<1||tel%4===1){R.setRenderTarget(rs);R.render(ss,c0);R.setRenderTarget(null)}}
+    us.uMu.value.set(...(still||wis<1?[-1,0]:mu));R.setRenderTarget(rs);R.render(ss,c0);R.setRenderTarget(null)}
   const zw3=()=>still?0:Math.sin(tm*.5);
   /* invoer */
   let pak=false,lx=0,px0=0,py0=0,wacht=false;
   addEventListener('pointermove',e=>{if(e.pointerType==='mouse'){mx=e.clientX/W*2-1;my=e.clientY/H*2-1}if(wacht){const ax=Math.abs(e.clientX-px0),ay=Math.abs(e.clientY-py0);if(ay>9&&ay>ax){wacht=false}else if(ax>12&&ax>ay*1.6){wacht=false;pak=true;lx=e.clientX}}if(pak){const d=(e.clientX-lx)/W*5;lx=e.clientX;dr+=d;vd=lerp(vd,d*36,.4)}},{passive:true});
   addEventListener('pointerdown',e=>{if(e.target.closest('a,button,input,label,textarea,#form,footer,.stap,dialog')||!e.target.closest('#top,.dienst'))return;px0=e.clientX;py0=e.clientY;lx=px0;if(e.pointerType==='mouse')pak=true;else wacht=true},{passive:true});
   addEventListener('pointerup',()=>pak=wacht=false,{passive:true});addEventListener('pointercancel',()=>{pak=wacht=false},{passive:true});
-  let last=0,vy=-1;let k0=0,scherpNu=false,stilT=0,trapD=1,vorS=new Array(9).fill(0);const TR=[1,.8,.66,.66,.5],meetTempo=tempo(4,k=>{const q=Math.min(4,k0+k);dpr=TR[q];maat();const sw=q<3;if(key.castShadow!==sw){key.castShadow=sw;lap.groep.traverse(o=>o.material&&(o.material.needsUpdate=true))}},klein?.0195:.0235);
+  let last=0,vy=-1;let k0=0,gd=.0167;const TR=[1,.85,.72,.6,.5],meetTempo=tempo(4,k=>{const q=Math.min(4,k0+k);dpr=TR[q];maat()},klein?.0195:.0235);
   let traag=0,telt=0;function lus(now){if(opFilm){R.dispose();return}requestAnimationFrame(lus);if(window.__film)return;const raw=(now-last)/1000;if(dlg.open||document.hidden){last=now;return}
-    /* helemaal achter het formulier: niets te tekenen, dan typt en scrolt de telefoon lichter */if(plek&&scrollY>plek.f+2&&!opFilm){last=now;return}
-    /* achter de vliegende panelen is de lucht rustig: daar is de helft van de beelden genoeg */const half=klein&&!still&&plek&&scrollY>plek.w+MT.s*.12&&scrollY<plek.w+plek.wh-MT.s*1.05;if(half&&(lus.h=!lus.h))return;last=now;if(++telt>8&&raw<2&&!opFilm){traag=raw>.14&&!window.__traag?traag+1:Math.max(0,traag-2);if(traag>14)naarFilm()}const dt=Math.min(.05,raw);if(still&&scrollY===vy&&!vuil&&!pak&&Math.abs(dr)<.002)return;
-    /* traag toestel: onderweg lichter, maar zodra alles stilstaat één beeld op volle scherpte */
-    if(scherpNu){if(scrollY===vy&&!vuil&&!pak&&Math.abs(mx-sx)<.02){if(voorbeeldVers&&us.uBk.value===4)frame(.016);return}scherpNu=false;stilT=0;dpr=trapD;maat()}
-    /* van scherpte wisselen vóór het tekenen: daarna zou het beeld één tel leeg zijn */if(!still&&!half&&tm>3)meetTempo(raw);
-    vy=scrollY;vuil=false;frame(dt);
-    if(dpr<1&&!still){const nu=[cur.x,cur.y,cur.z*.3,cur.ry*20,cur.rx*20,cur.l*.2,us.uSc.value*400,sx*9,dr*20];let b=0;nu.forEach((v,i)=>b+=Math.abs(v-vorS[i]));vorS=nu;const n=us.uBk.value;stilT=b<.03&&wis>=1&&intro>=1&&n!==2&&!(n===4&&toon==='Motion')?stilT+dt:0;if(stilT>.3){trapD=dpr;dpr=1;maat();frame(.001);vuil=false;scherpNu=true}}}
-  let rw=innerWidth,rh=innerHeight;addEventListener('resize',()=>{if(innerWidth!==rw||Math.abs(innerHeight-rh)>150||innerWidth>900){rw=innerWidth;rh=innerHeight;maat();vuil=true;scherpNu=false;lus.h=true}});
+    /* helemaal achter het formulier: niets te tekenen, dan typt en scrolt de telefoon lichter */if(plek&&scrollY>plek.f+2&&!opFilm){last=now;return}last=now;if(++telt>8&&raw<2&&!opFilm){traag=raw>.14&&!window.__traag?traag+1:Math.max(0,traag-2);if(traag>14)naarFilm()}/* gelijkmatige tijdstap: kleine schommelingen van de browser zie je dan niet terug */gd+=(Math.min(.05,raw)-gd)*.25;const dt=gd;if(still&&scrollY===vy&&!vuil&&!pak&&Math.abs(dr)<.002)return;
+    /* van scherpte wisselen vóór het tekenen: daarna zou het beeld één tel leeg zijn */if(!still&&tm>3)meetTempo(raw);
+    vy=scrollY;vuil=false;frame(dt);}
+  let rw=innerWidth,rh=innerHeight;addEventListener('resize',()=>{if(innerWidth!==rw||Math.abs(innerHeight-rh)>150||innerWidth>900){rw=innerWidth;rh=innerHeight;maat();vuil=true}});
   document.fonts?.ready.then(()=>{tekenBalk();tBalk.needsUpdate=true;voorbeeldVers=true;meet()});document.fonts?.load('800 40px Anybody').then(()=>voorbeeldVers=true);
-  maat();{/* even meten: te traag, dan meteen lichter beginnen */const g=R.getContext(),b=new Uint8Array(4),meting=()=>{let m=1e9;for(let i=0;i<4;i++){const t=performance.now();frame(.001);g.readPixels(0,0,1,1,g.RGBA,g.UNSIGNED_BYTE,b);m=Math.min(m,performance.now()-t)}return m};if(!window.__film){let m=meting();if(m>170&&!still&&!window.__traag){R.dispose();return null}if(m>(klein?13:20)){k0=m>(klein?30:45)?2:1;dpr=TR[k0];maat();frame(.001)}}else frame(.001);eerste=true}
+  maat();
+  /* klaarzetten in kleine stukjes: plaatjes één voor één naar de grafische chip en alle materialen vooraf, terwijl de pagina gewoon blijft scrollen */
+  const adem=()=>new Promise(requestAnimationFrame);for(const t of[...KW,zee,zeem,ruis,ao,toetsen,jh,hoog,stilA,tBalk,tL,tC,tN]){R.initTexture(t);await adem();if(opFilm)return null}
+  for(const[t,s,c] of[[LA,scA,cam],[r3,s3d,c3],[rs,ss,c0],[null,sc,cam]]){R.setRenderTarget(t);const w=R.compileAsync(s,c);R.setRenderTarget(null);await w;await adem();if(opFilm)return null}
+  {/* even meten: te traag, dan meteen lichter beginnen */const g=R.getContext(),b=new Uint8Array(4),meting=()=>{let m=1e9;for(let i=0;i<3;i++){const t=performance.now();frame(.001);g.readPixels(0,0,1,1,g.RGBA,g.UNSIGNED_BYTE,b);m=Math.min(m,performance.now()-t)}return m};if(!window.__film){let m=meting();if(m>170&&!still&&!window.__traag){R.dispose();return null}if(m>(klein?13:20)){k0=m>(klein?30:45)?2:1;dpr=TR[k0];maat();frame(.001)}}else frame(.001);eerste=true}
   /* alles alvast naar de grafische chip, zodat het scrollen niet hapert als een nieuw onderdeel in beeld komt */
-  {for(const t of[...KW,zee,zeem,jh,hoog,stilA,tBalk,tL,tC,tN])R.initTexture(t);const c=R.getClearColor(new T.Color()),a=R.getClearAlpha();kop.tik(9);c3.position.set(0,2,55);c3.lookAt(0,.4,0);R.setClearColor(0,0);R.shadowMap.needsUpdate=true;R.setRenderTarget(r3);R.clear();R.render(s3d,c3);R.setRenderTarget(null);R.setClearColor(c,a);R.shadowMap.needsUpdate=true}
+  {const c=R.getClearColor(new T.Color()),a=R.getClearAlpha();kop.tik(9);c3.position.set(0,2,55);c3.lookAt(0,.4,0);R.setClearColor(0,0);R.shadowMap.needsUpdate=true;R.setRenderTarget(r3);R.clear();R.render(s3d,c3);R.setRenderTarget(null);R.setClearColor(c,a);R.shadowMap.needsUpdate=true}
   cv.classList.add('aan');root.classList.add('leeft');requestAnimationFrame(t=>{last=t;lus(t)});
   /* daarna de scherpe versie van Hoogland, in stroken zodat er niets hapert */
   (async()=>{try{const b=await(await nogEens(()=>fetch(`img/scherm/hoogland${kl}${EN?'-en':''}.webp`).then(q=>q.ok?q:Promise.reject(q.status)))).blob(),im=await createImageBitmap(b,{colorSpaceConversion:'none'}),w=im.width,h=im.height;if(h>maxT||R.capabilities.isWebGL2===false)return;const gl=R.getContext(),t=new T.DataTexture(null,w,h,T.RGBAFormat,T.UnsignedByteType);Object.assign(t,{generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter,magFilter:T.LinearFilter,anisotropy:glx8,colorSpace:T.NoColorSpace,flipY:false});t.needsUpdate=true;R.initTexture(t);const g=R.properties.get(t).__webglTexture,st=klein?384:512;

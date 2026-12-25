@@ -114,8 +114,8 @@ async function wereld(){
   for(let i=0;i<NP;i++){const k=i%5,m=new T.Mesh(pl,new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{...G,tK:{value:KW[k]},tR:{value:ruis},uO:{value:1},uB:{value:0},uF:{value:i%3===1?1:0},uS:{value:new T.Vector2(rnd(),rnd())}},vertexShader:'varying vec2 v;varying float vz;void main(){v=uv;vec4 p=modelViewMatrix*vec4(position,1.);vz=-p.z;gl_Position=projectionMatrix*p;}',fragmentShader:PLUIS})),s=.55+rnd()*.7;m.scale.set(MA[k][0]*s,MA[k][1]*s,1);PL.push({m,z0:(i+.5)/NP*DIEP,kant:i%2?1:-1,xr:rnd(),yr:rnd(),dr:(rnd()-.5)*.8,ijl:k===4});scA.add(m)}
 
   /* ── regie ── */
-  let W=1,Hh=1,asp=1,smal=false,dpr=1,KF=[];const Z=z=>2*Math.abs(z)*Math.tan(cam.fov*Math.PI/360),BASIS=()=>Math.min(devicePixelRatio||1,klein?3:2,Math.sqrt((klein?3.4e6:8.6e6)/(W*Hh)));let alles=2;
-  function maat(){W=vlak.clientWidth;Hh=vlak.clientHeight;asp=W/Hh;smal=asp<.95;const P=BASIS()*dpr;R.setPixelRatio(P);R.setSize(W,Hh,false);cam.fov=smal?40:30;cam.aspect=asp;cam.updateProjectionMatrix();const lk=Math.min(P,klein?1.3:1.25*Math.max(dpr,.8)),lw=Math.round(W*lk),lh=Math.round(Hh*lk);LA.setSize(lw,lh);LB.setSize(lw,lh);alles=2;G.uRes.value.set(lw,lh);ul.uAsp.value=asp;ul.uFo.value=smal?.80:Math.min(.60,2*Math.atan(.61/asp));sleutels()}
+  let W=1,Hh=1,asp=1,smal=false,dpr=1,KF=[];const Z=z=>2*Math.abs(z)*Math.tan(cam.fov*Math.PI/360),BASIS=()=>Math.min(devicePixelRatio||1,klein?2.4:2,Math.sqrt((klein?2.1e6:7.4e6)/(W*Hh)));let alles=2;
+  function maat(){W=vlak.clientWidth;Hh=vlak.clientHeight;asp=W/Hh;smal=asp<.95;const P=BASIS()*dpr;R.setPixelRatio(P);R.setSize(W,Hh,false);cam.fov=smal?40:30;cam.aspect=asp;cam.updateProjectionMatrix();const lk=Math.min(P,klein?.95*Math.max(dpr,.75):1.15*Math.max(dpr,.75)),lw=Math.round(W*lk),lh=Math.round(Hh*lk);LA.setSize(lw,lh);LB.setSize(lw,lh);alles=2;G.uRes.value.set(lw,lh);ul.uAsp.value=asp;ul.uFo.value=smal?.80:Math.min(.60,2*Math.atan(.61/asp));sleutels()}
   /* standen van de laptop per t (0..5): midden van het scherm x,y als deel van het beeld, afstand, draaiing, sluier */
   function sleutels(){
     if(!smal){const z=-Math.max(96,62/asp*1.55);KF=[{s:[.225,.0],z:z*1.08,r:[.28,-.52,.012],p:.10,d:0},{s:[.225,.03],z,r:[.14,-.42,0],p:.052,d:.9},{s:[.19,.02],z:z*1.34,r:[.15,-.16,0],p:.056,d:.9},{s:[.22,.02],z:z*1.06,r:[.17,-.46,0],p:.066,d:.9},{s:[.225,-.01],z:z*1.06,r:[.13,-.30,0],p:.05,d:.9}];KF.push(KF[4])}
@@ -173,22 +173,23 @@ async function wereld(){
       /* rond de diepte van de laptop is een wolk onzichtbaar, daar wisselt hij ook van laag */
       um.uO.value=glad(clamp((Math.abs(zz-vL)-7)/20))*clamp((zz-16)/12)*clamp((DIEP+10-zz)/70)*(p.ijl?.85:1);um.uB.value=clamp((50-zz)/40);p.zie=um.uO.value>.004;p.voor=voor}
     if(window.__droog)return;
-    if(zie&&(!klein||alles>0||tel%3===1)){R.setRenderTarget(rs);R.render(ss,c0);R.setRenderTarget(null)}
+    if(zie){R.setRenderTarget(rs);R.render(ss,c0);R.setRenderTarget(null)}
     cam.position.set(0,0,0);cam.updateMatrixWorld();lap.voor(cam);
-    /* telefoon: lucht om de tel, laptop en vellen elke tel */
-    if(!klein||still||alles>0||tel%2){let vo=false;for(const p of PL)p.m.visible=p.zie&&!p.voor;bg.visible=true;sch.visible=zie;R.setRenderTarget(LA);R.render(scA,cam);for(const p of PL){p.m.visible=p.zie&&p.voor;vo=vo||p.m.visible}VB.visible=vo;if(vo){bg.visible=sch.visible=false;R.setRenderTarget(LB);R.render(scA,cam)}}
+    {let vo=false;for(const p of PL)p.m.visible=p.zie&&!p.voor;bg.visible=true;sch.visible=zie;R.setRenderTarget(LA);R.render(scA,cam);for(const p of PL){p.m.visible=p.zie&&p.voor;vo=vo||p.m.visible}VB.visible=vo;if(vo){bg.visible=sch.visible=false;R.setRenderTarget(LB);R.render(scA,cam)}}
     R.setRenderTarget(null);R.render(sc,cam);if(alles>0)alles--}
   addEventListener('pointermove',e=>{if(e.pointerType==='mouse'){mx=e.clientX/W*2-1;my=e.clientY/Hh*2-1}if(pak){const d=e.clientX-pak.x;if(Math.abs(d)>5||Math.abs(e.clientY-pak.y0)>9)pak.tik=false;if(!pak.tik){gedaan=true;kx+=(e.clientX-pak.l)*.0115;kvx=lerp(kvx,(e.clientX-pak.l)*.0115/Math.max(.004,(e.timeStamp-pak.t)/1000),.4)}pak.l=e.clientX;pak.t=e.timeStamp}},{passive:true});
   $('#toneel').addEventListener('pointerdown',e=>{if(ts<3.7||e.target.closest('a,button,ul')||e.button)return;pak={x:e.clientX,y0:e.clientY,l:e.clientX,t:e.timeStamp,t0:e.timeStamp,tik:true};kvx=0},{passive:true});
   addEventListener('pointerup',e=>{if(pak?.tik&&e.timeStamp-pak.t0<450){if(!zelf)kDoel=kO>.2?0:.8;else kDoel=kDoel>.4?0:.8;zelf=gedaan=true}pak=null},{passive:true});addEventListener('pointercancel',()=>{pak=null},{passive:true});
   /* warmdraaien: alles één keer tekenen op een klein doek, dan hapert er niets bij het scrollen */
-  meet();maat();for(const t of[...KW,zee,zeem,...blad])R.initTexture(t);{const oud=still;R.setPixelRatio(1);R.setSize(8,8,false);intro=1;for(const t of[.8,1.6,2.3,3,3.5,4]){still=false;ts=t;tv=0;const p=plekT;frame(0);still=oud}ts=null;tv=0;tm=0;van=0;golf=-1;wacht=1.1;mu.tA.value=blad[0];intro=oud?1:0;maat()}
-  const TR=[1,.82,.68,.56];let k0=0;{const g=R.getContext(),b=new Uint8Array(4),oud=intro;intro=1;const m1=()=>{let m=1e9;for(let i=0;i<4;i++){const t=performance.now();ts=2;frame(.001);g.readPixels(0,0,1,1,g.RGBA,g.UNSIGNED_BYTE,b);m=Math.min(m,performance.now()-t)}return m};if(!window.__film){const m=m1();if(m>220&&!still&&!window.__traag){stopNu();return null}if(m>(klein?13:20)){k0=m>(klein?30:45)?2:1;dpr=TR[k0];maat()}}ts=null;tv=0;intro=oud}
+  meet();maat();const adem=()=>new Promise(requestAnimationFrame);for(const t of[...KW,zee,zeem,ruis,ao,toetsen,...blad]){R.initTexture(t);await adem();if(weg)return null}
+  for(const[t,s,c] of[[LA,scA,cam],[rs,ss,c0],[null,sc,cam]]){R.setRenderTarget(t);const w=R.compileAsync(s,c);R.setRenderTarget(null);await w;await adem();if(weg)return null}
+  {const oud=still;R.setPixelRatio(1);R.setSize(8,8,false);intro=1;for(const t of[.8,1.6,2.3,3,3.5,4]){still=false;ts=t;tv=0;const p=plekT;frame(0);still=oud;await adem();if(weg)return null}ts=null;tv=0;tm=0;van=0;golf=-1;wacht=1.1;mu.tA.value=blad[0];intro=oud?1:0;maat()}
+  const TR=[1,.85,.72,.6];let k0=0,gd=.0167;{const g=R.getContext(),b=new Uint8Array(4),oud=intro;intro=1;const m1=()=>{let m=1e9;for(let i=0;i<4;i++){const t=performance.now();ts=2;frame(.001);g.readPixels(0,0,1,1,g.RGBA,g.UNSIGNED_BYTE,b);m=Math.min(m,performance.now()-t)}return m};if(!window.__film){const m=m1();if(m>220&&!still&&!window.__traag){stopNu();return null}if(m>(klein?13:20)){k0=m>(klein?30:45)?2:1;dpr=TR[k0];maat()}}ts=null;tv=0;intro=oud}
   const meetT=tempo(3,klein?.0195:.0235,k=>{dpr=TR[Math.min(3,k0+k)];maat()});
   let last=0,vy=-1,traag=0;const lus=now=>{if(weg)return;requestAnimationFrame(lus);if(window.__film)return;const raw=(now-last)/1000;last=now;if(document.hidden)return;
     /* helemaal bedekt door de tabel: niets te tekenen */if(scrollY>lager+4&&!vuil)return;
     if(still&&scrollY===vy&&!vuil&&!pak&&Math.abs(kvx)<.01&&Math.abs(kO-kDoel)<.01)return;if(raw<2&&raw>.16&&!window.__traag){if(++traag>16)return stopNu()}else traag=Math.max(0,traag-2);
-    /* scherpte wisselen gebeurt vóór het tekenen, anders flitst er een leeg beeld */if(!still&&tm>2.5)meetT(raw);vy=scrollY;vuil=false;frame(Math.min(.05,raw))};
+    /* scherpte wisselen gebeurt vóór het tekenen, anders flitst er een leeg beeld */if(!still&&tm>2.5)meetT(raw);vy=scrollY;vuil=false;gd+=(Math.min(.05,raw)-gd)*.25;frame(gd)};
   let rw=innerWidth,rh=innerHeight;addEventListener('resize',()=>{if(innerWidth!==rw||Math.abs(innerHeight-rh)>150||innerWidth>900){rw=innerWidth;rh=innerHeight;meet();maat();frame(0)}});
   document.fonts?.ready.then(()=>{meet();sleutels();vuil=true});
   frame(.001);ts=null;cv.classList.add('aan');requestAnimationFrame(t=>{last=t;lus(t)});
