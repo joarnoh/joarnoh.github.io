@@ -13,7 +13,6 @@ const F={naam:$('#naam'),mail:$('#mail'),idee:$('#idee')},gekozen=()=>$$('input[
 let toon='Website';
 $('#form').addEventListener('input',e=>{const t=e.target;if(t.name==='wat'){const k=gekozen();toon=t.checked?t.value:(k[0]||'Website')}if(t.id==='naam'&&t.value.trim())fout('naam','');if(t.id==='mail'&&t.validity.valid)fout('mail','');$('#klaar').textContent='';voorbeeldVers=true;W3?.wek()});
 function fout(k,m){F[k].setAttribute('aria-invalid',m?'true':'false');$(k==='naam'?'#f1':'#f2').textContent=m}
-{const a=document.createElement('a');a.href='mailto:'+EMAIL;a.textContent=EMAIL;$('#adres').replaceChildren(vt('Liever direct mailen? '),a)}
 /* pakket van de prijzenpagina */
 const PAKKETTEN={een:['Eén pagina','€ 295',['Website']],website:['Website','€ 595',['Website']],motion:['Motion','€ 995',['Website','Motion']],'3d':['3D','€ 1.695',['Website','Motion','3D']]};let pakket=null;
 const kiesPakket=k=>{pakket=PAKKETTEN[k]||null;$('#pakket').hidden=!pakket;if(!pakket)return;$('#pakket span').textContent=`${vt('Pakket')} ${vt(pakket[0])}, ${vt(pakket[1])}`;$$('input[name=wat]').forEach(e=>e.checked=pakket[2].includes(e.value));toon=pakket[2][pakket[2].length-1];voorbeeldVers=true};
