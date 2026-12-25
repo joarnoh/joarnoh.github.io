@@ -24,7 +24,7 @@ let rolT=-1;const zetRol=t=>{t=clamp(t,1,4);if(Math.abs(t-rolT)<.0004)return;rol
   const breed=clamp(t-3);rol.style.setProperty('--dz',glad(clamp(breed*1.3)).toFixed(3))};
 
 /* ───── Teksten ───── */
-const smalM=matchMedia('(max-width:760px),(max-aspect-ratio:19/20)'),ton=$('#toneel'),kopt=$('#top');let nu=-1;const teksten=t=>{const op=still||!smalM.matches?1:+glad(clamp((t-.87)/.11)).toFixed(3);if(ton._o!==op){ton._o=op;ton.style.opacity=op;ton.style.visibility=op<.01?'hidden':''}
+const smalM=matchMedia('(max-width:760px),(max-aspect-ratio:19/20)'),ton=$('#toneel'),kopt=$('#top');let nu=-1;const teksten=t=>{const op=still||!smalM.matches?1:+(glad(clamp((t-.87)/.11))*(1-glad(clamp(wegpx(scrollY)/(.24*H))))).toFixed(3);if(ton._o!==op){ton._o=op;ton.style.opacity=op;ton.style.visibility=op<.01?'hidden':''}
   const kt=still?1:+(1-glad(clamp((scrollY-.10*H)/(.26*H)))).toFixed(3);if(kopt._o!==kt){kopt._o=kt;for(const e of kopt.children)e.style.opacity=kt;kopt.style.visibility=kt<.01?'hidden':''}const ut=still||smalM.matches?1:+(1-glad(clamp((wegpx(scrollY)-.07*H)/(.20*H)))).toFixed(3);if(stuk[3]._u!==ut){stuk[3]._u=ut;stuk[3]._o=null}tabs[0].parentNode.style.opacity=smalM.matches?'':ut<1?+(1-glad(clamp(wegpx(scrollY)/(.08*H)))).toFixed(3):'';const i=Math.round(clamp(t,1,4))-1;if(i!==nu){nu=i;tabs.forEach((b,j)=>j===i?b.setAttribute('aria-current','true'):b.removeAttribute('aria-current'))}
   stuk.forEach((e,j)=>{const d=still?(j===i?0:1):clamp(t,1,4)-1-j,o=still?1-d:(1-clamp((Math.abs(d)-.10)/.30))*(j===3?e._u??1:1),v=o<.02?'hidden':'visible';if(e._v!==v){e._v=v;e.style.visibility=v}const s=o.toFixed(3);if(e._o!==s){e._o=s;e.style.opacity=s;e.style.transform=`translate3d(0,${(-d*(smalM.matches?14:46)).toFixed(1)}px,0)`}})};
 
@@ -201,7 +201,7 @@ async function wereld(){
 
 /* ───── Teksten en prijs in dezelfde tel; ook als er geen 3D is ───── */
 let ty=-1,tt=null;const klok=()=>{requestAnimationFrame(klok);if(window.__film)return;const y=scrollY;if(y===ty&&(still||tt!==null&&Math.abs(tt-plekT(y))<.0005)){if(tt!==null&&!still)tt=plekT(y);return}ty=y;const d=plekT(y);tt=still||tt===null?d:W3&&W3.ts!==null?W3.ts:tt+(d-tt)*.24;zetRol(still?Math.round(clamp(d,1,4)):tt);teksten(still?Math.round(d):tt);platen?.forEach((im,i)=>(im.style.translate=`0 ${-wegpx(y)}px`,im).classList.toggle('nu',i===Math.round(clamp(still?d:tt,0,4))))};
-const stand=()=>{root.classList.toggle('still',still);$('#rust').textContent=still?vt('Zet beweging aan'):vt('Zet beweging uit');$('#rust').setAttribute('aria-pressed',still);ty=-1;W3?.wek()};
+const stand=()=>{root.classList.toggle('still',still);root.classList.toggle('vastlaag',!still);$('#rust').textContent=still?vt('Zet beweging aan'):vt('Zet beweging uit');$('#rust').setAttribute('aria-pressed',still);ty=-1;W3?.wek()};
 $('#rust').onclick=()=>{still=!still;jhBewaar('blijvend','jh-still',still?'1':'0');stand()};mq.addEventListener?.('change',()=>{if(store.get('jh-still')===null){still=mq.matches;stand()}});
 addEventListener('resize',()=>{meet();ty=-1});addEventListener('load',()=>{meet();ty=-1});document.fonts?.ready.then(()=>{meet();ty=-1});
 meet();stand();requestAnimationFrame(klok);root.classList.add('js','plat');
