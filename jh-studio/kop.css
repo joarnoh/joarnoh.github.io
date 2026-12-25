@@ -72,3 +72,6 @@
 @media(prefers-reduced-transparency:reduce){#duim,#kop nav.glijdt,#menu,body:has(#lucht) #duim{background:#2a313a;-webkit-backdrop-filter:none;backdrop-filter:none}}
 /* gekantelde stukken mogen de pagina niet breder maken */
 main{overflow-x:clip}
+
+/* boven een bewegend 3D-beeld geen echt matglas: dat gaat op een telefoon trillen. Zo ziet het er hetzelfde uit en ligt het stil */
+@media(max-width:760px){body:has(#lucht) #duim{background:linear-gradient(180deg,rgba(255,255,255,.15),rgba(255,255,255,.03) 45%,rgba(255,255,255,.08)),rgba(30,38,47,.80);-webkit-backdrop-filter:none;backdrop-filter:none}}

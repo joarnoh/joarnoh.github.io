@@ -107,5 +107,6 @@ async function start(){
     if(!vastgezet&&m>18.6&&scherp>LAAG){proef={m,s:scherp};scherp=Math.max(LAAG,scherp*.82);maat()}}
   await(R.compileAsync?.(sc,cam)??0);for(const m of Object.values(K.M))for(const x of[m.map,m.normalMap])if(x?.image)R.initTexture(x);
   const vraag=new URLSearchParams(location.search).get('deel'),ds=vraag&&K.delen.find(d=>d.naam===vraag);if(ds){film=true;speelt=false;t=5;teken(.016);losVanFilm();kies(ds)}
+  addEventListener('pagehide',()=>{R.dispose();R.forceContextLoss()},{once:true});addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
   teken(.016);window.gestart=1;document.body.classList.add('klaar');requestAnimationFrame(lus);
   window.__stil={K,nu,wil,zet:(q)=>{t=q;film=true;speelt=false;vuil=3},kies,get film(){return film},get speelt(){return speelt},get t(){return t},get gekozen(){return gekozen},get scherp(){return scherp},get vol(){return vol},get stil(){return stil},teken,R,maat}}

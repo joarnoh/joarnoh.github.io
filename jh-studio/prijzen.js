@@ -192,6 +192,8 @@ async function wereld(){
     /* scherpte wisselen gebeurt vóór het tekenen, anders flitst er een leeg beeld */if(!still&&tm>2.5)meetT(raw);vy=scrollY;vuil=false;gd+=(Math.min(.05,raw)-gd)*.25;frame(gd)};
   let rw=innerWidth,rh=innerHeight;addEventListener('resize',()=>{if(innerWidth!==rw||Math.abs(innerHeight-rh)>150||innerWidth>900){rw=innerWidth;rh=innerHeight;meet();maat();frame(0)}});
   document.fonts?.ready.then(()=>{meet();sleutels();vuil=true});
+  /* weggaan: het 3D-geheugen meteen teruggeven, anders houdt een telefoon het vast en lukt 3D op de volgende pagina niet. Kom je terug, dan laadt de pagina opnieuw */
+  addEventListener('pagehide',()=>{R.dispose();R.forceContextLoss()},{once:true});addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
   frame(.001);ts=null;cv.classList.add('aan');requestAnimationFrame(t=>{last=t;lus(t)});
   return{T,R,sc,cam,VA,VB,lap,kop,binnen,raam,muur,mu,KAART,MUURV,NX,NY,frame,maat,sleutels,zet(t){ts=t;tv=0},get ts(){return ts},klaar(){intro=1},wek(){vuil=true},KF:()=>KF,bg,sch,PL,scA,scha,golven,get smal(){return smal},open(o){zelf=true;kDoel=kO=o}}}
 
@@ -205,7 +207,7 @@ meet();stand();requestAnimationFrame(klok);root.classList.add('js','plat');
 const chip=()=>{try{const g=document.createElement('canvas').getContext('webgl2');if(!g)return false;const e=g.getExtension('WEBGL_debug_renderer_info'),n=e?g.getParameter(e.UNMASKED_RENDERER_WEBGL):'';g.getExtension('WEBGL_lose_context')?.loseContext();return!/swiftshader|llvmpipe|software|basic render/i.test(n)}catch{return false}};
 const wacht=u=>new Promise((ok,nee)=>{const e=document.createElement('script');e.src=u;e.onload=ok;e.onerror=nee;document.head.append(e)});
 async function start(){const q=new URLSearchParams(location.search);if(q.has('foto')||!(q.has('3d')||chip()))return zonder3D();
-  try{const [T]=await Promise.all([import('./lib/three.js?v=160'),...['laptop.js?v=4','kop3d.js?v=1'].map(u=>nogEens(()=>wacht(u)))]);window.THREE=T;W3=window.__jh=await wereld();if(W3)root.classList.remove('plat');else zonder3D()}catch(e){console.error(e);zonder3D()}}
+  try{const [T]=await Promise.all([import('./lib/three.js?v=160'),...['laptop.js?v=5','kop3d.js?v=1'].map(u=>nogEens(()=>wacht(u)))]);window.THREE=T;W3=window.__jh=await wereld();if(W3)root.classList.remove('plat');else zonder3D()}catch(e){console.error(e);zonder3D()}}
 const straks=()=>(window.requestIdleCallback||(f=>setTimeout(f,60)))(start,{timeout:900});document.readyState==='complete'?straks():addEventListener('load',straks);
 window.__pr={plekT,naar,meet,get top0(){return top0},get SEG(){return SEG},zetRol,teksten};
 }

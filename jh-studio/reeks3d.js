@@ -17,5 +17,6 @@ export async function maak(raam){
   raam.addEventListener('pointermove',e=>{if(!pak)return;const g=-(e.clientX-pak.x)*.55,t=Math.max(.004,(e.timeStamp-pak.t)/1000);dr+=g;v=v*.6+g/t*.4;pak={x:e.clientX,t:e.timeStamp}});
   for(const n of['pointerup','pointercancel'])raam.addEventListener(n,()=>pak=null);
   cv.addEventListener('webglcontextlost',e=>{e.preventDefault();cv.remove()});
+  addEventListener('pagehide',()=>{R.dispose();R.forceContextLoss()},{once:true});addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
   raam.append(cv);maat();await R.compileAsync(sc,cam);for(const x of[1,.5,0]){p=x;teken()}new ResizeObserver(maat).observe(raam);cv.classList.add('aan');
   return q=>{p=q;if(!loopt)teken()}}
