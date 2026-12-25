@@ -42,7 +42,22 @@ export default {
     kop.set("X-Content-Type-Options", "nosniff");
     kop.set("X-Frame-Options", "SAMEORIGIN");
     kop.set("Referrer-Policy", "strict-origin-when-cross-origin");
-    if (bron.status === 404) kop.set("Cache-Control", "no-store");
+    if (bron.status === 404) {
+      kop.set("Cache-Control", "no-store");
+      // Een pagina die niet bestaat krijgt onze eigen foutpagina. Voor losse bestanden is die niet nodig.
+      if (/text\/html/.test(request.headers.get("Accept") || "") && !/\.(?!html$)[a-z0-9]+$/i.test(url.pathname)) {
+        const eigen = await fetch(BRON + MAP + "/404.html").catch(() => null);
+        if (eigen?.ok) {
+          kop.set("Content-Type", "text/html; charset=utf-8");
+          for (const naam of ["Content-Length", "Content-Encoding", "ETag", "Last-Modified"]) kop.delete(naam);
+          return new Response(eigen.body, { status: 404, headers: kop });
+        }
+      }
+    } else if (bron.ok) {
+      // Bestanden met een versienummer veranderen nooit: die mag de browser een jaar bewaren. Beelden zonder nummer een week.
+      if (/^v=\d+$/.test(url.search.slice(1)) && !url.pathname.endsWith("/") && !url.pathname.endsWith(".html")) kop.set("Cache-Control", "public, max-age=31536000, immutable");
+      else if (/^\/(img|lib)\//.test(url.pathname) || /\.(webp|jpg|png|glb|bin|woff2|mp4)$/.test(url.pathname)) kop.set("Cache-Control", "public, max-age=604800");
+    }
     const naar = kop.get("Location");
     if (naar) {
       const doel = new URL(naar, BRON);

@@ -52,14 +52,14 @@ function tempo(stappen,zet,grens=.0235){let som=0,n=0,k=0,voor=0,vast=false,over
 /* ───── Wolken en lucht ───── */
 const {GEM,LUCHT,PLUIS,OMG}=window.JHWOLK;
 /* beeld op het laptopscherm. Wordt per schermpunt uit de scherpe bronnen gehaald, zonder tussenstap; a en b zijn de stappen per punt */
-const SCHERM=ritme=>ritme+`uniform sampler2D tJ,tH,tS,tSa,tSv,tC,tBalk,tN;uniform float uA,uBk,uMx,uSc,uHh;uniform vec3 uBg,uBw;uniform vec2 uMu;
+const SCHERM=ritme=>ritme+`uniform sampler2D tJ,tH,tS,tSa,tC,tBalk,tN;uniform float uA,uBk,uMx,uSc,uHh;uniform vec3 uBg,uBw,uIn;uniform vec2 uMu;
 vec3 aces(vec3 c){c=max(c,0.);c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14);return clamp(c,0.,1.);}
 vec4 haal(sampler2D t,vec2 p,vec2 a,vec2 b){return textureGrad(t,p,a*.78,b*.78);}
 vec3 site(float k,vec2 p,vec2 a,vec2 b){ // p.y=0 onder
   if(k<.5)return haal(tJ,p,a,b).rgb;
   if(k<1.5){vec2 m=vec2(1.,-uHh);return haal(tH,vec2(p.x,(1.-p.y)*uHh+uSc*(1.-uHh)),a*m,b*m).rgb;}
   if(k<2.5){vec2 m=vec2(1280.,-756.);return ritme(vec2(p.x*1280.,(1.-p.y)*756.),a*m,b*m);}
-  if(k<3.5||k>4.5){vec3 c=uBg;float w=k>4.5?haal(tN,p,a,b).r:haal(tSa,p,a,b).r;c=mix(c,uBw,w);vec4 m=texture2D(tS,p);vec3 l=aces(m.rgb/max(m.a,.001));l=mix(l*12.92,1.055*pow(l,vec3(1./2.4))-.055,step(.0031308,l));c=mix(c,l,m.a);if(k<3.5){vec4 o=haal(tSv,p,a,b);c=mix(c,o.rgb,o.a);}return c;}
+  if(k<3.5||k>4.5){vec3 c=uBg;float w=k>4.5?haal(tN,p,a,b).r:haal(tSa,p,a,b).r;c=mix(c,uBw,w);vec4 m=texture2D(tS,p);vec3 l=aces(m.rgb/max(m.a,.001));l=mix(l*12.92,1.055*pow(l,vec3(1./2.4))-.055,step(.0031308,l));c=mix(c,l,m.a);if(k<3.5)c=mix(c,uIn,haal(tSa,p,a,b).g);return c;}
   return haal(tC,p,a,b).rgb;}
 vec3 scherm(vec2 v,vec2 a,vec2 b){float bh=.055;vec3 c;float m=uMx;vec2 z=vec2(1.,1./(1.-bh)),A=a*z,B=b*z;
   if(v.y>1.-bh){float r=(1.-v.y)/bh,R=clamp(r,.04,.96);vec2 q=vec2(1.,1./(bh*6.));c=haal(tBalk,vec2(v.x,1.-(uA+R)/6.),a*q,b*q).rgb;if(m>0.)c=mix(c,haal(tBalk,vec2(v.x,1.-(uBk+R)/6.),a*q,b*q).rgb,smoothstep(.4,.6,m));if(m>.0&&m<1.&&r>.94)c=mix(c,vec3(1.),step(v.x,m)*.9);}
@@ -75,7 +75,7 @@ const nogEens=async(f,n=3)=>{for(let i=1;;i++)try{return await f()}catch(e){if(i
 function sleutels(W,H,scr){const S_=MT.s,asp=W/H,smal=asp<.95,fov=smal?40:30,y0=scrollY,top=e=>e.getBoundingClientRect().top+y0,Z=z=>2*Math.abs(z)*Math.tan(fov*Math.PI/360),w=z=>Z(z)*asp;
   /* s: midden van het scherm als deel van het beeld (x,y), z, draaiing, klep, sluier, luchtstand */
   const A_=k=>smal?{s:[0,-.115],z:-34/(.728*asp*.86),r:[.17,k*-.40,0],l:113,sl:[1,.62,1],p:.17}:{s:[k*.225,.055],z:-Math.max(84,54/asp*1.55),r:[.15,k*-.44,k*.012],l:113,sl:[k,.86,0],p:.115};
-  const B_=()=>{const z=smal?-33.2/(.728*asp):-Math.max(19.9/.74/.5359,31.8/.9/(.5359*asp));return{s:[0,smal?.04:.03],z,r:[.335,0,0],l:113,sl:[1,smal?0:.0,0],p:.10}};
+  const B_=()=>{const z=smal?-33.2/(.728*asp):-Math.max(19.9/.74/.5359,31.8/.9/(.5359*asp));return{s:[0,smal?.10:.03],z,r:[.335,0,0],l:113,sl:[1,smal?0:.0,0],p:.10}};
   /* staand scherm: laptop altijd onder de tekst */
   const onder=(e,c)=>{if(!smal)return c;const v=$(e),half=scr[1]*.56/Z(c.z),b=v.offsetTop+v.offsetHeight;return{...c,s:[c.s[0],Math.min(c.s[1],.5-(b+18)/H-half)]}},tkO=id=>{const t=$(id+' .tk');return c=>{if(!smal)return c;const half=scr[1]*.56/Z(c.z);return{...c,s:[c.s[0],Math.min(c.s[1],.5-(t.offsetTop+t.offsetHeight+18)/H-half)]}}};
   const S=['#web','#motion','#drie'].map($),h=S.map(e=>e.offsetHeight-S_),t=S.map(top);
@@ -90,13 +90,13 @@ function sleutels(W,H,scr){const S_=MT.s,asp=W/H,smal=asp<.95,fov=smal?40:30,y0=
   KF.contact=tC;KF.aanpak=tA;KF.werk=top($('#werkwijze'));KF.werkH=$('#werkwijze').offsetHeight-S_;KF.Z=Z;KF.w=w;KF.sec=t.map((a,i)=>[a,h[i]]);KF.smal=smal;KF.fov=fov;KF.forEach((k,i)=>k.f??=i);return KF}
 /* adresbalken van de voorbeeldsites, onder elkaar */
 function balkKaart(BK){const balk=document.createElement('canvas');balk.width=1600*BK;balk.height=330*BK;const bg2=balk.getContext('2d');
-  function tekenBalk(){bg2.setTransform(BK,0,0,BK,0,0);[['#0b4fa3','JH Studio'],['#0f0f10',vt('hoogland.voorbeeld')],['#3b0716',vt('ritme.voorbeeld')],['#d79c80',vt('stil.voorbeeld')],['#111820',vt('jouw site')],['#1c63bd',vt('jouw site')]].forEach(([k,t],i)=>{const y=i*55,d=i===3;bg2.fillStyle=k;bg2.fillRect(0,y,1600,55);bg2.strokeStyle=bg2.fillStyle=d?'#26110a':'#fff';bg2.lineWidth=3;bg2.lineCap='round';bg2.globalAlpha=.85;for(const [x,r] of[[42,1],[88,-1]]){bg2.beginPath();bg2.moveTo(x+6*r,y+18);bg2.lineTo(x-5*r,y+28);bg2.lineTo(x+6*r,y+38);bg2.stroke()}bg2.beginPath();bg2.arc(134,y+28,9,.6,5.6);bg2.stroke();bg2.globalAlpha=.16;bg2.beginPath();bg2.roundRect(520,y+9,560,38,19);bg2.fill();bg2.globalAlpha=.95;bg2.font='600 21px "Hanken Grotesk",sans-serif';bg2.textAlign='center';bg2.fillText(t,800,y+35);bg2.fillRect(1534,y+20,26,3);bg2.fillRect(1534,y+27,26,3);bg2.fillRect(1534,y+34,26,3)});bg2.globalAlpha=1}
+  function tekenBalk(){bg2.setTransform(BK,0,0,BK,0,0);[['#0c0d0e','JH Studio'],['#0f0f10',vt('hoogland.voorbeeld')],['#3b0716',vt('ritme.voorbeeld')],['#bdbab2',vt('stil.voorbeeld')],['#141517',vt('jouw site')],['#bdbab2',vt('jouw site')]].forEach(([k,t],i)=>{const y=i*55,d=i===3||i===5;bg2.fillStyle=k;bg2.fillRect(0,y,1600,55);bg2.strokeStyle=bg2.fillStyle=d?'#26110a':'#fff';bg2.lineWidth=3;bg2.lineCap='round';bg2.globalAlpha=.85;for(const [x,r] of[[42,1],[88,-1]]){bg2.beginPath();bg2.moveTo(x+6*r,y+18);bg2.lineTo(x-5*r,y+28);bg2.lineTo(x+6*r,y+38);bg2.stroke()}bg2.beginPath();bg2.arc(134,y+28,9,.6,5.6);bg2.stroke();bg2.globalAlpha=.16;bg2.beginPath();bg2.roundRect(520,y+9,560,38,19);bg2.fill();bg2.globalAlpha=.95;bg2.font='600 21px "Hanken Grotesk",sans-serif';bg2.textAlign='center';bg2.fillText(t,800,y+35);bg2.fillRect(1534,y+20,26,3);bg2.fillRect(1534,y+27,26,3);bg2.fillRect(1534,y+34,26,3)});bg2.globalAlpha=1}
   tekenBalk();return[balk,tekenBalk]}
 /* scrollstand van Hoogland en plek van de muispijl op het scherm, bij plek p (0..1) in het blok */
 const HOOGPLEK=Math.min(innerWidth,innerHeight)<600?[.202,.4248,.7575]:[.224,.4367,.8027]; // hutten, binnenkijken, nacht
 const scrolHoog=p=>{const r=clamp((p-.36)/.48);let f=0;for(const [a,b,c] of[[.02,.20,HOOGPLEK[0]],[.28,.46,HOOGPLEK[1]],[.55,.76,HOOGPLEK[2]],[.85,.98,1]])f=r<a?f:lerp(f,c,glad(clamp((r-a)/(b-a))));return f};
 const muisBij=(n,p)=>{const r=clamp((p-.36)/.48);if(n===1&&p>.2&&p<.93){const W=[[.70,.22],[.12,.335],[.70,.10],[.46,.52],[.745,.36]],T=[0,.22,.48,.78,.99];let i=0;while(i<3&&r>T[i+1])i++;const t=glad(clamp((r-T[i])/((T[i+1]-T[i])*.82)));return[lerp(W[i][0],W[i+1][0],t),lerp(W[i][1],W[i+1][1],t)]}if(n===3&&p>.3&&p<.93)return[.5+.2*Math.sin(r*7),.42+.1*Math.cos(r*9)];return[-1,0]};
-const stilKleur=p=>{const r=clamp((p-.36)/.48);return r>.93?'krijt':r>.80?'mos':'klei'},STILBG={klei:['#e8b39a','#f3cdb9'],mos:['#b4bb95','#c9cfae'],nacht:['#a9b4c9','#c3ccdd'],krijt:['#cfcac1','#e0dcd4'],lucht:['#2f83d8','#8fc7f8']};
+const stilKleur=p=>{const r=clamp((p-.36)/.48);return r>.90?'mos':r>.76?'klei':'grafiet'},STILBG={grafiet:['#c9c6be','#dad7cf','#17181a'],klei:['#d9a78e','#e6bfac','#22110b'],mos:['#a9b18b','#bcc3a2','#14170c'],krijt:['#cfcac1','#e0dcd4','#17181a']};
 /* welke site hoort bij deze plek */
 const siteOp=(KF,y)=>{const h=MT.s;if(y>=KF.contact-h*1.6)return toon==='3D'?5:4;for(let i=2;i>=0;i--)if(y>=KF.sec[i][0]-(i?h*.30:-KF.sec[0][1]*.02))return i+1;return 0};
 /* tekent wat je in het formulier typt als website */
@@ -105,8 +105,8 @@ function tekenaar(im,V=1){const cw=1280,ch=756,vel=(w,h)=>{const c=document.crea
   const regels=(t,max)=>{const w=t.split(/\s+/),o=[];let r='';for(const x of w){if(r&&g.measureText(r+' '+x).width>max){o.push(r);r=x}else r=r?r+' '+x:x}if(r)o.push(r);return o};
   function teken(t){const naam=(F.naam.value.trim()||vt('Jouw naam')),idee=(F.idee.value.trim()||vt('Hier komt jouw idee'));
     if(toon==='3D'){if(!voorbeeldVers)return'';gn.fillStyle='#000';gn.fillRect(0,0,1024,605);gn.fillStyle='#fff';gn.textAlign='center';gn.textBaseline='middle';past(gn,naam,960,300,850);gn.fillText(naam,512,300);return'N'}
-    if(toon==='Motion'){const K=['#ff4326','#1c63bd','#1b1d21','#ffb4d6'],b=Math.floor(t*1.0)%4,f=t%1;g.fillStyle=K[(b+3)%4];g.fillRect(0,0,cw,ch);const e=1-(1-clamp(f*2.4))**4;g.fillStyle=K[b];g.beginPath();g.arc(cw/2,ch/2,e*780,0,TAU);g.fill();g.fillStyle=b===3?'#3b0716':'#fff';g.textAlign='left';g.textBaseline='alphabetic';const s=past(g,naam,1130,300,850),w=g.measureText(naam).width;let x=(cw-w)/2;[...naam].forEach((l,i)=>{const p=clamp((f*2.6-i*.05)),v=1+Math.sin(p*9)*Math.exp(-p*4)*.9*(p>0),lw=g.measureText(l).width;g.save();g.translate(x+lw/2,ch*.64);g.scale(2-v>.4?2-v:.4,Math.max(.3,v)*1.15);g.fillText(l,-lw/2,0);g.restore();x+=lw});g.font='600 30px "Hanken Grotesk",sans-serif';g.textAlign='center';const r=regels(idee,900).slice(0,2);r.forEach((q,i)=>g.fillText(q,cw/2,ch-92+i*38));return'C'}
-    if(!voorbeeldVers)return'';g.drawImage(im,0,im.height*.06,im.width,im.width*ch/cw,0,0,cw,ch);const q=g.createLinearGradient(0,0,0,ch);q.addColorStop(0,'rgba(8,40,92,.55)');q.addColorStop(.35,'rgba(8,40,92,.12)');q.addColorStop(1,'rgba(4,18,44,.92)');g.fillStyle=q;g.fillRect(0,0,cw,ch);g.fillStyle='#fff';g.textBaseline='alphabetic';g.textAlign='left';g.font='820 38px Anybody,sans-serif';g.fillText(naam,58,78);g.font='600 22px "Hanken Grotesk",sans-serif';g.textAlign='right';g.fillText(vt('Over ons      Aanbod      Contact'),cw-58,74);g.textAlign='left';let s=108,r;do{g.font=`780 ${s}px Anybody,"Arial Black",sans-serif`;r=regels(idee,cw-170);s-=6}while((r.length>3||r.some(z=>g.measureText(z).width>cw-116))&&s>34);s+=6;r=r.slice(0,5);r.forEach((z,i)=>g.fillText(z,56,ch-150-(r.length-1-i)*s*.98));g.fillStyle='#8fd0ff';g.beginPath();g.roundRect(58,ch-108,230,62,31);g.fill();g.fillStyle='#04234f';g.font='700 23px "Hanken Grotesk",sans-serif';g.textAlign='center';g.fillText(vt('Ontdek meer'),173,ch-69);return'C'}
+    if(toon==='Motion'){const K=['#ff4326','#e9e4da','#1b1d21','#ffb4d6'],b=Math.floor(t*1.0)%4,f=t%1;g.fillStyle=K[(b+3)%4];g.fillRect(0,0,cw,ch);const e=1-(1-clamp(f*2.4))**4;g.fillStyle=K[b];g.beginPath();g.arc(cw/2,ch/2,e*780,0,TAU);g.fill();g.fillStyle=b===3?'#3b0716':b===1?'#1b1d21':'#fff';g.textAlign='left';g.textBaseline='alphabetic';const s=past(g,naam,1130,300,850),w=g.measureText(naam).width;let x=(cw-w)/2;[...naam].forEach((l,i)=>{const p=clamp((f*2.6-i*.05)),v=1+Math.sin(p*9)*Math.exp(-p*4)*.9*(p>0),lw=g.measureText(l).width;g.save();g.translate(x+lw/2,ch*.64);g.scale(2-v>.4?2-v:.4,Math.max(.3,v)*1.15);g.fillText(l,-lw/2,0);g.restore();x+=lw});g.font='600 30px "Hanken Grotesk",sans-serif';g.textAlign='center';const r=regels(idee,900).slice(0,2);r.forEach((q,i)=>g.fillText(q,cw/2,ch-92+i*38));return'C'}
+    if(!voorbeeldVers)return'';g.drawImage(im,0,im.height*.06,im.width,im.width*ch/cw,0,0,cw,ch);const q=g.createLinearGradient(0,0,0,ch);q.addColorStop(0,'rgba(6,6,7,.62)');q.addColorStop(.35,'rgba(6,6,7,.18)');q.addColorStop(1,'rgba(6,6,7,.94)');g.fillStyle=q;g.fillRect(0,0,cw,ch);g.fillStyle='#fff';g.textBaseline='alphabetic';g.textAlign='left';g.font='820 38px Anybody,sans-serif';g.fillText(naam,58,78);g.font='600 22px "Hanken Grotesk",sans-serif';g.textAlign='right';g.fillText(vt('Over ons      Aanbod      Contact'),cw-58,74);g.textAlign='left';let s=108,r;do{g.font=`780 ${s}px Anybody,"Arial Black",sans-serif`;r=regels(idee,cw-170);s-=6}while((r.length>3||r.some(z=>g.measureText(z).width>cw-116))&&s>34);s+=6;r=r.slice(0,5);r.forEach((z,i)=>g.fillText(z,56,ch-150-(r.length-1-i)*s*.98));g.fillStyle='#fff';g.beginPath();g.roundRect(58,ch-108,230,62,31);g.fill();g.fillStyle='#17181a';g.font='700 23px "Hanken Grotesk",sans-serif';g.textAlign='center';g.fillText(vt('Ontdek meer'),173,ch-69);return'C'}
   return{cC,cN,teken}}
 
 async function maakWereld(){
@@ -115,11 +115,11 @@ async function maakWereld(){
   const klein=Math.min(innerWidth,innerHeight)<600,kl=klein?'-tel':'';
   R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=1.02;R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;
   /* laden met echte voortgang */
-  let n=0;const tot=20,stap=()=>$('#laad i').style.transform=`scaleX(${++n/tot})`,TL=new T.TextureLoader();
+  let n=0;const stap=()=>{},TL=new T.TextureLoader();
   const haal=(u,o={})=>nogEens(()=>new Promise((ok,nee)=>TL.load('img/'+u,t=>{const im=t.image;if(klein&&im.width>700&&!u.startsWith('scherm/')){const f=/zee|hoog/.test(u)?.75:.6,c=document.createElement('canvas');c.width=Math.round(im.width*f);c.height=Math.round(im.height*f);c.getContext('2d').drawImage(im,0,0,c.width,c.height);t=new T.CanvasTexture(c)}t.colorSpace=T.NoColorSpace;Object.assign(t,o);t.needsUpdate=true;stap();ok(t)},undefined,nee))),glx={anisotropy:8},vl={generateMipmaps:false,minFilter:T.LinearFilter};
-  let A;try{A=await Promise.all([haal('zee.jpg',vl),haal('zeem.jpg',vl),haal('env.jpg',vl),haal('envm.jpg',vl),haal('s1.webp'),haal('s2.webp'),haal('s3.webp'),haal('s5.webp'),haal('s9.webp'),haal('s14.webp'),haal('v7.webp'),haal('v3.webp'),haal('ao.jpg',glx),haal('toetsen.jpg',glx),haal(`scherm/jh${kl}.jpg`,glx),haal(EN?'scherm/hoogland-klein-en.jpg':'scherm/hoogland-klein.jpg',{...glx,flipY:false}),haal(`scherm/stil-achter${kl}.webp`,glx),haal(`scherm/stil-voor${kl}.webp`,glx),haal('dag.jpg',vl)])}catch{$('#laad').classList.add('af');return null}
-  const [zee,zeem,env,envm,s1,s2,s3,s5,s9,s14,v7,v3,ao,toetsen,jh,hoog,stilA,stilV,dag]=A;
-  const maxT=R.capabilities.maxTextureSize,glx8=Math.min(klein?8:16,R.capabilities.getMaxAnisotropy());for(const t of[jh,hoog,stilA,stilV])t.anisotropy=glx8;
+  let A;try{A=await Promise.all([haal('zee.webp',vl),haal('zeem.webp',vl),haal('env.webp',vl),haal('envm.jpg',vl),haal('s1.webp'),haal('s2.webp'),haal('s3.webp'),haal('s5.webp'),haal('s9.webp'),haal('s14.webp'),haal('v7.webp'),haal('v3.webp'),haal('ao.webp',glx),haal('toetsen.webp',glx),haal(`scherm/jh${kl}.webp`,glx),haal(EN?'scherm/hoogland-klein-en.webp':'scherm/hoogland-klein.webp',{...glx,flipY:false}),haal(`scherm/stil${EN?'-en':''}${kl}.webp`,glx),haal('dag.webp',vl),nogEens(()=>maakKoptelefoon(T))])}catch(e){console.warn(e);return null}
+  const [zee,zeem,env,envm,s1,s2,s3,s5,s9,s14,v7,v3,ao,toetsen,jh,hoog,stilA,dag,kop]=A;
+  const maxT=R.capabilities.maxTextureSize,glx8=Math.min(klein?8:16,R.capabilities.getMaxAnisotropy());for(const t of[jh,hoog,stilA])t.anisotropy=glx8;
   const ruis=(()=>{const n=256,a=new Uint8Array(n*n*4),H=(x,y,s)=>{let h=(x*374761393+y*668265263+s*1274126177)|0;h=Math.imul(h^(h>>>13),1274126177);return((h^(h>>>16))>>>0)/4294967296},vn=(x,y,p,s)=>{const i=Math.floor(x),j=Math.floor(y),u=glad(x-i),w=glad(y-j),m=k=>((k%p)+p)%p;return lerp(lerp(H(m(i),m(j),s),H(m(i+1),m(j),s),u),lerp(H(m(i),m(j+1),s),H(m(i+1),m(j+1),s),u),w)};
     for(let y=0;y<n;y++)for(let x=0;x<n;x++)for(let c=0;c<2;c++){let f=4,k=.5,r=0,t=0;for(let o=0;o<4;o++){r+=k*vn(x/n*f,y/n*f,f,c*9+o);t+=k;f*=2;k*=.5}a[(y*n+x)*4+c]=clamp((r/t-.5)*1.7+.5)*255}
     const t=new T.DataTexture(a,n,n);t.wrapS=t.wrapT=T.RepeatWrapping;t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter;t.generateMipmaps=true;t.needsUpdate=true;return t})();
@@ -136,7 +136,7 @@ async function maakWereld(){
   /* omgeving voor weerspiegeling */
   const se=new T.Scene();se.add(new T.Mesh(new T.SphereGeometry(10,48,24),new T.ShaderMaterial({uniforms:{...G,tE:{value:env},tEm:{value:envm}},vertexShader:'varying vec3 r;void main(){r=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:OMG,side:T.BackSide,depthWrite:false})));
   const pm=new T.PMREMGenerator(R);sc.environment=pm.fromScene(se,.008,.1,50).texture;
-  const key=new T.DirectionalLight(0xfff0de,3.1);key.castShadow=true;key.shadow.mapSize.set(klein?1024:2048,klein?1024:2048);Object.assign(key.shadow.camera,{left:-27,right:27,top:27,bottom:-27,near:1,far:130});key.shadow.bias=-.0006;key.shadow.normalBias=.05;key.shadow.radius=5;sc.add(key,key.target);
+  const key=new T.DirectionalLight(0xfff4e8,2.5);key.castShadow=true;key.shadow.mapSize.set(klein?1024:2048,klein?1024:2048);Object.assign(key.shadow.camera,{left:-27,right:27,top:27,bottom:-27,near:1,far:130});key.shadow.bias=-.0006;key.shadow.normalBias=.05;key.shadow.radius=5;sc.add(key,key.target);
 
   /* schermbeeld */
   const rs=new T.WebGLRenderTarget(klein?256:512,klein?160:320,{generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter,depthBuffer:false}); // alleen voor de weerschijn op het toetsenbord
@@ -144,16 +144,16 @@ async function maakWereld(){
   /* de motionsite speelt live, als vectorbeeld */
   const RT=window.maakRitme(window.gsap),rk=RT.kaart(klein?1.15:2),tL=new T.CanvasTexture(rk.doek);tL.anisotropy=glx8;tL.colorSpace=T.NoColorSpace;const v4s=(n,l)=>({value:Array.from({length:n},(_,i)=>new T.Vector4(...(l?l[i]:[0,0,1,1])))}),ur={tL:{value:tL},uRa:v4s(12,rk.uv),uRb:v4s(12,rk.lb),uRs:v4s(8),uRi:{value:new Float32Array(9)},uRu:{value:new Float32Array(14)},uRt:{value:new T.Vector4()},uRq:{value:new T.Vector4()},uRc:{value:new T.Vector4()}};let ritT=0;
   /* koptelefoon in een eigen 3D-beeld */
-  const r3=new T.WebGLRenderTarget(klein?1290:2048,klein?762:1210,{type:T.HalfFloatType,samples:4,generateMipmaps:false,minFilter:T.LinearFilter}),kop=maakKoptelefoon(T),s3d=new T.Scene(),c3=new T.PerspectiveCamera(26,1280/756,1,300);s3d.add(kop.groep);s3d.environment=studioLicht(T,R);{const l=new T.DirectionalLight(0xffffff,2);l.position.set(-14,24,20);l.castShadow=true;l.shadow.mapSize.set(klein?512:1024,klein?512:1024);Object.assign(l.shadow.camera,{left:-20,right:20,top:20,bottom:-20});l.shadow.bias=-.0008;l.shadow.normalBias=.05;s3d.add(l)}
-  const hx=h=>new T.Vector3(...[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255)),BG={};for(const k in STILBG)BG[k]=STILBG[k].map(hx);
+  const r3=new T.WebGLRenderTarget(klein?1290:2048,klein?762:1210,{type:T.HalfFloatType,samples:4,generateMipmaps:false,minFilter:T.LinearFilter}),s3d=new T.Scene(),c3=new T.PerspectiveCamera(26,1280/756,1,300);s3d.add(kop.groep);s3d.environment=studioLicht(T,R);{const l=new T.DirectionalLight(0xffffff,2);l.position.set(-14,24,20);l.castShadow=true;l.shadow.mapSize.set(klein?512:1024,klein?512:1024);Object.assign(l.shadow.camera,{left:-32,right:32,top:32,bottom:-32});l.shadow.bias=-.0008;l.shadow.normalBias=.05;s3d.add(l)}
+  const hx=h=>new T.Vector3(...[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255)),BG={};for(const k in STILBG)BG[k]=STILBG[k].map(hx);kop.kleur('grafiet');
   /* voorbeeld van het formulier */
   const vb=tekenaar(dag.image,klein?1:1.6),tC=new T.CanvasTexture(vb.cC);tC.anisotropy=glx8;tC.colorSpace=T.NoColorSpace;const tN=new T.CanvasTexture(vb.cN);tN.anisotropy=glx8;tN.colorSpace=T.NoColorSpace;
-  const us={...ur,tJ:{value:jh},tH:{value:hoog},tS:{value:r3.texture},tSa:{value:stilA},tSv:{value:stilV},tC:{value:tC},tN:{value:tN},tBalk:{value:tBalk},uA:{value:0},uBk:{value:0},uMx:{value:0},uSc:{value:0},uHh:{value:.2},uBg:{value:BG.klei[0].clone()},uBw:{value:BG.klei[1].clone()},uMu:{value:new T.Vector2(-1,0)}};
+  const us={...ur,tJ:{value:jh},tH:{value:hoog},tS:{value:r3.texture},tSa:{value:stilA},tC:{value:tC},tN:{value:tN},tBalk:{value:tBalk},uA:{value:0},uBk:{value:0},uMx:{value:0},uSc:{value:0},uHh:{value:.2},uBg:{value:BG.grafiet[0].clone()},uBw:{value:BG.grafiet[1].clone()},uIn:{value:BG.grafiet[2].clone()},uMu:{value:new T.Vector2(-1,0)}};
   const SG=SCHERM(RT.GLSL),zetHoog=(t,w,h)=>{us.tH.value=t;us.uHh.value=756/1280*w/h};zetHoog(hoog,hoog.image.width,hoog.image.height);
   const ss=new T.Scene();{const m=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({uniforms:us,vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:SG+'varying vec2 v;void main(){gl_FragColor=vec4(scherm(v,dFdx(v),dFdy(v)),1.);}',depthTest:false,depthWrite:false}));m.frustumCulled=false;ss.add(m)}const c0=new T.Camera();
-  const lap=await nogEens(()=>maakLaptop(T,{bin:'img/laptop.json',ao,toetsen,scherm:rs.texture,bron:{u:us,glsl:SG}}));stap();sc.add(lap.groep);
+  const lap=await nogEens(()=>maakLaptop(T,{bin:'img/laptop.json?v=1',ao,toetsen,scherm:rs.texture,bron:{u:us,glsl:SG}}));stap();sc.add(lap.groep);
   /* zachte schaduw op de wolken onder de laptop */
-  const sch=new T.Mesh(new T.PlaneGeometry(76,52),new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{uO:{value:0}},vertexShader:'varying vec2 v;void main(){v=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec2 v;uniform float uO;void main(){float a=smoothstep(1.,.12,length(v));gl_FragColor=vec4(.10,.27,.52,a*a*uO);}'}));sch.rotation.x=-Math.PI/2+.12;sch.renderOrder=1;scA.add(sch);
+  const sch=new T.Mesh(new T.PlaneGeometry(76,52),new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{uO:{value:0}},vertexShader:'varying vec2 v;void main(){v=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec2 v;uniform float uO;void main(){float a=smoothstep(1.,.12,length(v));gl_FragColor=vec4(0.,0.,0.,a*a*uO);}'}));sch.rotation.x=-Math.PI/2+.12;sch.renderOrder=1;scA.add(sch);
 
   /* losse wolken: een vlucht waar je doorheen gaat */
   const KW=[s1,s2,s3,s5,s9,s14,v7,v3],MA=[[96,64],[96,64],[92,61],[98,65],[120,42],[120,42],[150,52],[130,87]],pl=new T.PlaneGeometry(1,1),PL=[];
@@ -213,8 +213,8 @@ async function maakWereld(){
     const q=j=>clamp((y-SEC[j][0])/Math.max(1,SEC[j][1]));let mu=[-1,0];
     if(nu===1||us.uA.value===1){const p=q(0);us.uSc.value+=(scrolHoog(p)-us.uSc.value)*(still?1:1-Math.exp(-dt*9));mu=muisBij(1,p)}
     if(nu===2||us.uA.value===2){if(!still)ritT+=dt;RT.zet(still?1.45:ritT);RT.vul(us)}
-    if((nu===3||nu===5||us.uA.value===3)&&beurt(1)){kopDt=klein&&!still?dt*2:dt;const c=nu===5,p=c?0:q(2),r=clamp((p-.36)/.48),o=still?0:glad(clamp(r/.34))*(1-glad(clamp((r-.62)/.26))),kl=c?'lucht':stilKleur(p);kop.kleur(c?'krijt':kl);kop.tik(still?9:kopDt);const m=still?1:1-Math.exp(-kopDt*6);us.uBg.value.lerp(BG[kl][0],m);us.uBw.value.lerp(BG[kl][1],m);
-      kop.open(o);kop.groep.rotation.set(.06,-.62+zw3()*.24*(1-o)+r*1.35+dr*.5+o*.15,0);kop.groep.position.set(0,.1-o*.8,0);c3.position.set(0,2,62+o*18);c3.lookAt(0,.4,0);const oc=R.getClearColor(new T.Color()),oa=R.getClearAlpha();R.setClearColor(0,0);R.shadowMap.needsUpdate=!klein||tel%4===1||alles>0;R.setRenderTarget(r3);R.clear();R.render(s3d,c3);R.setClearColor(oc,oa)}
+    if((nu===3||nu===5||us.uA.value===3)&&beurt(1)){kopDt=klein&&!still?dt*2:dt;const c=nu===5,p=c?0:q(2),r=clamp((p-.36)/.48),o=still?0:clamp(r/.40)*(1-glad(clamp((r-.58)/.30))),kl=c?'grafiet':stilKleur(p);kop.kleur(kl);kop.tik(still?9:kopDt);const m=still?1:1-Math.exp(-kopDt*6);us.uBg.value.lerp(BG[kl][0],m);us.uBw.value.lerp(BG[kl][1],m);us.uIn.value.lerp(BG[kl][2],m);
+      kop.open(o);kop.groep.rotation.set(.06,-.62+zw3()*.20*(1-o)+r*(1.05+.35*r)+dr*.5,0);kop.groep.position.set(0,.2-o*1.2,0);c3.position.set(0,2+o*3,55+o*33);c3.lookAt(0,.2+o*2.2,0);const oc=R.getClearColor(new T.Color()),oa=R.getClearAlpha();R.setClearColor(0,0);R.shadowMap.needsUpdate=!klein||tel%4===1||alles>0;R.setRenderTarget(r3);R.clear();R.render(s3d,c3);R.setClearColor(oc,oa)}
     if(nu===3)mu=muisBij(3,q(2));
     if(nu===4||nu===5){const w=vb.teken(tm);if(w==='C')tC.needsUpdate=true;if(w==='N')tN.needsUpdate=true;voorbeeldVers=false}
     us.uMu.value.set(...(still||wis<1?[-1,0]:mu));/* de weerschijn op de toetsen is wazig: op een telefoon hoeft die niet elke tel opnieuw */if(!klein||wis<1||tel%4===1){R.setRenderTarget(rs);R.render(ss,c0);R.setRenderTarget(null)}}
@@ -225,9 +225,9 @@ async function maakWereld(){
   addEventListener('pointerdown',e=>{if(e.target.closest('a,button,input,label,textarea,#form,footer,.stap,dialog')||!e.target.closest('#top,.dienst'))return;px0=e.clientX;py0=e.clientY;lx=px0;if(e.pointerType==='mouse')pak=true;else wacht=true},{passive:true});
   addEventListener('pointerup',()=>pak=wacht=false,{passive:true});addEventListener('pointercancel',()=>{pak=wacht=false},{passive:true});
   let last=0,vy=-1;let k0=0,scherpNu=false,stilT=0,trapD=1,vorS=new Array(9).fill(0);const TR=[1,.8,.66,.66,.5],meetTempo=tempo(4,k=>{const q=Math.min(4,k0+k);dpr=TR[q];maat();const sw=q<3;if(key.castShadow!==sw){key.castShadow=sw;lap.groep.traverse(o=>o.material&&(o.material.needsUpdate=true))}},klein?.0195:.0235);
-  let traag=0,telt=0;function lus(now){if(opFilm&&W3&&W3.R!==R){R.dispose();return}requestAnimationFrame(lus);if(window.__film)return;const raw=(now-last)/1000;if(dlg.open||document.hidden){last=now;return}
+  let traag=0,telt=0;function lus(now){if(opFilm){R.dispose();return}requestAnimationFrame(lus);if(window.__film)return;const raw=(now-last)/1000;if(dlg.open||document.hidden){last=now;return}
     /* helemaal achter het formulier: niets te tekenen, dan typt en scrolt de telefoon lichter */if(plek&&scrollY>plek.f+2&&!opFilm){last=now;return}
-    /* achter de vliegende panelen is de lucht rustig: daar is de helft van de beelden genoeg */const half=klein&&!still&&plek&&scrollY>plek.w+MT.s*.12&&scrollY<plek.w+plek.wh-MT.s*1.05;if(half&&(lus.h=!lus.h))return;last=now;if(++telt>8&&raw<2&&!opFilm){traag=raw>.14?traag+1:Math.max(0,traag-2);if(traag>14)naarFilm()}const dt=Math.min(.05,raw);if(still&&scrollY===vy&&!vuil&&!pak&&Math.abs(dr)<.002)return;
+    /* achter de vliegende panelen is de lucht rustig: daar is de helft van de beelden genoeg */const half=klein&&!still&&plek&&scrollY>plek.w+MT.s*.12&&scrollY<plek.w+plek.wh-MT.s*1.05;if(half&&(lus.h=!lus.h))return;last=now;if(++telt>8&&raw<2&&!opFilm){traag=raw>.14&&!window.__traag?traag+1:Math.max(0,traag-2);if(traag>14)naarFilm()}const dt=Math.min(.05,raw);if(still&&scrollY===vy&&!vuil&&!pak&&Math.abs(dr)<.002)return;
     /* traag toestel: onderweg lichter, maar zodra alles stilstaat één beeld op volle scherpte */
     if(scherpNu){if(scrollY===vy&&!vuil&&!pak&&Math.abs(mx-sx)<.02){if(voorbeeldVers&&us.uBk.value===4)frame(.016);return}scherpNu=false;stilT=0;dpr=trapD;maat()}
     /* van scherpte wisselen vóór het tekenen: daarna zou het beeld één tel leeg zijn */if(!still&&!half&&tm>3)meetTempo(raw);
@@ -235,12 +235,12 @@ async function maakWereld(){
     if(dpr<1&&!still){const nu=[cur.x,cur.y,cur.z*.3,cur.ry*20,cur.rx*20,cur.l*.2,us.uSc.value*400,sx*9,dr*20];let b=0;nu.forEach((v,i)=>b+=Math.abs(v-vorS[i]));vorS=nu;const n=us.uBk.value;stilT=b<.03&&wis>=1&&intro>=1&&n!==2&&!(n===4&&toon==='Motion')?stilT+dt:0;if(stilT>.3){trapD=dpr;dpr=1;maat();frame(.001);vuil=false;scherpNu=true}}}
   let rw=innerWidth,rh=innerHeight;addEventListener('resize',()=>{if(innerWidth!==rw||Math.abs(innerHeight-rh)>150||innerWidth>900){rw=innerWidth;rh=innerHeight;maat();vuil=true;scherpNu=false;lus.h=true}});
   document.fonts?.ready.then(()=>{tekenBalk();tBalk.needsUpdate=true;voorbeeldVers=true;meet()});document.fonts?.load('800 40px Anybody').then(()=>voorbeeldVers=true);
-  maat();{/* even meten: te traag, dan meteen lichter beginnen */const g=R.getContext(),b=new Uint8Array(4),meting=()=>{let m=1e9;for(let i=0;i<4;i++){const t=performance.now();frame(.001);g.readPixels(0,0,1,1,g.RGBA,g.UNSIGNED_BYTE,b);m=Math.min(m,performance.now()-t)}return m};if(!window.__film){let m=meting();if(m>170&&!still){R.dispose();return null}if(m>(klein?13:20)){k0=m>(klein?30:45)?2:1;dpr=TR[k0];maat();frame(.001)}}else frame(.001);eerste=true}
+  maat();{/* even meten: te traag, dan meteen lichter beginnen */const g=R.getContext(),b=new Uint8Array(4),meting=()=>{let m=1e9;for(let i=0;i<4;i++){const t=performance.now();frame(.001);g.readPixels(0,0,1,1,g.RGBA,g.UNSIGNED_BYTE,b);m=Math.min(m,performance.now()-t)}return m};if(!window.__film){let m=meting();if(m>170&&!still&&!window.__traag){R.dispose();return null}if(m>(klein?13:20)){k0=m>(klein?30:45)?2:1;dpr=TR[k0];maat();frame(.001)}}else frame(.001);eerste=true}
   /* alles alvast naar de grafische chip, zodat het scrollen niet hapert als een nieuw onderdeel in beeld komt */
-  {for(const t of[...KW,zee,zeem,jh,hoog,stilA,stilV,tBalk,tL,tC,tN])R.initTexture(t);const c=R.getClearColor(new T.Color()),a=R.getClearAlpha();kop.kleur('klei');kop.tik(9);c3.position.set(0,2,62);c3.lookAt(0,.4,0);R.setClearColor(0,0);R.shadowMap.needsUpdate=true;R.setRenderTarget(r3);R.clear();R.render(s3d,c3);R.setRenderTarget(null);R.setClearColor(c,a);R.shadowMap.needsUpdate=true}
-  cv.classList.add('aan');$('#laad').classList.add('af');requestAnimationFrame(t=>{last=t;lus(t)});
+  {for(const t of[...KW,zee,zeem,jh,hoog,stilA,tBalk,tL,tC,tN])R.initTexture(t);const c=R.getClearColor(new T.Color()),a=R.getClearAlpha();kop.tik(9);c3.position.set(0,2,55);c3.lookAt(0,.4,0);R.setClearColor(0,0);R.shadowMap.needsUpdate=true;R.setRenderTarget(r3);R.clear();R.render(s3d,c3);R.setRenderTarget(null);R.setClearColor(c,a);R.shadowMap.needsUpdate=true}
+  cv.classList.add('aan');root.classList.add('leeft');requestAnimationFrame(t=>{last=t;lus(t)});
   /* daarna de scherpe versie van Hoogland, in stroken zodat er niets hapert */
-  (async()=>{try{const b=await(await nogEens(()=>fetch(`img/scherm/hoogland${kl}${EN?'-en':''}.jpg`).then(q=>q.ok?q:Promise.reject(q.status)))).blob(),im=await createImageBitmap(b,{colorSpaceConversion:'none'}),w=im.width,h=im.height;if(h>maxT||R.capabilities.isWebGL2===false)return;const gl=R.getContext(),t=new T.DataTexture(null,w,h,T.RGBAFormat,T.UnsignedByteType);Object.assign(t,{generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter,magFilter:T.LinearFilter,anisotropy:glx8,colorSpace:T.NoColorSpace,flipY:false});t.needsUpdate=true;R.initTexture(t);const g=R.properties.get(t).__webglTexture,st=klein?384:512;
+  (async()=>{try{const b=await(await nogEens(()=>fetch(`img/scherm/hoogland${kl}${EN?'-en':''}.webp`).then(q=>q.ok?q:Promise.reject(q.status)))).blob(),im=await createImageBitmap(b,{colorSpaceConversion:'none'}),w=im.width,h=im.height;if(h>maxT||R.capabilities.isWebGL2===false)return;const gl=R.getContext(),t=new T.DataTexture(null,w,h,T.RGBAFormat,T.UnsignedByteType);Object.assign(t,{generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter,magFilter:T.LinearFilter,anisotropy:glx8,colorSpace:T.NoColorSpace,flipY:false});t.needsUpdate=true;R.initTexture(t);const g=R.properties.get(t).__webglTexture,st=klein?384:512;
     for(let y=0;y<h;y+=st){const n=Math.min(st,h-y),d=await createImageBitmap(im,0,y,w,n);await new Promise(requestAnimationFrame);if(opFilm)return;R.state.bindTexture(gl.TEXTURE_2D,g);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);gl.pixelStorei(gl.UNPACK_ALIGNMENT,4);gl.texSubImage2D(gl.TEXTURE_2D,0,0,y,gl.RGBA,gl.UNSIGNED_BYTE,d);d.close()}
     im.close();await new Promise(requestAnimationFrame);R.state.bindTexture(gl.TEXTURE_2D,g);gl.generateMipmap(gl.TEXTURE_2D);zetHoog(t,w,h);vuil=true;hoog.dispose()}catch(e){console.warn('scherpe versie niet geladen',e)}})();
   return{frame,meet,wek(){vuil=true;eerste=still},kop,s3d,c3,r3,ss,rs,T,R,sc,scA,cam,lap,cur,bg,sch,PL,ul,G,us,VA,VB,K:()=>KF,zetHoog}
@@ -249,9 +249,9 @@ async function maakWereld(){
 /* ───── Werkwijze: panelen vliegen je uit de wolken tegemoet ───── */
 const stappen=$$('.stap'),mist=$$('.mist'),diensten=$$('.dienst').map(d=>({d,tk:d.querySelector('.tk'),kn:d.querySelector('.in')})),logo=$('.logo'),top_=$('#top');let tp=-1;
 /* plekken op de pagina worden één keer gemeten; tijdens het scrollen hoeft de browser dan niets uit te rekenen */
-let plek=null;const meetPlek=()=>{MT.meet();const y=scrollY,t=e=>e.getBoundingClientRect().top+y,w=$('#werkwijze');const fr=$('#form').getBoundingClientRect();plek={w:t(w),wh:w.offsetHeight,c:t($('#contact')),f:fr.width>innerWidth-4?fr.top+y:1e9,d:diensten.map(q=>[t(q.d),q.d.offsetHeight])}};
+let plek=null;const meetPlek=()=>{MT.meet();const y=scrollY,t=e=>e.getBoundingClientRect().top+y,w=$('#werkwijze');const fr=$('#form').getBoundingClientRect();plek={w:t(w),wh:w.offsetHeight,c:t($('#contact')),a:t($('#aanpak')),ah:$('#aanpak').offsetHeight,f:fr.width>innerWidth-4?fr.top+y:1e9,d:diensten.map(q=>[t(q.d),q.d.offsetHeight])}};
 const zetStijl=(e,k,v)=>{const m=e._s||(e._s={});if(m[k]!==v){m[k]=v;k[0]==='-'?e.style.setProperty(k,v):e.style[k]=v}};
-const TEL=Math.min(innerWidth,innerHeight)<600;function tunnel(dt){if(still||root.classList.contains('plat'))return;if(!plek)meetPlek();const H=MT.s,st=plek.w-scrollY;if(st>H*1.2||st+plek.wh<-60)return;const d=clamp(-st/(plek.wh-H))*4.05-.12;tp=tp<0?d:tp+(d-tp)*(1-Math.exp(-dt*9));
+const TEL=Math.min(innerWidth,innerHeight)<600;function tunnel(dt){if(still)return;if(!plek)meetPlek();const H=MT.s,st=plek.w-scrollY;if(st>H*1.2||st+plek.wh<-60)return;const d=clamp(-st/(plek.wh-H))*4.05-.12;tp=tp<0?d:tp+(d-tp)*(1-Math.exp(-dt*9));
   stappen.forEach((e,i)=>{const l=tp-i,laatste=i===3;/* 0..1: binnenkomen, vasthouden, voorbijvliegen */
     if(l<-.42||(l>1.12&&!laatste)){zetStijl(e,'visibility','hidden');return}zetStijl(e,'visibility','visible');const in_=clamp((l+.42)/.52),ei=1-(1-in_)**3,uit=laatste?0:clamp((l-.80)/.32),eu=uit*uit;
     const z=lerp(-3400,0,ei)+clamp((l-.1)/.7)*46+eu*520,y=lerp(220,0,ei)-eu*H*1.12,rx=lerp(16,0,ei)+eu*34,ry=(1-ei)*(i%2?-26:26)+px*3;
@@ -259,32 +259,34 @@ const TEL=Math.min(innerWidth,innerHeight)<600;function tunnel(dt){if(still||roo
 let px=0,py=0;addEventListener('pointermove',e=>{if(e.pointerType==='mouse'){px=e.clientX/innerWidth*2-1;py=e.clientY/innerHeight*2-1}},{passive:true});
 
 /* ───── Tekst die meebeweegt, in dezelfde tel als de laptop ───── */
-let ty=-1;
-function teksten(){if(!plek)meetPlek();const H=MT.s,y=scrollY,stil=still||root.classList.contains('plat');ty=y;
+let ty=-1;const zin=$('#zin'),woorden=[...zin.children];
+function teksten(){if(!plek)meetPlek();const H=MT.s,y=scrollY,stil=still;ty=y;
   diensten.forEach(({tk,kn},i)=>{if(stil){zetStijl(tk,'opacity','');zetStijl(tk,'visibility','');zetStijl(tk,'translate','');zetStijl(kn,'opacity','0');zetStijl(kn,'visibility','hidden');return}const [t,h]=plek.d[i],r=t-y;if(r>H*1.5||r<-h-H)return;const p=-r/Math.max(1,h-H),o=(1-clamp((p-.19)/.09))*(1-clamp((r/H-.10)/.34)),b=clamp((p-.36)/.05)*(1-clamp((p-.87)/.04));zetStijl(tk,'opacity',o.toFixed(3));zetStijl(tk,'visibility',o<.02?'hidden':'visible');zetStijl(tk,'translate',`0 ${(-(1-o)*50).toFixed(1)}px`);zetStijl(kn,'opacity',b.toFixed(3));zetStijl(kn,'visibility',b<.02?'hidden':'visible')});
   if(!still){const o=1-clamp((y/H-.16)/.34);zetStijl(top_,'opacity',o.toFixed(3));zetStijl(top_,'visibility',o<.02?'hidden':'visible')}else{zetStijl(top_,'opacity','');zetStijl(top_,'visibility','')}
+  /* de zin: woord voor woord komt er licht op */
+  if(!stil&&y>plek.a-H&&y<plek.a+plek.ah){const p=clamp((y-plek.a+H*.12)/(plek.ah-H*1.13)),n=woorden.length;woorden.forEach((e,i)=>zetStijl(e,'opacity',(.10+.90*clamp(p*(n+4)-i)/1).toFixed(2)));const w=clamp((plek.a+plek.ah-y-H*.62)/(H*.42));zetStijl(zin,'opacity',w.toFixed(3));zetStijl(zin,'translate',`0 ${(-(1-w)*90).toFixed(1)}px`)}else if(stil){woorden.forEach(e=>zetStijl(e,'opacity','1'));zetStijl(zin,'opacity','1');zetStijl(zin,'translate','')}
   const w=plek.c-y<70&&innerWidth>760;zetStijl(logo,'opacity',w?'0':'');zetStijl(logo,'visibility',w?'hidden':'')}
-let tl=0;const klok=now=>{requestAnimationFrame(klok);if(window.__film)return;tunnel(Math.min(.05,(now-tl)/1000||.016));tl=now;if(scrollY!==ty)teksten()};requestAnimationFrame(klok);
+let tl=0;const klok=now=>{requestAnimationFrame(klok);if(window.__film)return;tunnel(Math.min(.05,(now-tl)/1000||.016));tl=now;if(scrollY!==ty){teksten();FOTO.tik(scrollY)}};requestAnimationFrame(klok);
 let pw=innerWidth,ph=innerHeight;addEventListener('resize',()=>{if(innerWidth!==pw||Math.abs(innerHeight-ph)>150||innerWidth>900){pw=innerWidth;ph=innerHeight;meetPlek();ty=-1}});addEventListener('load',()=>{meetPlek();ty=-1});document.fonts?.ready.then(()=>{meetPlek();ty=-1});
 /* plaatjes verderop alvast uitpakken, dan hapert het scrollen daar niet */
 addEventListener('load',()=>setTimeout(()=>$$('.stap img').forEach((i,k)=>setTimeout(()=>{i.loading='eager';i.decode?.().catch(()=>{})},k*350)),2500));
-let ctx=null;
-function regie(){ctx?.revert();ctx=null;root.classList.toggle('still',still);$('#aan').hidden=!still;$('#rust').textContent=still?vt('Zet beweging aan'):vt('Zet beweging uit');$('#rust').setAttribute('aria-pressed',still);
-  if(window.gsap&&window.ScrollTrigger){gsap.registerPlugin(ScrollTrigger);ScrollTrigger.config({ignoreMobileResize:true});
-    if(!still)ctx=gsap.context(()=>{gsap.fromTo('#zin span',{opacity:.0},{opacity:1,duration:.5,stagger:.12,ease:'none',scrollTrigger:{trigger:'#aanpak',start:'top 12%',end:'bottom 125%',scrub:.4}});gsap.to('#zin',{opacity:0,y:-90,ease:'none',scrollTrigger:{trigger:'#aanpak',start:'bottom 108%',end:'bottom 70%',scrub:true}})});
-    ScrollTrigger.refresh()}
-  meetPlek();teksten();W3?.meet();W3?.wek()}
+function regie(){root.classList.toggle('still',still);$('#aan').hidden=!still;$('#rust').textContent=still?vt('Zet beweging aan'):vt('Zet beweging uit');$('#rust').setAttribute('aria-pressed',still);meetPlek();ty=-1;teksten();W3?.meet();W3?.wek()}
 $('#rust').onclick=$('#aan').onclick=()=>{still=!still;jhBewaar('blijvend','jh-still',still?'1':'0');regie()};mq.addEventListener?.('change',()=>{if(store.get('jh-still')===null){still=mq.matches;regie()}});
 regie();
-/* start: echte 3D, anders de filmversie met dezelfde scroll-animaties, en pas als ook dat niet lukt een stilstaand beeld */
-const klaar=w=>{W3=window.__jh=w;w.meet();window.ScrollTrigger?.addEventListener('refresh',()=>W3===w&&w.meet());root.classList.remove('plat');$('#laad').classList.add('af');teksten()};
-const staat={get still(){return still},get toon(){return toon},get vers(){return voorbeeldVers},set vers(v){voorbeeldVers=v},get getypt(){return!!(F.naam.value.trim()||F.idee.value.trim())}};
-let opFilm=false;
-async function naarFilm(){if(opFilm)return;opFilm=true;
-  try{if(!window.maakFilm)await nogEens(()=>new Promise((ok,nee)=>{const s=document.createElement('script');s.src='film.js?v=6';s.onload=ok;s.onerror=nee;document.head.append(s)}));
-    klaar(await window.maakFilm({$,clamp,glad,lerp,nogEens,sleutels,tekenaar,staat,MT,tempo,balkKaart,scrolHoog,muisBij,stilKleur,STILBG,siteOp}))}
-  catch(e){console.error(e);W3=window.__jh=null;root.classList.add('plat');$('#laad').classList.add('af');teksten()}}
-if(new URLSearchParams(location.search).has('film'))naarFilm();
-else maakWereld().catch(e=>{console.error(e);return null}).then(w=>{if(opFilm)return;w?klaar(w):naarFilm()});
+/* ───── Foto's: staan er meteen, en blijven staan op toestellen zonder grafische chip. Ze lopen net zo mee met je scroll ───── */
+const FOTO=(()=>{const vak=$('#fotos'),staand=()=>innerWidth/innerHeight<.95,L=[$('#lucht img')];let vol=false,K=[];
+  const haal=()=>{if(vol)return;vol=true;for(let i=1;i<8;i++){const m=new Image();m.alt='';m.decoding='async';m.src=`img/pro/${i}${staand()?'-tel':''}.webp?v=1`;vak.append(m);L[i]=m}ty=-1};
+  const meet=()=>{const H=MT.s,d=plek.d;K=[[0,0]];d.forEach(([t,h],i)=>{const l=h-H;K.push([t+l*.12,1+i*2],[t+l*.42,2+i*2],[t+l*.88,2+i*2])});K.push([plek.a+H*.2,7],[plek.c-H*.9,7],[plek.c-H*.1,0],[1e9,0])};
+  return{haal,tik(y){if(!vol||W3)return;meet();let i=0;while(i<K.length-2&&y>=K[i+1][0])i++;const[a,p]=K[i],[b,q]=K[i+1],u=still?(y-a>b-y?1:0):glad(clamp(((y-a)/Math.max(1,b-a)-.25)/.5));
+    L.forEach((m,j)=>{const o=j===p?1:j===q?u:0;zetStijl(m,'opacity',o.toFixed(3));zetStijl(m,'visibility',o<.01?'hidden':'visible');zetStijl(m,'zIndex',j===q&&p!==q?'2':'1');zetStijl(m,'scale',still||p===q?'1':(j===p?1+.10*u:j===q?1.05-.05*u:1).toFixed(4))})}}})();
+const klaar=w=>{W3=window.__jh=w;w.meet();teksten()};let opFilm=false;
+function naarFilm(){if(opFilm)return;opFilm=true;W3=window.__jh=null;$('#beeld').classList.remove('aan');root.classList.remove('leeft');root.classList.add('foto');FOTO.haal();ty=-1}
+/* is er een echte grafische chip? Zo niet, dan zijn de foto's mooier en veel lichter */
+const chip=()=>{try{const g=document.createElement('canvas').getContext('webgl2');if(!g)return false;const e=g.getExtension('WEBGL_debug_renderer_info'),n=e?g.getParameter(e.UNMASKED_RENDERER_WEBGL):'';g.getExtension('WEBGL_lose_context')?.loseContext();return!/swiftshader|llvmpipe|software|basic render/i.test(n)}catch{return false}};
+const wacht=u=>new Promise((ok,nee)=>{const e=document.createElement('script');e.src=u;e.onload=ok;e.onerror=nee;document.head.append(e)});
+async function start(){const q=new URLSearchParams(location.search);if(q.has('foto')||!(q.has('3d')||chip()))return naarFilm();
+  try{const [T]=await Promise.all([import('./lib/three.js?v=160'),...['lib/gsap.js','laptop.js?v=4','kop3d.js?v=1','ritme-beeld.js?v=5'].map(u=>nogEens(()=>wacht(u)))]);window.THREE=T;const w=await maakWereld();if(opFilm)return;w?klaar(w):naarFilm()}catch(e){console.error(e);naarFilm()}}
+/* eerst de pagina zelf, daarna pas het zware werk */
+const straks=()=>(window.requestIdleCallback||(f=>setTimeout(f,60)))(start,{timeout:900});document.readyState==='complete'?straks():addEventListener('load',straks);
 window.__tunnel=tunnel;
 }

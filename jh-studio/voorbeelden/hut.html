@@ -5,7 +5,7 @@
 <script src="../verhuis.js"></script>
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#111111">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@400..900&family=Public+Sans:wght@400..700&display=swap">
+<link rel="preload" href="../lib/bigshoulders.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="../lib/publicsans.woff2" as="font" type="font/woff2" crossorigin><style>@font-face{font-family:"Big Shoulders Display";src:url(../lib/bigshoulders.woff2) format("woff2");font-weight:400 900;font-display:swap}@font-face{font-family:"Public Sans";src:url(../lib/publicsans.woff2) format("woff2");font-weight:400 700;font-display:swap}</style>
 <style>
 :root{--rood:#d5202c;--g:max(20px,4vw)}*{box-sizing:border-box;min-width:0}html{background:#16110d;-webkit-tap-highlight-color:transparent}body{margin:0;color:#fff;font:450 18px/1.5 "Public Sans",sans-serif;overflow-x:clip}h1,h2,p{margin:0}
 a,button{font:inherit;color:inherit;touch-action:manipulation}:focus-visible{outline:3px solid #fff;outline-offset:3px}
@@ -32,5 +32,5 @@ header{position:fixed;z-index:5;inset:0 0 auto;display:flex;justify-content:spac
 <main id="baan"><div id="meet"></div><div id="teksten"></div></main>
 <nav id="lijn" aria-label="Ruimtes in de hut" hidden></nav>
 <p id="laad" role="status">De hut wordt klaargezet</p>
-<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script><script src="hutten.js?v=3"></script><script src="hut.js?v=3"></script><script src="rondleiding.js?v=6"></script>
+<script src="../lib/three-umd.js?v=160"></script><script src="hutten.js?v=3"></script><script src="hut.js?v=3"></script><script src="rondleiding.js?v=6"></script>
 </body></html>

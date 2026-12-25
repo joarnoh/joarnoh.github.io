@@ -11,6 +11,7 @@
   kies(new URLSearchParams(location.search).get('pakket'));
   document.querySelectorAll('[data-pakket]').forEach(a=>a.addEventListener('click',e=>{if(e.metaKey||e.ctrlKey||e.shiftKey)return;e.preventDefault();kies(a.dataset.pakket);history.replaceState(null,'',`?pakket=${a.dataset.pakket}#contact`);$('#contact').scrollIntoView({behavior:rustig.matches?'auto':'smooth'});const doel=matchMedia('(hover:hover)').matches?F.naam:$('#contact h2');if(doel!==F.naam)doel.tabIndex=-1;setTimeout(()=>doel.focus({preventScroll:true}),rustig.matches?0:700)}));
   /* de bedrijfsnaam die je bij het voorbeeld hebt getypt */
+  {const m=location.hash.match(/^#contact&naam=(.+)$/);if(m){try{F.naam.value=decodeURIComponent(m[1]).slice(0,40)}catch{}history.replaceState(null,'',location.pathname+location.search+'#contact');requestAnimationFrame(()=>$('#contact').scrollIntoView())}}
   try{const n=sessionStorage.getItem('jh-naam');if(n&&!F.naam.value)F.naam.value=n.slice(0,40)}catch{}
   const fout=(k,m)=>{F[k].setAttribute('aria-invalid',m?'true':'false');$(k==='naam'?'#f1':'#f2').textContent=m};
   $('#form').addEventListener('input',e=>{const t=e.target;if(t.id==='naam'&&t.value.trim())fout('naam','');if(t.id==='mail'&&t.validity.valid)fout('mail','');$('#klaar').textContent=''});
