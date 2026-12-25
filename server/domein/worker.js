@@ -49,7 +49,7 @@ export default {
         const eigen = await fetch(BRON + MAP + "/404.html").catch(() => null);
         if (eigen?.ok) {
           kop.set("Content-Type", "text/html; charset=utf-8");
-          for (const naam of ["Content-Length", "Content-Encoding", "ETag", "Last-Modified"]) kop.delete(naam);
+          for (const naam of ["Content-Length", "Content-Encoding", "ETag", "Last-Modified", "Content-Security-Policy"]) kop.delete(naam);
           return new Response(eigen.body, { status: 404, headers: kop });
         }
       }
