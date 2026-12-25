@@ -68,6 +68,7 @@ async function start(){
   let b0=0;const maat=()=>{S.maat();standen();vuil=4};addEventListener('resize',()=>{if(innerWidth===b0&&klein){meetSecties();return}b0=innerWidth;maat()});addEventListener('load',meetSecties);b0=innerWidth;maat();
   await(R.compileAsync?.(sc,cam)??0);for(const m of Object.values(K.M))for(const x of[m.map,m.normalMap])if(x?.image)R.initTexture(x);
   let vorig=performance.now(),glad=.016,tijd=0;const stap=dt=>{tijd+=dt;let m=beeld(dt,tijd);if(vuil){vuil--;m=true}return S.teken(m)};
+  addEventListener('pagehide',()=>{R.dispose();R.forceContextLoss()},{once:true});addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
   stap(.016);stap(.016);window.gestart=1;root.classList.add('klaar');
   (function lus(n){requestAnimationFrame(lus);const e=n-vorig;vorig=n;if(document.hidden||e>400||scrollY>eind+20)return;glad+=(Math.min(.05,Math.max(0,e)/1000)-glad)*.25;if(stap(glad))S.meet(e)})(vorig);
   window.__s={S,K,get p(){return p},set p(v){p=v;vp=0;vuil=6},plaats,stap,nu,kies}}

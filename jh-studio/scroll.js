@@ -29,7 +29,7 @@
       const orde=[];for(const s of[8,4,2,1])for(let i=0;i<n;i+=s)if(!orde.includes(i))orde.push(i);orde.splice(1,0,n-1);
       let j=0;const loper=async()=>{while(j<orde.length){const i=orde[j++];try{const r=await fetch(`img/reeks/${String(i).padStart(2,'0')}.webp?v=1`);B[i]=await createImageBitmap(await r.blob());laatst=-1;teken(nu)}catch{}}};for(let q=0;q<4;q++)loper()};
     const dicht=f=>new IntersectionObserver((e,o)=>{if(e.some(q=>q.isIntersecting)){o.disconnect();f()}},{rootMargin:'120% 0px'}).observe(vak);
-    const start=()=>{if(!/[?&]3d/.test(location.search)&&!chip())return dicht(beelden);import('./reeks3d.js?v=1').then(m=>m.maak(raam)).then(f=>{vak._vast=f;f(nu)}).catch(e=>{console.warn(e);dicht(beelden)})};
+    const start=()=>{if(!/[?&]3d/.test(location.search)&&!chip())return dicht(beelden);import('./reeks3d.js?v=2').then(m=>m.maak(raam)).then(f=>{vak._vast=f;f(nu)}).catch(e=>{console.warn(e);dicht(beelden)})};
     /* het laden gebeurt terwijl je nog bovenaan staat, dan merk je er niets van */
     const straks=()=>(window.requestIdleCallback||(f=>setTimeout(f,200)))(start,{timeout:1500});document.readyState==='complete'?straks():addEventListener('load',straks)}
 

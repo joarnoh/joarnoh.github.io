@@ -16,10 +16,14 @@
   let D=1,k0=0;const TR=[1,.82,.68,.56,.46],D0=()=>Math.min(devicePixelRatio||1,klein?2.4:2,Math.sqrt((klein?2.1e6:7e6)/(innerWidth*Math.max(innerHeight,H))));
   /* verlaagt de scherpte alleen als dat echt sneller is; in de spaarstand van een telefoon helpt het niet en blijft alles scherp */
   const tempo=(stappen,zet)=>{let som=0,n=0,k=0,voor=0,vast=false,over=30;return raw=>{if(vast||raw>.3)return;if(over>0){over--;return}som+=raw;if(++n<48)return;const g=som/n;som=n=0;if(voor){if(g>voor*.88){zet(--k);vast=true;return}voor=0}if(g>(klein?.0195:.0235)){if(k>=stappen){vast=true;return}voor=g;zet(++k);over=12}}};
+  /* lukt 3D niet omdat het geheugen nog vol zit van de vorige pagina, dan één keer opnieuw proberen */
+  const opnieuw=()=>{try{const k='jh-hut-opnieuw',t=+sessionStorage.getItem(k)||0;if(Date.now()-t<60000)return false;sessionStorage.setItem(k,Date.now());setTimeout(()=>location.reload(),350);return true}catch{return false}};
+  /* alleen een toestel zonder echte grafische chip krijgt meteen de foto's */
+  const chip=R=>{try{const g=R.getContext(),e=g.getExtension('WEBGL_debug_renderer_info');return!e||!/swiftshader|llvmpipe|software|basic render/i.test(g.getParameter(e.UNMASKED_RENDERER_WEBGL))}catch{return true}};
   if(q.has('film'))return zonder3D();
-  try{const c=$('#doek');c.addEventListener('webglcontextlost',e=>{e.preventDefault();zonder3D()});hut=await maakHut({doek:c,basis,pad,klein,voortgang:laatZien,fout:()=>zonder3D(),HUT})}catch(e){console.error(e);return zonder3D()}
+  try{const c=$('#doek');let weg=false;addEventListener('pagehide',()=>{weg=true;hut?.R?.dispose();hut?.R?.forceContextLoss()},{once:true});addEventListener('pageshow',e=>{if(e.persisted)location.reload()});c.addEventListener('webglcontextlost',e=>{e.preventDefault();if(!weg&&!opnieuw())zonder3D()});hut=await maakHut({doek:c,basis,pad,klein,voortgang:laatZien,fout:()=>zonder3D(),HUT})}catch(e){console.error(e);if(opnieuw())return;return zonder3D()}
   /* kort meten en meteen op de goede scherpte beginnen */
-  {const g=hut.R.getContext(),b=new Uint8Array(4),q=beeld.getBoundingClientRect(),meet1=()=>{let m=1e9;for(let i=0;i<4;i++){const t=performance.now();hut.teken(hut.LEN*.2,.001,0);g.readPixels(0,0,1,1,g.RGBA,g.UNSIGNED_BYTE,b);m=Math.min(m,performance.now()-t)}return m};D=D0();hut.maat(Math.round(q.width),Math.round(q.height),D);if(!window.__film){const m=meet1();if(m>150){hut.R.dispose();return zonder3D()}if(m>(klein?13:19)){k0=m>(klein?30:42)?2:1;D=D0()*TR[k0]}}}
+  {const g=hut.R.getContext(),b=new Uint8Array(4),q=beeld.getBoundingClientRect(),meet1=()=>{let m=1e9;for(let i=0;i<4;i++){const t=performance.now();hut.teken(hut.LEN*.2,.001,0);g.readPixels(0,0,1,1,g.RGBA,g.UNSIGNED_BYTE,b);m=Math.min(m,performance.now()-t)}return m};D=D0();hut.maat(Math.round(q.width),Math.round(q.height),D);if(!window.__film){const m=meet1();if(m>150&&!chip(hut.R)){hut.R.dispose();return zonder3D()}if(m>(klein?13:19)){k0=m>(klein?30:42)?2:1;D=D0()*TR[k0]}}}
   start();
   function start(){
     LEN=hut.LEN;const VH=.38;baan.style.height=`calc(${(LEN*VH).toFixed(2)}*100svh + 100svh)`;meet();const at=i=>{const a=Math.floor(i),t=i-a;return hut.wg[a]+(hut.wg[Math.min(a+1,hut.wg.length-1)]-hut.wg[a])*t};
@@ -50,7 +54,7 @@
       if(!beweegt&&hut.soort!=='film'&&(klein||scherp)&&(scherp||rust>1)&&(lus.k=(lus.k||0)+1)%(scherp?5:2))return;
       /* van scherpte wisselen vóór het tekenen: daarna zou het beeld één tel leeg zijn */if(beweegt&&hut.soort!=='film')meetTempo(raw);
       hut.teken(cur,dt,still?0:1);zet();
-      if(raw>.16&&raw<2&&!scherp){if((lus.t=(lus.t||0)+1)>16&&hut.soort!=='film')zonder3D()}else lus.t=Math.max(0,(lus.t||0)-2)};
+      if(raw>.25&&raw<2){if((lus.t=(lus.t||0)+1)>40&&hut.soort!=='film')zonder3D()}else lus.t=Math.max(0,(lus.t||0)-2)};
     hut.teken(cur,.016,0);zet(true);laad.textContent='';beeld.classList.add('klaar');requestAnimationFrame(t=>{last=t;lus(t)});window.__hut={hut,get cur(){return cur},ga(s){cur=doel=s;snel=0},LEN,zet,maat,klein};
   }
 })();
