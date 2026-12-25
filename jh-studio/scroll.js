@@ -21,12 +21,17 @@
   /* vastgezette stukken: --p loopt mee zolang het stuk vaststaat */
   for(const e of $$('[data-vast]'))erbij(e,p=>{e.style.setProperty('--p',p.toFixed(4));e._vast?.(p)},t=>t+(parseFloat(getComputedStyle(e).paddingTop)||0),(t,o,h)=>t+h-o-(parseFloat(getComputedStyle(e).paddingBottom)||0),10);
 
-  /* beeldenreeks: eerst een paar beelden, daarna de rest ertussen */
-  for(const vak of $$('[data-reeks]')){const n=+vak.dataset.reeks,c=vak.querySelector('canvas'),x=c.getContext('2d',{alpha:false}),B=new Array(n).fill(null);let laatst=-1,nu=0;
-    const teken=p=>{nu=p;const i=Math.round(p*(n-1));let k=-1;for(let d=0;d<n&&k<0;d++)k=B[i-d]?i-d:B[i+d]?i+d:-1;if(k<0||k===laatst)return;laatst=k;x.drawImage(B[k],0,0,c.width,c.height);c.classList.add('aan')};vak._vast=teken;
-    const orde=[];for(const s of[8,4,2,1])for(let i=0;i<n;i+=s)if(!orde.includes(i))orde.push(i);orde.splice(1,0,n-1);
-    const haal=async()=>{let j=0;const loper=async()=>{while(j<orde.length){const i=orde[j++];try{const r=await fetch(`img/reeks/${String(i).padStart(2,'0')}.webp?v=1`);B[i]=await createImageBitmap(await r.blob());laatst=-1;teken(nu)}catch{}}};await Promise.all([loper(),loper(),loper(),loper()])};
-    new IntersectionObserver((e,o)=>{if(e.some(q=>q.isIntersecting)){o.disconnect();haal()}},{rootMargin:'120% 0px'}).observe(vak)}
+  /* koptelefoon: echte 3D als er een grafische chip is, anders een reeks beelden */
+  const chip=()=>{try{const g=document.createElement('canvas').getContext('webgl2');if(!g)return false;const e=g.getExtension('WEBGL_debug_renderer_info'),n=e?g.getParameter(e.UNMASKED_RENDERER_WEBGL):'';g.getExtension('WEBGL_lose_context')?.loseContext();return!/swiftshader|llvmpipe|software|basic render/i.test(n)}catch{return false}};
+  for(const vak of $$('[data-reeks]')){let nu=0;vak._vast=p=>{nu=p};const raam=vak.querySelector('.kijkraam');
+    const beelden=()=>{const n=+vak.dataset.reeks,c=vak.querySelector('canvas'),x=c.getContext('2d',{alpha:false}),B=new Array(n).fill(null);let laatst=-1;
+      const teken=p=>{nu=p;const i=Math.round(p*(n-1));let k=-1;for(let d=0;d<n&&k<0;d++)k=B[i-d]?i-d:B[i+d]?i+d:-1;if(k<0||k===laatst)return;laatst=k;x.drawImage(B[k],0,0,c.width,c.height);c.classList.add('aan')};vak._vast=teken;
+      const orde=[];for(const s of[8,4,2,1])for(let i=0;i<n;i+=s)if(!orde.includes(i))orde.push(i);orde.splice(1,0,n-1);
+      let j=0;const loper=async()=>{while(j<orde.length){const i=orde[j++];try{const r=await fetch(`img/reeks/${String(i).padStart(2,'0')}.webp?v=1`);B[i]=await createImageBitmap(await r.blob());laatst=-1;teken(nu)}catch{}}};for(let q=0;q<4;q++)loper()};
+    const dicht=f=>new IntersectionObserver((e,o)=>{if(e.some(q=>q.isIntersecting)){o.disconnect();f()}},{rootMargin:'120% 0px'}).observe(vak);
+    const start=()=>{if(!/[?&]3d/.test(location.search)&&!chip())return dicht(beelden);import('./reeks3d.js?v=1').then(m=>m.maak(raam)).then(f=>{vak._vast=f;f(nu)}).catch(e=>{console.warn(e);dicht(beelden)})};
+    /* het laden gebeurt terwijl je nog bovenaan staat, dan merk je er niets van */
+    const straks=()=>(window.requestIdleCallback||(f=>setTimeout(f,200)))(start,{timeout:1500});document.readyState==='complete'?straks():addEventListener('load',straks)}
 
   /* bedragen lopen op zodra je ze ziet */
   const IO=new IntersectionObserver(l=>l.forEach(q=>{if(!q.isIntersecting)return;IO.unobserve(q.target);const e=q.target,t=e.textContent,m=t.match(/[\d.,]+/);if(!m)return;const doel=+m[0].replace(/\D/g,''),sep=/,/.test(m[0])?',':'.',t0=performance.now();e.style.minWidth=e.offsetWidth+'px';e.setAttribute('aria-label',t);
