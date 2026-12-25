@@ -1,15 +1,15 @@
 /* Gedeelde stijl van de prijzen, de tekstpagina's en het postvak */
-:root{color-scheme:dark;--breed:9999px;--diep:#282829;--nacht:#0f0f10;--sky:#fff;--grafiet:#f6f7f9;--g:max(20px,4.6vw);--e:cubic-bezier(.2,.8,.2,1)}
+:root{color-scheme:dark;--mat:#4d7096;--matl:#b4cbe2;--breed:9999px;--diep:#24282d;--nacht:#0f0f10;--sky:#fff;--grafiet:#f6f7f9;--g:max(20px,4.6vw);--e:cubic-bezier(.2,.8,.2,1)}
 *{box-sizing:border-box;min-width:0}
 html{background:#0f0f10;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
 body{margin:0;color:#fff;font:450 18px/1.55 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
 h1,h2,h3,p,ul,table{margin:0;padding:0}h1,h2,h3{font-family:Anybody,"Arial Black",sans-serif;font-weight:760;font-stretch:112%;line-height:.98;letter-spacing:-.028em;text-wrap:balance}
 a{color:inherit}button,input,textarea{font:inherit;color:inherit}button,a,label{touch-action:manipulation}[hidden]{display:none!important}
 :focus-visible{outline:3px solid #fff;outline-offset:3px}
-.knop{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:54px;padding:0 28px;border:0;border-radius:27px;background:var(--grafiet);color:#1d1d1e;font-weight:650;text-decoration:none;cursor:pointer;transition:transform .25s var(--e),background-color .25s}
+.knop{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:54px;padding:0 28px;border:0;border-radius:27px;background:var(--grafiet);color:#1a1d21;font-weight:650;text-decoration:none;cursor:pointer;transition:transform .25s var(--e),background-color .25s}
 .knop:active{transform:scale(.96)}@media(hover:hover){.knop:hover{background:#dfe3ea}}
-.skip{position:fixed;left:16px;top:-90px;z-index:30;background:#fff;color:#1d1d1e;padding:14px 20px}.skip:focus{top:16px}
+.skip{position:fixed;left:16px;top:-90px;z-index:30;background:#fff;color:#1a1d21;padding:14px 20px}.skip:focus{top:16px}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 /* tekstpagina's: privacy en voorwaarden in dezelfde grijstinten als de hoofdpagina */
-.tekstblad{background:linear-gradient(#282829,#1d1d1e 900px);min-height:100vh}.tekstblad main{padding:clamp(110px,16vh,170px) var(--g) 90px;max-width:calc(760px + 2*var(--g))}.tekstblad h1{font-size:clamp(40px,7vw,84px);margin-bottom:22px}.tekstblad h2{font-size:clamp(25px,3vw,34px);line-height:1.08;margin:52px 0 14px}.tekstblad p,.tekstblad li{max-width:66ch;text-wrap:pretty}.tekstblad p+p{margin-top:14px}.tekstblad ul{padding-left:1.15em;margin:12px 0}.tekstblad li{margin:8px 0}.tekstblad .datum{color:#c3c7cf}.tekstblad main a{text-underline-offset:4px}
-.grijs{background:url(img/ruis.png),linear-gradient(#3a3a3b,#29292a 900px)}.grijs .datum{color:#c3c7cf}html:has(.grijs){background:#29292a}
+.tekstblad{background:linear-gradient(#24282d,#1a1d21 900px);min-height:100vh}.tekstblad main{padding:clamp(110px,16vh,170px) var(--g) 90px;max-width:calc(760px + 2*var(--g))}.tekstblad h1{font-size:clamp(40px,7vw,84px);margin-bottom:22px}.tekstblad h2{font-size:clamp(25px,3vw,34px);line-height:1.08;margin:52px 0 14px}.tekstblad p,.tekstblad li{max-width:66ch;text-wrap:pretty}.tekstblad p+p{margin-top:14px}.tekstblad ul{padding-left:1.15em;margin:12px 0}.tekstblad li{margin:8px 0}.tekstblad .datum{color:#c3c7cf}.tekstblad main a{text-underline-offset:4px}
+.grijs{background:url(img/ruis.png),linear-gradient(#343a42,#25292e 900px)}.grijs .datum{color:#c3c7cf}html:has(.grijs){background:#25292e}

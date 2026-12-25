@@ -29,7 +29,7 @@ const smalM=matchMedia('(max-width:760px),(max-aspect-ratio:19/20)'),ton=$('#ton
   stuk.forEach((e,j)=>{const d=still?(j===i?0:1):clamp(t,1,4)-1-j,o=still?1-d:(1-clamp((Math.abs(d)-.10)/.30))*(j===3?e._u??1:1),v=o<.02?'hidden':'visible';if(e._v!==v){e._v=v;e.style.visibility=v}const s=o.toFixed(3);if(e._o!==s){e._o=s;e.style.opacity=s;e.style.transform=`translate3d(0,${(-d*(smalM.matches?14:46)).toFixed(1)}px,0)`}})};
 
 /* ───── Zonder 3D: vooraf getekende beelden van dezelfde scène ───── */
-let platen=null;const zonder3D=()=>{root.classList.add('plat');if(platen)return;platen=Array.from({length:5},(_,i)=>{if(!i)return $('#lucht .plaat');const im=new Image();im.className='plaat';im.alt='';im.decoding='async';im.src=`img/prijs/t${i}.webp?v=3`;$('#lucht').append(im);return im});ty=-1};
+let platen=null;const zonder3D=()=>{root.classList.add('plat');if(platen)return;platen=Array.from({length:5},(_,i)=>{if(!i)return $('#lucht .plaat');const im=new Image();im.className='plaat';im.alt='';im.decoding='async';im.src=`img/prijs/t${i}.webp?v=4`;$('#lucht').append(im);return im});ty=-1};
 
 /* ───── 3D ───── */
 /* verlaagt de scherpte alleen als dat echt sneller is */
@@ -47,7 +47,7 @@ vec3 scherm(vec2 v,vec2 a,vec2 b){
   /* licht van boven, hoeken lopen zacht donker weg */
   float l=ach*(.86+.20*(q.y/h.y*.5+.5))+onder*1.06+boven*.74+zij*(.80+.10*(q.y/h.y));
   vec3 e=vec3(h.x-abs(q.x),h.y-abs(q.y),q.z+DP);float ao=(1.-.26*exp(-e.x*.42)*(1.-zij))*(1.-.26*exp(-e.y*.42)*(1.-vl))*(1.-.26*exp(-e.z*.42)*(1.-ach));l*=mix(.74,1.,ao)*(1.-.10*smoothstep(0.,-DP,q.z));
-  vec3 blauw=mix(vec3(.085,.087,.092),vec3(.27,.275,.285),clamp(q.y/h.y*.5+.5+onder*.25,0.,1.)),klei=mix(vec3(.60,.585,.55),vec3(.90,.885,.845),clamp(q.y/h.y*.5+.55+onder*.35,0.,1.));
+  vec3 blauw=mix(vec3(.070,.095,.125),vec3(.30,.38,.47),clamp(q.y/h.y*.5+.5+onder*.25,0.,1.)),klei=mix(vec3(.60,.585,.55),vec3(.90,.885,.845),clamp(q.y/h.y*.5+.55+onder*.35,0.,1.));
   float s=0.;vec3 L=${LICHT};for(int i=0;i<5;i++){float dz=uRz[i]-q.z;if(uR[i].z>.1)s=max(s,zacht(q.xy+L.xy/L.z*dz,uR[i],1.1+dz*.16)*(.42/(1.+dz*.035)));}
   float kz=max(uKop.z-q.z,0.);vec2 kq=(q.xy+L.xy/L.z*kz-uKop.xy)/(uKD*vec2(1.05,.95));s=max(s,uKlei*(1.-smoothstep(.30,1.15+kz*.02,length(kq)))*.40/(1.+kz*.03));
   return mix(pg,mix(blauw,klei,uKlei)*l*(1.-s),uLos);}`;
