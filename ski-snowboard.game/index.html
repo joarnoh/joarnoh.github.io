@@ -921,92 +921,6 @@ function sneeuwpop(d,l,r){const x=cx(d)+l,o=new T.Mesh(popG,vMat);o.castShadow=o
 const BLN=46,BLB=20,blP=new Float32Array(BLN*BLB*3),blK=new Float32Array(BLN*BLB*3),blS=new Float32Array(BLN*BLB*2),boomL=KERST?lichtjes(Array.from({length:BLN*BLB},(_,i)=>[0,0,0,LK[i%5],.34,.15+(i*.31)%1])):null;let blA=0;const VAST=new Set([boomG,sterG,pakG,popG,stopG,lampS,lantG]);if(boomL){boomL.frustumCulled=false;scene.add(boomL)}
 const metLicht=o=>o.s>.7&&(o.tn*97.3)%1<.24;
 function boomLicht(o){if(blA>=(kw?BLN:18))return;const p=boomL.geometry.attributes.position.array,sy=o.s*(.9+o.tn*.35);for(let i=0;i<BLB;i++){const f=.10+.84*i/BLB,q=i*2.4+o.ro,r=(1-f)*1.42*sy+.06,j=(blA*BLB+i)*3;p[j]=o.x+cos(q)*r;p[j+1]=o.y+(f*7-.12)*sy;p[j+2]=-o.d+sin(q)*r}blA++}
-/* ---------- de Kerstman ----------
-   Modellen staan in kerstman.js en laden pas in de kersttijd. De rendieren galopperen in de vertexshader: heup en knie draaien per poot,
-   kop en romp deinen mee. Tijdens een rit komt hij van achteren over je heen, vliegt een stuk voor je uit en strooit cadeautjes op de piste. */
-const DR=["float w=b.x,ph=time*8.6+fase,achter=b.y,zij=step(0.,position.x);","float q=ph+zij*.55+achter*2.75,A=(achter>.5?-.12:.22)+.72*sin(q),K=(achter>.5?-1.:1.)*(.25+.95*max(0.,sin(q+1.9)));","vec2 heup=vec2(1.0,achter>.5?.48:-.46),knie=vec2(.56,achter>.5?.55:-.45);"].join('');
-const hertM=new T.MeshStandardMaterial({vertexColors:true,roughness:.78});hertM.onBeforeCompile=q=>{shared(q);q.vertexShader=`attribute vec2 b;attribute float fase;uniform float time;
- vec2 dr(vec2 p,float a){float c=cos(a),s=sin(a);return vec2(c*p.x-s*p.y,s*p.x+c*p.y);}\n`+q.vertexShader.replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\n{'+DR+`float wk=w*smoothstep(.66,.48,position.y);objectNormal.yz=dr(objectNormal.yz,K*wk);objectNormal.yz=dr(objectNormal.yz,-A*w);}`)
- .replace('#include <begin_vertex>','#include <begin_vertex>\n{'+DR+`float wk=w*smoothstep(.66,.48,position.y);transformed.yz=dr(transformed.yz-knie,K*wk)+knie;transformed.yz=dr(transformed.yz-heup,-A*w)+heup;
-  float nek=smoothstep(-.62,-1.05,position.z)*smoothstep(1.2,1.5,position.y);transformed.yz=dr(transformed.yz-vec2(1.25,-.6),(.10+.13*sin(ph+.8))*nek)+vec2(1.25,-.6);
-  transformed.y+=.085*sin(ph+.5);transformed.yz=dr(transformed.yz-vec2(1.1,0.),.075*sin(ph+2.1))+vec2(1.1,0.);}`);q.uniforms.night=U.night;q.fragmentShader='uniform float night;\n'+q.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=vColor.rgb*(.05+.30*night);');};
-const SL={g:null,t:-1,wacht:9,kant:1,zak:0,herten:[],pakjes:[],hoogte:0};
-/* naast de Kerstman zit iemand van Huttenga Techniek te zwaaien, en achter de slee zweeft hun banner aan twee touwen */
-const BNW=7.4,BNH=2.34;
-function sleeHut(g){const R=SL.R=makeRider(JAS[HUT],0,{haar:0x6b4022});R.color(JAS[HUT]);R.root.position.set(-.42,.27,-.40);R.root.scale.setScalar(1.12);R.root.rotation.y=-.10;SL.S.add(R.root);
- const mu=SL.muts=new T.Group(),lijn=new T.CatmullRomCurve3([V(0,.075,.01),V(0,.17,.03),V(.02,.255,.085),V(.05,.27,.17),V(.075,.20,.235)]),K=new T.TubeGeometry(lijn,22,1,16),kp=K.attributes.position,c=V();
- for(let i=0;i<=22;i++){lijn.getPointAt(i/22,c);const w=(.150*(1-i/22)**.8+.016)*(1+.05*sin(i*1.9));for(let j=0;j<=16;j++){const k=i*17+j;kp.setXYZ(k,c.x+(kp.getX(k)-c.x)*w,c.y+(kp.getY(k)-c.y)*w,c.z+(kp.getZ(k)-c.z)*w)}}K.computeVertexNormals();
- const wol=[new T.IcosahedronGeometry(.045,2),0xf6f4ee,M4(.078,.185,.243)],D=[[K,0xb3101a],wol];for(let i=0;i<20;i++){const a=i/20*2*PI;D.push([new T.IcosahedronGeometry(.036+.005*h2(i,4),1),0xf6f4ee,M4(cos(a)*.142,.078-.012*cos(a),.012+sin(a)*.160)])}
- const h=new T.Mesh(merge(D),sleeM);h.castShadow=true;mu.matrixAutoUpdate=false;mu.add(h);R.root.add(mu);
- const P=[],Q=[],Wf=[],I=[];for(const z of[1,-1]){const b=P.length/3;for(let i=0;i<=30;i++)for(let j=0;j<=6;j++){const a=i/30,t=j/6;P.push((a-.5)*BNW,-t*BNH,z*.012);Q.push((1026+(z>0?a:1-a)*1020)/2048,1-(2+t*319)/1860);Wf.push(.16*t)}
-  for(let i=0;i<30;i++)for(let j=0;j<6;j++){const e=b+i*7+j,f=e+7;z>0?I.push(e,e+1,f+1,e,f+1,f):I.push(e,f+1,e+1,e,f,f+1)}}
- const q=new T.BufferGeometry();q.setAttribute('position',new T.Float32BufferAttribute(P,3));q.setAttribute('uv',new T.Float32BufferAttribute(Q,2));q.setAttribute('wf',new T.Float32BufferAttribute(Wf,1));q.setIndex(I);q.computeVertexNormals();
- const B=SL.B=new T.Group(),d=new T.Mesh(q,recMat),go=0xe0ac3c,E=[[cyl(.055,.055,BNW+.5,10),go,M4(0,.03,0,0,0,PI/2)]];d.castShadow=true;for(const k of[-1,1])E.push([new T.SphereGeometry(.13,14,10),go,M4(k*(BNW/2+.28),.03)],[new T.TorusGeometry(.16,.05,7,18),0xb3101a,M4(k*(BNW/2+.10),.03,0,0,PI/2)]);
- const st=new T.Mesh(merge(E),sleeM);B.add(d,st,lichtjes(Array.from({length:17},(_,i)=>[(i/16-.5)*BNW,.13,.05,LK[i%5],.42,.15+(i*.31)%1])));B.traverse(o=>o.frustumCulled=false);g.add(B);
- SL.BT=new T.LineSegments(new T.BufferGeometry(),new T.LineBasicMaterial({color:0xe0ac3c}));SL.BT.geometry.setAttribute('position',new T.BufferAttribute(new Float32Array(3*2*2*8),3));SL.BT.frustumCulled=false;g.add(SL.BT)}
-const HB0=V(),HB1=V(),HB2=V(),HB3=V(),HBM=new T.Matrix4();
-function hutStap(t){const R=SL.R,B=SL.B;if(!R)return;SL.muts.matrix.copy(R.zit(SL.menu?-.5+.4*sin(t*.8):1.0+.55*sin(t*.8)));SL.muts.matrixWorldNeedsUpdate=true;
- sleePlek(SL.menu?-15:-6.8,HB0);sleePlek(-10.6,HB1);sleePlek(-3.6,HB2).sub(HB1).normalize();   // HB2: vliegrichting
- if(SL.menu){HB1.copy(HB2);HB0.y+=2.9;if(SL.kant<0)HB1.negate();HB3.crossVectors(HB1,UPV).normalize();HB2.crossVectors(HB3,HB1).normalize()}
- else{HB3.copy(HB2).setY(0).normalize().negate();HB2.copy(UPV).addScaledVector(HB3,.10).normalize();HB1.crossVectors(HB2,HB3).normalize();HB0.y+=4.7}
- const zw=.05*sin(t*1.7);HB1.addScaledVector(HB2,zw).normalize();HB2.crossVectors(HB3,HB1).normalize();HB0.y+=.18*sin(t*2.3);HBM.makeBasis(HB1,HB2,HB3);B.quaternion.setFromRotationMatrix(HBM);B.position.copy(HB0);
- const L=SL.BT.geometry.attributes.position.array;let k=0;SL.S.updateMatrixWorld();for(const q of[-1,1]){HB1.set(q*.9,1.45,1.25).applyMatrix4(SL.S.matrixWorld);HB2.set((SL.menu?SL.kant<0?-1:1:q)*(BNW/2+.2),.03,0).applyQuaternion(B.quaternion).add(B.position);
-  for(let i=0;i<8;i++)for(const e of[i,i+1]){const f=e/8;L[k++]=lerp(HB1.x,HB2.x,f);L[k++]=lerp(HB1.y,HB2.y,f)-.5*4*f*(1-f);L[k++]=lerp(HB1.z,HB2.z,f)}}SL.BT.geometry.attributes.position.needsUpdate=true}
-function sleeBouw(){const K=window.KMAN,g=SL.g=new T.Group(),hg=decG(K.hert,1),ng=decG(K.neus),n=kw>1?8:kw?6:4;{const e=atob(K.hert.e),b=new Uint8Array(e.length);for(let i=0;i<b.length;i++)b[i]=e.charCodeAt(i);hg.setAttribute('b',new T.BufferAttribute(b,2,true))}
- const fase=new T.InstancedBufferAttribute(new Float32Array(9).map((_,i)=>i*1.7+(i%2)*.9),1);hg.setAttribute('fase',fase);
- const kop=ng;kop.setAttribute('b',new T.BufferAttribute(new Uint8Array(kop.attributes.position.count*2),2,true));kop.setAttribute('fase',fase);
- const roodM=hertM.clone();roodM.onBeforeCompile=q=>{hertM.onBeforeCompile(q);q.fragmentShader=q.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=vec3(3.4,.10,.05);')};roodM.customProgramCacheKey=()=>'neus';
- SL.H=new T.InstancedMesh(hg,hertM,9);SL.N=new T.InstancedMesh(kop,hertM,9);SL.N1=new T.InstancedMesh(kop,roodM,1);SL.n=n;SL.H.castShadow=true;
- // slee: gebogen zijpanelen met gouden bies, glij-ijzers, bank en lantaarns
- const D=[],RO=0xa80e19,GO=0xe0ac3c,krul=[[1.42,1.52],[1.52,1.30],[1.40,1.02],[1.22,.80],[1.12,.56],[.90,.44],[.30,.42],[-.45,.42],[-.95,.46],[-1.30,.62],[-1.52,.88],[-1.55,1.12],[-1.42,1.26],[-1.30,1.20]],bov=[[-1.10,.92],[-.62,.84],[-.10,.92],[.38,1.10],[.80,1.34],[1.12,1.52]],sp=(P,q)=>new T.CatmullRomCurve3(P.map(p=>V(q,p[1],p[0]))),rand=new T.SplineCurve([...krul,...bov].map(p=>new T.Vector2(p[0],p[1]))),vorm=new T.Shape(rand.getPoints(70));
- for(const z of[-1,1]){const p=new T.ExtrudeGeometry(vorm,{depth:.05,bevelEnabled:true,bevelThickness:.018,bevelSize:.018,bevelSegments:1});D.push([p,(x,y,q)=>h2(round(q*3),round(y*9))>.5?RO:0xb8121e,M4(z*.70+.025,0,0,0,-PI/2)],[new T.TubeGeometry(sp([...krul,...bov,krul[0]],z*.745),90,.030,6),GO],
-   [new T.TubeGeometry(sp([[1.55,.02],[.9,.0],[-.6,.0],[-1.35,.03],[-1.85,.22],[-2.02,.55],[-1.88,.80],[-1.68,.74]],z*.60),50,.036,7),GO]);for(const q of[-.85,.05,.95])D.push([new T.TubeGeometry(new T.CatmullRomCurve3([V(z*.60,.02,q-.16),V(z*.63,.22,q-.05),V(z*.68,.46,q)]),8,.026,6),GO],[new T.TubeGeometry(new T.CatmullRomCurve3([V(z*.60,.02,q+.16),V(z*.63,.22,q+.05),V(z*.68,.46,q)]),8,.026,6),GO]);
-   // sierkrullen op het paneel
-   D.push([new T.TorusGeometry(.15,.020,6,20,PI*1.5),GO,M4(z*.765,.70,-.25,0,PI/2)],[new T.TorusGeometry(.11,.018,6,18,PI*1.5),GO,M4(z*.765,.76,.12,0,PI/2,0)],[new T.TorusGeometry(.17,.020,6,20,PI*1.4),GO,M4(z*.765,.82,.60,0,PI/2)],[new T.SphereGeometry(.045,10,8),GO,M4(z*.76,.70,-.25)],[new T.SphereGeometry(.045,10,8),GO,M4(z*.76,.82,.60)],
-    [cyl(.055,.055,.17,8),0xffd890,M4(z*.70,1.50,-1.40)],[cyl(.03,.08,.07,8),GO,M4(z*.70,1.62,-1.40)],[cyl(.07,.07,.03,8),GO,M4(z*.70,1.41,-1.40)],[cyl(.012,.012,.26,5),GO,M4(z*.70,1.30,-1.42)])}
- D.push([box(1.40,.07,2.35),0x5a2a18,M4(0,.47,-.05)],[box(1.36,.50,.10),RO,M4(0,.78,-1.22,-.42)],[box(1.36,.30,.62),0x1c5230,M4(0,.70,-.12)],[box(1.36,.72,.16),0x1c5230,M4(0,1.08,.30,.22)],[box(1.40,.07,.20),GO,M4(0,1.44,.39,.22)],[box(1.36,.95,.09),RO,M4(0,.98,1.24,.24)]);
- // cadeaus achterin
- [[-.42,1.0,.95,.40,0x1f7a3a,0xf6f8fb,.2],[.45,.95,1.0,.36,0x1c63bd,0xf2c84a,-.3],[.05,1.62,.72,.30,0xc8141e,0xf2c84a,.5],[-.20,1.60,.92,.24,0xf6f8fb,0xc8141e,-.2]].forEach(([x,y,z,h,k,l,r])=>D.push([box(h,h,h),k,M4(x,y,z,0,r,.08)],[box(h*1.03,h*1.03,h*.18),l,M4(x,y,z,0,r,.08)],[box(h*.18,h*1.03,h*1.03),l,M4(x,y,z,0,r,.08)]));
- const m=new T.Mesh(merge(D),sleeM),man=new T.Mesh(decG(K.man),sleeM),arm=SL.arm=new T.Mesh(decG(K.arm),sleeM),zak=new T.Mesh(decG(K.zak),sleeM);m.scale.x=1.36;man.position.set(.42,.98,-.02);man.scale.setScalar(1.06);arm.position.set(.42+.31*1.06,.98+.70*1.06,-.02);arm.scale.setScalar(1.06);zak.position.set(0,.62,.80);zak.scale.set(.92,.92,.78);
- for(const o of[m,man,zak])o.castShadow=true;const Li=[];for(const z of[-1,1])Li.push([z*.95,1.50,-1.40,WARM,.95]);for(let i=0;i<60;i++)Li.push([(h2(i,3)-.5)*(.9+i*.05),.4+h2(i,9)*.9-i*.018,1.7+i*.20,i%3?[1,.80,.40]:[.75,.88,1],.30-.0035*i,.2+h2(i,5)]);
- const S=SL.S=new T.Group();S.add(m,man,arm,zak,lichtjes(Li));sleeHut(g);S.scale.setScalar(1.45);g.add(S,SL.H,SL.N,SL.N1);
- // teugels als één lijn die elk beeld meebeweegt
- SL.T=new T.LineSegments(new T.BufferGeometry(),new T.LineBasicMaterial({color:0x5a0c12}));SL.T.geometry.setAttribute('position',new T.BufferAttribute(new Float32Array(3*2*22),3));g.add(SL.T);for(const o of[SL.H,SL.N,SL.N1,SL.T])o.frustumCulled=false;S.traverse(o=>o.frustumCulled=false);g.visible=false;scene.add(g);
- // cadeautjes die hij laat vallen
- const pk=[[0xc8141e,0xf6f0dc],[0x1f7a3a,0xf2c84a],[0x1c63bd,0xf6f8fb],[0xf2b01c,0xc8141e]].map(([k,l])=>merge([[box(1,.86,1),k,M4(0,.43)],[box(1.04,.89,.18),l,M4(0,.435)],[box(.18,.89,1.04),l,M4(0,.435)],[new T.TorusGeometry(.17,.05,6,12),l,M4(-.16,.98,0,0,0,.5)],[new T.TorusGeometry(.17,.05,6,12),l,M4(.16,.98,0,0,0,-.5)],[new T.SphereGeometry(.08,8,6),l,M4(0,.90)]]));
- for(let i=0;i<12;i++){const o=new T.Mesh(pk[i%4],vMat);o.castShadow=true;o.visible=false;o.scale.setScalar(.62);scene.add(o);SL.pakjes.push({o,leeft:0,x:0,y:0,d:0,vx:0,vy:0,vd:0,rust:0,r:0})}
- SL.glim=lichtjes(Array.from({length:36},()=>[0,-999,0,[1,.82,.35],.42,.5]));SL.glim.frustumCulled=false;scene.add(SL.glim);
- renderer.compile(scene,cam)}
-/* baan van de slee: d vooruit langs de piste, h hoogte boven de sneeuw */
-const SLT=17,SLB=V(),SLQ=new T.Quaternion(),SLM=new T.Matrix4(),SLE=V(),SLO=[];
-function sleePlek(ver,o){const t=SL.t,d=SL.d+ver;if(SL.menu){const f=(t-7+ver/11)/7,k=SL.kant;return o.set(P.x-21+k*f*37,P.y+1.4+1.6*sin(f*2.2)+f*f*3,-P.d-30-k*f*27)}
- let h=SL.hoogte;for(const L of loops)h+=9*exp(-(((d-L.d)/20)**2));const b=brugBij(d);if(b>0)h+=1.5*exp(-(((d-b)/12)**2));const kt=1-ss(6.5,11,t),w=SL.kant*(C.W*.62)*kt+sin((d-SL.d0)*.036)*(C.W-6)*.7*(1-kt);return o.set(cx(d)+w,base(cx(d),d)+h+.35*sin(d*.11),-d)}
-function sleeStap(dt){if(!SL.g){if(window.KMAN&&(state==='menu'||state==='intro'))sleeBouw();return}
- const menu=state==='menu',rijdt=state==='play';if(SL.t<0){SL.g.visible=false;if((menu||rijdt&&P.d<C.L-420)&&(SL.wacht-=dt)<0){SL.t=0;SL.menu=menu;SL.kant=-SL.kant;SL.d=P.d-34;SL.d0=P.d;SL.drop=4.2;SL.snel=P.v}}
- else{SL.t+=dt;if(SL.menu!==menu||SL.t>(menu?14:SLT)||!menu&&state!=='play'&&state!=='pause'&&state!=='fin'){SL.t=-1;SL.wacht=menu?16:26;SL.g.visible=false}}
- if(SL.t>=0){const t=SL.t,g=SL.g;g.visible=true;
-  if(!SL.menu){const weg=ss(12.5,17,t),doel=P.d+lerp(-34,13,ss(0,3.8,t))+13*ss(4.5,10,t)+weg*150;SL.d=max(SL.d,damp(SL.d,doel,5,dt));SL.hoogte=lerp(17,5.2,ss(0,3.8,t))+1.6*ss(6,11,t)+weg*weg*62;
-   if(t>SL.drop&&t<12.6&&P.d<C.L-60){SL.drop+=.95+Math.random()*.5;pakLos()}}
-  const paar=SL.n/2,st=2.65,sc=1.42,L=SL.T.geometry.attributes.position.array;let k=0,li=0;
-  const zet=(ver)=>{sleePlek(ver-.7,SLB);sleePlek(ver+.7,SLE);SLE.sub(SLB).normalize();fx.crossVectors(SLE,UPV).normalize();fy.crossVectors(fx,SLE);const v=sleePlek(ver+3,t2),u=sleePlek(ver-3,t3),bocht=clamp((v.x+u.x-2*(SLB.x+SLE.x*.7))*.10,-.45,.45);fy.addScaledVector(fx,bocht).normalize();fx.crossVectors(SLE,fy).normalize();SLM.makeBasis(fx,fy,t0.copy(SLE).negate());sleePlek(ver,SLB)};
-  const punt=(x,y,z)=>{const v=t1.set(x,y,z).applyMatrix4(SLM);v.add(SLB);L[li++]=v.x;L[li++]=v.y;L[li++]=v.z};
-  zet(0);SL.S.position.copy(SLB);SL.S.quaternion.setFromRotationMatrix(SLM);SL.S.rotateX(.035*sin(t*4.3));hutStap(t);const H=[];for(const q of[-1,1]){t1.set(.42*1.45+q*.30,1.98,-1.0).applyMatrix4(SLM).add(SLB);H.push(t1.x,t1.y,t1.z)}
-  let vorig=H;for(let i=0;i<paar;i++){zet(4.6+i*st);const nu=[];[-1,1].forEach((q,j)=>{t1.set(q*.72,.28,0).applyMatrix4(SLM).add(SLB);D.position.copy(t1);D.quaternion.setFromRotationMatrix(SLM);D.scale.setScalar(sc);D.updateMatrix();SL.H.setMatrixAt(k,D.matrix);if(i===paar-1&&j===0)SL.N1.setMatrixAt(0,D.matrix);SL.N.setMatrixAt(k++,D.matrix);t1.set(q*.72-q*.36,1.95,.45).applyMatrix4(SLM).add(SLB);nu.push(t1.x,t1.y,t1.z);for(let e=0;e<3;e++)L[li++]=vorig[j*3+e];for(let e=0;e<3;e++)L[li++]=nu[j*3+e]});vorig=nu}
-  D.scale.set(1,1,1);D.rotation.set(0,0,0);SL.T.geometry.setDrawRange(0,li/3);SL.T.geometry.attributes.position.needsUpdate=true;SL.H.count=k;SL.N.count=k-2+1;
-  // de neus van Rudolf gloeit: zijn gewone neus niet tekenen
-  SL.N.getMatrixAt(k-1,SLM);SL.N.setMatrixAt(k-2,SLM);SL.N.count=k-1;SL.N1.count=1;SL.H.instanceMatrix.needsUpdate=SL.N.instanceMatrix.needsUpdate=SL.N1.instanceMatrix.needsUpdate=true;
-  SL.gooi=max(0,(SL.gooi||0)-dt*2.2);const zw=sin(t*6.2)*.34;SL.arm.rotation.set(-.15-1.1*SL.gooi,0,-.10+zw*(1-SL.gooi)-1.0*SL.gooi);
-  if(AC&&(SL.bel=(SL.bel||0)-dt)<0){SL.bel=.17;const a=SL.menu?26:hypot(SL.d-P.d,SL.hoogte);if(a<70&&state!=='pause')hiss(AC.currentTime,.07,.055*(1-a/75)*((SL.bi=(SL.bi||0)+1)%2?1:.6),7200)}}
- // vallen, stuiteren, blijven liggen en oprapen
- const gl=SL.glim.geometry.attributes.position.array;SL.pakjes.forEach((q,i)=>{const o=q.o;if(q.leeft>0){q.leeft-=dt;if(!q.rust){q.vy-=12*dt;q.x+=q.vx*dt;q.d+=q.vd*dt;q.y+=q.vy*dt;q.r+=dt*3.2;const gy=ground(q.x,q.d);if(q.y<gy){q.y=gy;q.x=clamp(q.x,cx(q.d)-C.W+2.5,cx(q.d)+C.W-2.5);burst(q.x,gy+.1,-q.d,6,3,dust,.25);if(q.vy<-4.5){q.vy*=-.36;q.vx*=.5;q.vd*=.45}else{q.rust=1;q.k=0}}}
-   else{q.y=ground(q.x,q.d)-.05+.10*abs(sin(U.time.value*3+i));q.r+=dt*1.1}
-   o.visible=true;o.position.set(q.x,q.y,-q.d);o.rotation.set(q.rust?0:q.r*.8,q.r,q.rust?0:q.r*.5);
-   if(state==='play'&&P.crash<=0&&abs(q.d-P.d)<1.3+P.v*dt&&abs(q.x-P.x)<(heb('magneet')?3:1.7)&&abs(q.y-P.y)<2.4){q.leeft=0;SL.zak++;ritM+=15;pref.munten+=15;muntVuil=true;$('hm').lastChild.textContent=nf(ritM);pop('Cadeautje!','+15 munten');[1319,1568,2093].forEach((f,e)=>tone(f,.18,.12,'triangle',f,e*.06));burst(q.x,q.y+.5,-q.d,16,7,V(2.2,1.5,.35),.14)}
-   if(q.d<P.d-30||q.leeft<=0){q.leeft=0;o.visible=false}}else o.visible=false;
-  for(let e=0;e<3;e++){const j=(i*3+e)*3,a=U.time.value*1.8+e*2.09+i;gl[j]=q.x+cos(a)*.62;gl[j+1]=q.leeft>0&&q.rust?q.y+.45+.3*sin(a*1.7):-999;gl[j+2]=-q.d+sin(a)*.62}});SL.glim.geometry.attributes.position.needsUpdate=true}
-function pakLos(){const q=SL.pakjes.find(p=>p.leeft<=0);if(!q)return;sleePlek(-1,SLB);const d=-SLB.z;q.leeft=14;q.rust=0;q.x=SLB.x;q.y=SLB.y+1;q.d=d;q.vy=1.2;q.vd=P.v*.62;const m=clamp(SLB.x+(Math.random()-.5)*7,cx(d+18)-C.W+5,cx(d+18)+C.W-5);q.vx=clamp((m-q.x)*.7,-5,5);q.r=Math.random()*6;SL.gooi=1}
-function sleeWeg(){SL.t=-1;SL.wacht=state==='menu'?5:7;SL.zak=0;if(SL.g){SL.g.visible=false;for(const q of SL.pakjes){q.leeft=0;q.o.visible=false}}}
-if(KERST){const e=document.createElement('script');e.src=VF('kerstman.js');e.async=true;document.head.append(e)}
 /* ---------- borden van VBB Advies en Captured by Rosa ----------
    Uitsnedes uit reclame.webp: [links, boven] van een vlak van 1024 bij 323. */
 const pijlF=[[.17,-1],[.27,-1],[.37,-1],[.66,1],[.76,1],[.86,1]];
@@ -2221,7 +2135,7 @@ function draw(dt){if(lampZet.n>0)lampZet.n--;else U.hI.value=U.hJ.value=0;if(pre
  avM.visible=av.on&&!m;if(avM.visible){avU.o.value.set(cx(av.d),base(cx(av.d),av.d),-av.d);avU.slope.value=C.S}
  if(fw>0&&(fw+=dt)<9){const n=floor(fw/.55);if(n!==draw.n){draw.n=n;const q=[V(5,1.2,.5),V(5,3.6,.7),V(.8,2.6,5),V(4.5,4.8,5),V(1,4.6,2.6)][n%5];firework(P.x+(Math.random()-.5)*50,P.y+20+Math.random()*13,-P.d-48-Math.random()*20,q)}}
  if(C.srt===2&&Math.random()<dt*26){const x=P.x+(Math.random()-.5)*30,d=P.d+4+Math.random()*34;puff(x,ground(x,d)+.3+Math.random()*5,-d,(Math.random()-.3)*2,.8+Math.random()*1.6,(Math.random()-.5)*2,.035+Math.random()*.045,1.6+Math.random()*1.6,V(3.2,.75,.08))}
- fanPl.value.set(P.x,P.y,-P.d);munten(dt);stepParts(dt);klok();if(KERST)sleeStap(dt);shake=max(0,shake-dt*1.6);
+ fanPl.value.set(P.x,P.y,-P.d);munten(dt);stepParts(dt);klok();shake=max(0,shake-dt*1.6);
  const sd=U.sunD.value,ahead=m?5:34,L=V(sd.z,0,-sd.x).normalize(),W=V().crossVectors(sd,L),q=(sun.shadow.camera.right*2)/sun.shadow.mapSize.x,c=t0.set(P.x,P.y-C.S*ahead,-P.d-ahead),lx=c.dot(L),ly=c.dot(W);sun.target.position.copy(c).addScaledVector(L,round(lx/q)*q-lx).addScaledVector(W,round(ly/q)*q-ly);sun.position.copy(sun.target.position).addScaledVector(sd,150);
  if(AC&&wind){motor();const on=state==='play'||state==='fin',s=on?P.v/34:0,n=AC.currentTime,gap=P.d-av.d;wind.gain.setTargetAtTime(s*s*.42+(P.air&&on?.08:0)+(m?0:.012),n,.1);wF.frequency.setTargetAtTime(300+s*900,n,.1);carve.gain.setTargetAtTime(on&&!P.air&&P.crash<=0?min(.24,P.v*.0018+abs(P.a-P.va)*P.v*.035):0,n,.05);cF.frequency.setTargetAtTime(2300+2600*P.gl,n,.06);rum.gain.setTargetAtTime(av.on&&!m?.25+1.6*ss(70,5,gap):P.tb?.5:0,n,.2)}
  if((state==='play'||i)&&(hudT+=dt)>.09){hudT=0;$('tm').textContent=fmt(tm);$('sc').textContent=nf(score);$('cb').textContent=combo>1?combo+' op rij':'punten';$('sp').textContent=round(P.v*3.6);$('pi').style.left=clamp(P.d/C.L*100,0,100)+'%';$('bo').firstChild.style.transform=`scaleX(${P.boost})`;$('turbo').classList.toggle('ok',P.boost>.12);
