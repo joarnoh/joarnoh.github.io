@@ -338,8 +338,8 @@ const rng=s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.i
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const coarse=matchMedia('(pointer:coarse)').matches;
 
-/* kerstsfeer: vanzelf aan van 1 december tot en met 6 januari */
-const KERST=(d=>d.getMonth()===11||d.getMonth()===0&&d.getDate()<7)(new Date());
+/* Kerstman en arrenslee zijn uitgeschakeld. */
+const KERST=false;
 /* ---------- pistes ---------- */
 const PISTES=[
  {name:'Blauw',L:1800,S:.27,W:17,curve:.8,cd:.0052,obst:.12,seed:11,
