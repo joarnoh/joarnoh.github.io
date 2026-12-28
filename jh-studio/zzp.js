@@ -13,7 +13,7 @@
     jhBewaar('sessie','jh-naam',inp.value.trim()||null)}
   /* de echte voorbeeldsite, op schaal in het scherm en de telefoon */
   const en=vt('.voorbeeld')==='.example',rustig=matchMedia('(prefers-reduced-motion:reduce)').matches,toon=$('.toon');
-  const ramen=$$('.kijk iframe').map(f=>{const vak1=f.parentElement,b=+f.dataset.breed,r={y:0,doel:0,max:0,schaal:1,klaar:false,start(){if(f.src)return;f.style.width=b+'px';f.src='voorbeelden/bedrijf.html#'+vak+(en?'&en':'')+'&naam='+encodeURIComponent(inp.value.trim());f.onload=()=>{r.klaar=!!f.contentWindow.JHvoorbeeld;r.vul();f.contentDocument.fonts.ready.then(r.meet);f.classList.add('er')}},
+  const ramen=$$('.kijk iframe').map(f=>{const vak1=f.parentElement,b=+f.dataset.breed,r={y:0,doel:0,max:0,schaal:1,klaar:false,start(){if(f.src)return;f.style.width=b+'px';f.src='voorbeelden/bedrijf.html?v=2#'+vak+(en?'&en':'')+'&naam='+encodeURIComponent(inp.value.trim());f.onload=()=>{r.klaar=!!f.contentWindow.JHvoorbeeld;r.vul();f.contentDocument.fonts.ready.then(r.meet);f.classList.add('er')}},
       vul(){if(r.klaar){f.contentWindow.JHvoorbeeld.toon(vak,en,inp.value);r.meet()}},naam(){if(r.klaar)f.contentWindow.JHvoorbeeld.naam(inp.value)},
       meet(){if(!r.klaar||!vak1.clientWidth)return;f.style.height='900px';const h=f.contentDocument.documentElement.scrollHeight;f.style.height=h+'px';r.schaal=vak1.clientWidth/b;r.max=Math.max(0,h*r.schaal-vak1.clientHeight);volg()},
       zet(){f.style.transform=`translate3d(0,${-r.y.toFixed(1)}px,0) scale(${r.schaal})`}};
