@@ -40,7 +40,7 @@ export class Game {
   setLive(on) { this.live = on; this.fx.light.visible = on; for (const f of this.fighters) f.char.setLive(on); }
   start(cfg) {
     const { map, mode, bots, time } = cfg; this.clean(); this.loadMap(map); if (!this.world.nav) this.world.buildNav();
-    const m = this.mode = MODES[mode]; this.modeId = mode; this.level = bots; this.length = m.practice ? Infinity : time * 60; this.left = this.length; this.time = 0; this.over = false; this.slow = 1; this.net = this.app.net.on ? this.app.net : null; this.host = !this.net || this.net.isHost;
+    const m = this.mode = MODES[mode]; this.modeId = mode; this.level = bots; this.length = m.practice ? Infinity : time * 60; this.left = this.length; this.time = 0; this.over = false; this.shown = false; this.skip = false; this.held = false; this.slow = 1; this.net = this.app.net.on ? this.app.net : null; this.host = !this.net || this.net.isHost;
     let roster = cfg.roster; // [verbinding, naam, team, wapen, wapenskin, outfit]
     if (!roster) { const names = [...BOT_NAMES].sort(() => Math.random() - .5), bot = t => roster.push([null, names.pop(), t, Math.random() < .45 ? 'kestrel' : pick(PRIMARIES), pick(Object.keys(GUNSKINS)), pick(Object.keys(OUTFITS))]); roster = [['me', save.name || 'Player', 0, save.weapon, save.gunskin, save.outfit]]; for (let i = 0; i < m.allies; i++) bot(0); for (let i = 0; i < m.enemies; i++) bot(m.teams ? 1 : i + 1); }
     for (const e of roster) this.add(e);

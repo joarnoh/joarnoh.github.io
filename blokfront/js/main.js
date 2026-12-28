@@ -53,10 +53,10 @@ class App {
   play() { if (!this.net.on) this.begin(save.last); else if (this.net.isHost) this.net.start(); }
   // melding als de kamer wegvalt
   netLost(t) { const g = this.game; if (g.state !== 'menu') { this.paused = false; g.result = null; this.hud.hide(); inp.clear(); inp.unlockMouse(); g.toMenu(); this.toMenu(); } this.menu.room(t); this.menu.open('team'); }
-  begin(cfg) { snd.unlock(); snd.play('play'); this.paused = false; if (this.doll) { this.scene.remove(this.doll.root); this.doll = null; } this.cam.clearViewOffset(); inp.clear(); this.menu.show(null); this.hud.hide(); this.game.start(cfg); this.applyQuality(); $('lens').hidden = !save.set.cam; this.slowT = 0; this.warm(); $('fps').hidden = !save.set.fps; inp.lock(); }
+  begin(cfg) { snd.unlock(); snd.play('play'); inp.focus(); this.paused = false; if (this.doll) { this.scene.remove(this.doll.root); this.doll = null; } this.cam.clearViewOffset(); inp.clear(); this.menu.show(null); this.hud.hide(); this.game.start(cfg); this.applyQuality(); $('lens').hidden = !save.set.cam; this.slowT = 0; this.warm(); $('fps').hidden = !save.set.fps; inp.lock(); }
   togglePause(soft) { if (this.playing()) this.pause(); else if (this.paused && !soft) this.resume(); }
   pause() { if (!this.playing()) return; this.paused = true; inp.clear(); this.hud.board(this.game, false); inp.unlockMouse(); $('pauseBox').classList.remove('set'); $('pauseSet').textContent = 'Settings'; this.menu.show('pause'); }
-  resume() { if (!this.paused) return; snd.play('ui'); this.paused = false; inp.clear(); this.menu.show(null); inp.lock(); }
+  resume() { if (!this.paused) return; snd.play('ui'); inp.focus(); this.paused = false; inp.clear(); this.menu.show(null); inp.lock(); }
   quit() { const n = this.net; if (n.on && !n.isHost) { n.leave(); this.menu.room(); } this.paused = false; inp.clear(); inp.unlockMouse(); this.game.finish(true); }
   showResults(r) { this.hud.hide(); inp.clear(); inp.unlockMouse(); this.game.toMenu(); this.menu.result(r); this.avatar(); }
   toMenu() { if (this.game.state !== 'menu') return; snd.play('ui'); this.menu.show('menu'); this.menu.open(this.menu.tab); this.lobby(); }

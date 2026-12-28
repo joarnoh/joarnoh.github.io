@@ -16,6 +16,8 @@ export function clear() {
   for (const k in keys) keys[k] = false; Object.assign(input, { x: 0, z: 0, dx: 0, dy: 0, fire: false, jump: false, sprint: false, score: false }); input.queue.length = 0;
   if (!save.set.adsToggle) input.ads = false; tAds = false; tFire = null; tJump = false; tx = tz = 0; joy = look = null; edge = false; tSprint = false; sync(); $('stick').style.transform = ''; $('joy').classList.remove('on');
 }
+// the game gets the keyboard back from menu fields and buttons
+export function focus() { try { document.activeElement?.blur?.(); window.focus(); } catch { /* not allowed here */ } }
 export const dropAds = () => { input.ads = false; tAds = false; sync(); };
 function sync() { $('tAds').classList.toggle('on', tAds); $('tSprint').classList.toggle('on', tSprint || edge); }
 
@@ -24,17 +26,18 @@ export function init(cv, isActive, pause) {
   setTouch(matchMedia('(pointer:coarse)').matches || (!matchMedia('(any-pointer:fine)').matches && navigator.maxTouchPoints > 0));
   const map = { KeyR: 'reload', KeyC: 'crouch', KeyQ: 'swap', Digit1: 'primary', Digit2: 'side', KeyG: 'nade', Space: 'jump' };
   addEventListener('keydown', e => {
-    if (e.target.matches?.('input,select')) return;
+    if (e.target.matches?.('input,select') && !active()) return;
     if (e.code === 'Escape' || e.code === 'KeyP') { if (!e.repeat) onPause(); return; }
-    if (!active()) return;
+    if (!active()) return; if (input.touch && (map[e.code] || /^(Key[WASD]|Arrow|Shift)/.test(e.code))) { clear(); setTouch(false); }
     if (['Space', 'Tab', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code) || (e.ctrlKey && e.code === 'KeyS')) e.preventDefault();
     if (!keys[e.code] && map[e.code]) press(map[e.code]);
     keys[e.code] = true;
   });
   addEventListener('keyup', e => { keys[e.code] = false; });
-  addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
+  addEventListener('blur', () => { for (const k in keys) keys[k] = false; if (!input.touch) { input.fire = false; if (!save.set.adsToggle) input.ads = false; } });
   document.addEventListener('pointerlockchange', () => { const was = input.locked; input.locked = document.pointerLockElement === canvas; if (was && !input.locked && active()) onPause(true); });
-  let first = true;
+  let first = true, real = 0;
+  addEventListener('pointermove', e => { if (input.touch && e.pointerType === 'mouse' && active() && e.isTrusted && matchMedia('(any-hover:hover)').matches && ++real > 6) { real = 0; clear(); setTouch(false); } }, true);
   addEventListener('mousemove', e => {
     if (!active() || input.touch) return; if (first) { first = false; return; }
     const k = .0021 * save.set.sens; input.dx += Math.max(-160, Math.min(160, e.movementX)) * k; input.dy += Math.max(-160, Math.min(160, e.movementY)) * k;
