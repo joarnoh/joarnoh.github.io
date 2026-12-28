@@ -26,6 +26,7 @@
   background:rgba(37,41,46,.74);-webkit-backdrop-filter:blur(22px) saturate(180%);backdrop-filter:blur(22px) saturate(180%);box-shadow:inset 0 1px 0 rgba(255,255,255,.30),inset 0 0 0 1px rgba(255,255,255,.12),0 12px 34px rgba(14,14,15,.42)}
  #duim>*{display:flex;align-items:center;justify-content:center;gap:9px;height:48px;padding:0 20px;border:0;border-radius:24px;background:none;color:#fff;font:620 16px/1 "Hanken Grotesk",system-ui,sans-serif;text-decoration:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
  #duim>[aria-current]{background:rgba(255,255,255,.16)}#duim>.actie{background:#4d7096;color:#fff}
+ #duim>.app{gap:6px}@media(max-width:480px){#duim>*{padding:0 clamp(8px,calc(6vw - 11px),18px)}}@media(max-width:374px){#duim>.app svg{display:none}}
  #duim i{width:17px;height:9px;border-top:2px solid;border-bottom:2px solid}}
 /* op de pagina's met 3D zonder matglas, dat scrolt soepeler op een telefoon */
 @media(max-width:760px){body:has(#lucht) #duim{background:rgba(37,41,46,.94);-webkit-backdrop-filter:none;backdrop-filter:none}}
