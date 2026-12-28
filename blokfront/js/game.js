@@ -32,7 +32,7 @@ class Fighter {
 const FUSE = { frag: 2, flash: 1.35, smoke: 1.3 }, HEAR = V();
 
 export class Game {
-  constructor(app) { this.app = app; this.scene = app.scene; this.cam = app.cam; this.vm = app.vm; this.hud = app.hud; this.fx = new Effects(this.scene); this.fx.onBrass = p => { if (Math.random() < .7) this.at('brass', p, .8, 9, this.world.under(p.x, p.z, p.y)); }; this.state = 'menu'; this.fighters = []; this.nades = []; this.packs = []; this.smokes = []; this.time = 0; this.budget = 0; }
+  constructor(app) { this.app = app; this.scene = app.scene; this.cam = app.cam; this.vm = app.vm; this.hud = app.hud; this.fx = new Effects(this.scene); this.fx.onBrass = p => { if (Math.random() < .55) this.at('brass', p, .8, 9, this.world.under(p.x, p.z, p.y)); }; this.state = 'menu'; this.fighters = []; this.nades = []; this.packs = []; this.smokes = []; this.time = 0; this.budget = 0; }
 
   // builds the map in small steps, so the loading screen keeps moving; without a callback it runs in one go
   async prepare(id, say) {

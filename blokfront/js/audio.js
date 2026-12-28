@@ -67,7 +67,7 @@ const FX = {
   cloth(d, t) { kit(d, t, 'cloth', { vol: .5, rate: .9 + Math.random() * .2 }); }, shellin(d, t) { kit(d, t, 'shell', { rate: .95 + Math.random() * .1 }); }, pump(d, t) { kit(d, t, 'pump'); },
   // empty case: dull on earth, grass, sand and snow; clear on stone, steel and boards
   cover(d, t) { clip(d, t, 'kit2', SOUND.kit2.cover, { vol: .9, rate: .95 + Math.random() * .1 }); }, belt(d, t) { clip(d, t, 'kit2', SOUND.kit2.belt, { vol: .85 }); },
-  brass(d, t, k) { const soft = k === 'mud' || k === 'sand' || k === 'snow' || k === 'gravel', i = pick('case', 4); kit(d, t, (soft ? 'soft' : k === 'wood' ? 'wood' : 'case') + i, { vol: soft ? .55 : .7, rate: .94 + Math.random() * .14 }); },
+  brass(d, t, k) { const soft = k === 'mud' || k === 'sand' || k === 'snow' || k === 'gravel', i = pick('case', 4); kit(d, t, (soft ? 'soft' : k === 'wood' ? 'wood' : 'case') + i, { vol: soft ? .1 : .16, rate: .94 + Math.random() * .14 }); },
   holster(d, t) { kit(d, t, 'cloth', { vol: .5 }); kit(d, t + .05, 'holster', { vol: .55, rate: .92 }); }, swap(d, t) { kit(d, t, 'holster', { vol: .9 }); kit(d, t + .16, 'dry', { vol: .35, rate: .8 }); },
   step(d, t, k, o) { const s = Math.max(0, SURFACES.indexOf(k)), i = pick('st' + s, 8); clip(d, t, 'steps', SOUND.steps[s * 8 + i], { rate: (.93 + Math.random() * .12) * (o?.run ? 1.03 : .97) }); },
   jump(d, t) { kit(d, t, 'cloth', { vol: .8, rate: 1.2 }); hiss(d, t, .1, 500, 1, .16, 'bandpass', 1100); },
