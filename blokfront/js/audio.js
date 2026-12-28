@@ -31,7 +31,7 @@ function room() {
   for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); let y = 0; for (let i = 0; i < n; i++) { const t = i / ac.sampleRate; y += ((Math.random() * 2 - 1) - y) * Math.max(.12, .72 - t * 1.3); d[i] = y * Math.exp(-t * 11) * Math.min(1, t * 400); } for (const [t, v] of [[.0031 + c * .0012, .7], [.0083, .55], [.0127 + c * .002, .45], [.021, .3]]) { const q = t * ac.sampleRate | 0; for (let j = 0; j < 40; j++) d[q + j] += (Math.random() * 2 - 1) * v * (1 - j / 40); } }
   wet = ac.createConvolver(); wet.buffer = b; wetGain = ac.createGain(); wetGain.gain.value = 0; wet.connect(wetGain); wetGain.connect(out);
 }
-export function inside(k) { if (ac && Math.abs((inside.k ?? -1) - k) > .02) { inside.k = k; wetGain.gain.setTargetAtTime(k * .5, ac.currentTime, .12); } }
+export function inside(k) { if (ac && Math.abs((inside.k ?? -1) - k) > .02) { inside.k = k; wetGain.gain.setTargetAtTime(k * .22, ac.currentTime, .12); } }
 
 const pick = (k, n) => { let i; do i = Math.random() * n | 0; while (n > 1 && i === last[k]); return last[k] = i; };
 function chain(vol, pan, o) {
@@ -55,7 +55,7 @@ const FAR = { smg: ['far', 0], rifle: ['far', 2], shotgun: ['far', 4], sniper: [
 const FX = {
   // own weapon: full recording; the echo of the previous round ducks under the next one, so automatic fire stays clear
   shot(d, t, k) { const f = 'shot-' + k; duck.gain.cancelScheduledValues(t); duck.gain.setTargetAtTime(.35, t, .008); duck.gain.setTargetAtTime(1, t + .16, .3); // rain and wind step back for your own shots
-    if (ownTail) { ownTail.gain.cancelScheduledValues(t); ownTail.gain.setTargetAtTime(ownTail.gain.value * .3, t, .035); } ownTail = clip(d, t, f, SOUND[f][pick(f, 4)], { rate: .985 + Math.random() * .03, vol: LOUD[k] }); },
+    if (ownTail) { ownTail.gain.cancelScheduledValues(t); ownTail.gain.setTargetAtTime(ownTail.gain.value * .6, t + .01, .09); } ownTail = clip(d, t, f, SOUND[f][pick(f, 4)], { rate: .988 + Math.random() * .024, vol: LOUD[k] * (.93 + Math.random() * .07) }); },
   // somebody else's weapon: near and far recordings cross over with distance
   shotAt(d, t, k, o) { const f = 'shot-' + k, m = Math.max(0, Math.min(1, (o.dist - 9) / 26)), r = .975 + Math.random() * .05; if (m < .98) clip(d, t, f, SOUND[f][pick(f, 4)], { rate: r, vol: LOUD[k] * Math.cos(m * 1.571) }); if (m > .02) clip(d, t, FAR[k][0], SOUND[FAR[k][0]][FAR[k][1] + pick('far' + k, 2)], { rate: r, vol: LOUD[k] * 1.15 * Math.sin(m * 1.571) }); },
   // round passing close by: supersonic snap
@@ -79,7 +79,7 @@ const FX = {
   hurt(d, t) { hiss(d, t, .06, 900, .6, .8, 'lowpass', 200); tone(d, t, .16, 120, 55, .7); },
   die(d, t) { tone(d, t, .32, 88, 34, .9); hiss(d, t, .22, 700, .5, .6, 'lowpass', 120); kit(d, t + .16, 'cloth', { rate: .7 }); kit(d, t + .26, 'holster', { rate: .7, vol: .7 }); },
   heart(d, t) { tone(d, t, .12, 62, 40, .9); tone(d, t + .17, .12, 54, 36, .6); },
-  boom(d, t) { kit(d, t, 'boom', { rate: .94 + Math.random() * .1, vol: 1.2 }); }, bang(d, t) { kit(d, t, 'bang', { vol: 1.1 }); }, hissing(d, t) { kit(d, t, 'hiss', { vol: .6 }); }, inject(d, t) { kit(d, t, 'inject', { vol: .9 }); },
+  boom(d, t) { clip(d, t, 'blast', SOUND.blast[pick('blast', 2)], { rate: .94 + Math.random() * .1, vol: 1.2 }); }, bang(d, t) { kit(d, t, 'bang', { vol: 1.1 }); }, hissing(d, t) { kit(d, t, 'hiss', { vol: .6 }); }, inject(d, t) { kit(d, t, 'inject', { vol: .9 }); },
   bounce(d, t) { kit(d, t, 'dry', { rate: .62 + Math.random() * .12, vol: .9 }); tone(d, t, .05, 420, 260, .16, 'triangle'); },
   pin(d, t) { kit(d, t, 'pin'); }, pick(d, t) { kit(d, t, 'cloth', { vol: .5 }); kit(d, t + .07, 'magin', { vol: .5, rate: 1.2 }); },
   ui(d, t) { hiss(d, t, .012, 2600, 3, .35); tone(d, t, .03, 520, 460, .07, 'triangle'); }, no(d, t) { tone(d, t, .1, 150, 120, .3, 'triangle'); hiss(d, t, .03, 700, 1, .2); },
