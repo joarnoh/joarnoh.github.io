@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <title>Breachyard</title>
-<meta name="claude:search" content="Breachyard is a playable 3D first person shooter in the browser with smooth operators, realistic weapons and sunlit timber, sand and city maps. You fight bots in Team Deathmatch, Free For All or Practice on four maps: a timber and plywood shoot house, a city, a training base and a desert. Friends can play together in a live room with an invite code. It has sprinting, sliding, aiming through a red dot sight, reloading, a killcam, a radar, skins, XP and coins, and works with mouse and keyboard or touch. English interface.">
+<meta name="claude:search" content="Breachyard is a playable 3D first person shooter in the browser. Fight smart bots or friends in Team Deathmatch, Free For All, Elimination rounds, Control or Practice on four detailed maps with their own weather: a plywood shoot house in the rain, an old town at sunset, an arctic station in the snow and a desert village. Realistic weapons, grenades, flashbangs, smoke, field injectors and armour, footsteps per surface, killcam, radar, skins and XP. Works with mouse and keyboard or touch, with an adjustable button layout. English interface.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="theme-color" content="#2f78e6">
+<meta name="theme-color" content="#0c0f11">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23e5432f'/%3E%3Cpath d='M9 6h9q6 0 6 5 0 3-3 4 4 1 4 5 0 6-7 6H9zm5 4v3h3q2 0 2-1.500T17 10zm0 7v5h3.500q2.500 0 2.500-2.500T17.500 17z' fill='%23fff'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Stencil+One&family=Saira:wdth,wght@75..125,400..900&display=swap">
@@ -13,27 +13,30 @@
 </head>
 <body data-screen="menu">
 <canvas id="view" aria-label="Game view"></canvas>
-<p id="boot">Building the yard</p>
+<p id="boot" hidden></p>
+
+<section id="load" class="on" aria-live="polite"><div><h2 id="loadM">Breachyard</h2><p id="loadD">Getting the yard ready</p><i class="bar"><i id="loadB"></i></i><p class="tip"><span id="loadT"></span><b id="loadP">0%</b></p></div></section>
 
 <section id="menu" hidden data-view="play">
   <header>
     <h1>Breachyard</h1>
     <nav role="tablist">
-      <button type="button" role="tab" data-tab="play">Play</button>
-      <button type="button" role="tab" data-tab="team">Friends</button>
-      <button type="button" role="tab" data-tab="guns">Armory</button>
-      <button type="button" role="tab" data-tab="skins">Operators</button>
-      <button type="button" role="tab" data-tab="set">Settings</button>
+      <button type="button" role="tab" data-tab="play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.500l12 7.500-12 7.500z"/></svg><span>Play</span></button>
+      <button type="button" role="tab" data-tab="team"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8.500" r="3.500"/><path d="M2.500 19.500c.6-3.700 3-5.500 6.500-5.500s5.900 1.800 6.500 5.500M15.500 5.300a3.500 3.500 0 0 1 0 6.400M18 14.600c2 .8 3.100 2.400 3.500 4.900"/></svg><span>Friends</span></button>
+      <button type="button" role="tab" data-tab="guns"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.500 9h11V7h3v2h5v3.500h-8l-1.500 3H8.500l-1.800 4H3.500L5 12.500H2.500z"/></svg><span>Armory</span></button>
+      <button type="button" role="tab" data-tab="skins"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13V11a7 7 0 0 1 14 0v2M4 13h16l-1.500 4h-3l-1.500-2h-4l-1.500 2h-3z"/></svg><span>Operators</span></button>
+      <button type="button" role="tab" data-tab="set"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg><span>Settings</span></button>
     </nav>
     <div class="me">
       <div class="lv"><b id="lvl">1</b><span><i class="bar"><i id="xpB"></i></i><small id="xpT"></small></span></div>
       <div class="coin"><i></i><b id="coins">0</b></div>
-      <button id="full" type="button" aria-label="Full screen"><svg viewBox="0 0 24 24"><path d="M3 9V3h6v2.500H5.500V9zM15 3h6v6h-2.500V5.500H15zM3 15h2.500v3.500H9V21H3zM18.500 15H21v6h-6v-2.500h3.500z"/></svg></button>
+      <button id="full" type="button" aria-label="Full screen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
     </div>
   </header>
   <div id="dock" data-panel="play">
-    <div id="opts"><div><h2>Mode</h2><div id="modes" class="segs"></div></div><div id="extra"><div><h2>Bots</h2><div id="bots" class="segs"></div></div><div><h2>Length</h2><div id="time" class="segs"></div></div></div></div>
-    <div id="maps"></div><p id="modeD"></p>
+    <div id="modes" class="modes" role="group" aria-label="Mode"></div>
+    <div id="maps" role="group" aria-label="Map"></div>
+    <div id="opts"><div id="extra"><div><h2>Bots</h2><div id="bots" class="segs"></div></div><div id="lenBox"><h2>Length</h2><div id="time" class="segs"></div></div></div><p id="modeD"></p></div>
   </div>
   <div id="body">
     <div data-panel="team" hidden>
@@ -46,49 +49,50 @@
         <label id="fillR" class="row"><span>Fill empty spots with bots</span><input id="fill" type="checkbox" checked></label><button id="leave" class="plain" type="button">Leave room</button></div>
       <p id="teamMsg" role="status"></p>
     </div>
-    <div data-panel="guns" hidden><h2>Primary weapon</h2><div id="guns"></div><h2>Finish</h2><div id="gunskins" class="shop"></div></div>
+    <div data-panel="guns" hidden><h2>Primary weapon</h2><div id="guns"></div><h2>Equipment</h2><p class="hint">Everyone carries two frag grenades. Choose what else you bring.</p><div id="gear"></div><h2>Finish</h2><div id="gunskins" class="shop"></div></div>
     <div data-panel="skins" hidden><h2>Your name</h2><input id="name" maxlength="14" autocomplete="off" spellcheck="false" aria-label="Your name"><h2>Operator</h2><div id="outfits" class="shop"></div></div>
     <div data-panel="set" hidden><div id="settings"></div><h3>Your record</h3><div id="statsBox" class="nums"></div>
-      <h3 class="pc">Keys</h3><dl class="pc"><dt>WASD</dt><dd>Move</dd><dt>Shift</dt><dd>Sprint</dd><dt>C</dt><dd>Crouch, slide while sprinting</dd><dt>Space</dt><dd>Jump</dd><dt>Left click</dt><dd>Fire</dd><dt>Right click</dt><dd>Aim</dd><dt>R</dt><dd>Reload</dd><dt>Q, 1, 2</dt><dd>Switch weapon</dd><dt>G</dt><dd>Grenade</dd><dt>Tab</dt><dd>Scoreboard</dd><dt>Esc, P</dt><dd>Pause</dd></dl></div>
+      <h3 class="pc">Keys</h3><dl class="pc"><dt>WASD</dt><dd>Move</dd><dt>Shift</dt><dd>Sprint</dd><dt>C</dt><dd>Crouch, slide while sprinting</dd><dt>Space</dt><dd>Jump</dd><dt>Left click</dt><dd>Fire</dd><dt>Right click</dt><dd>Aim</dd><dt>R</dt><dd>Reload</dd><dt>Q, 1, 2</dt><dd>Switch weapon</dd><dt>G</dt><dd>Frag grenade</dd><dt>F</dt><dd>Use equipment</dd><dt>Tab</dt><dd>Scoreboard</dd><dt>Esc, P</dt><dd>Pause</dd></dl></div>
   </div>
   <button id="play" type="button"><b>Play</b><small id="playD"></small></button>
 </section>
 
 <section id="hud" hidden>
-  <div id="lens"></div><div id="blood"></div><div id="vig"></div><div id="scope"><i></i><i></i></div>
+  <div id="lens"></div><div id="blood"></div><div id="white"></div><div id="vig"></div><div id="scope"><i></i><i></i></div>
   <div id="tl"><canvas id="radar" width="160" height="160"></canvas><div id="feed" aria-live="off"></div></div>
   <button id="scoreBox" type="button" aria-label="Scoreboard"><canvas id="compass" width="440" height="36"></canvas><span class="sc"><span class="tm fr"><small id="nmL">Friendly</small><b id="scoreL" class="pt">0</b></span><span class="md"><b id="timer">5:00</b><small id="lead">Tied</small></span><span class="tm en"><small id="nmR">Enemy</small><b id="scoreR" class="pt">0</b></span><i class="tug"><i id="tugL"></i><i id="tugR"></i></i></span><small id="status"></small></button>
   <div id="modeName"><span id="stamp"></span><span id="unit"></span></div>
   <div id="cross"><i></i><i></i><i></i><i></i><u></u></div><div id="hit"><i></i><i></i><i></i><i></i></div><div id="dirs"></div>
-  <b id="aimName"></b>
+  <b id="aimName"></b><div id="hill" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V4M6 4.500h11l-2.500 4 2.500 4H6"/></svg><small id="hillD"></small></div>
   <div id="kill"><span id="killS"></span><small id="killN"></small><b id="killD"></b><small id="killP"></small></div>
   <div id="reload"><small id="reloadT"></small><i class="bar"><i id="reloadB"></i></i></div>
   <div id="note"></div><div id="count"></div>
   <div id="btm">
-    <div id="hp"><svg viewBox="0 0 24 24"><path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/></svg><b id="hpN">100</b><i class="bar"><i id="hpB"></i></i></div>
-    <div id="ammo"><span id="ammoI"></span><span class="n"><b id="ammoN">0</b><small id="ammoS">0</small></span><span class="x"><small id="ammoW"></small><small id="nadeN" title="Grenades"></small></span></div>
+    <div id="hp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7.500-4.600-7.500-10A4.300 4.300 0 0 1 12 7.300 4.300 4.300 0 0 1 19.500 10c0 5.400-7.500 10-7.500 10z"/></svg><b id="hpN">100</b><span class="bars"><i class="bar"><i id="hpB"></i></i><i class="bar arm"><i id="arB"></i></i></span></div>
+    <div id="ammo"><span class="g"><span><i id="frI"></i><b id="nadeN">2</b></span><span><i id="gearI"></i><b id="gearN">2</b></span></span><span class="n"><b id="ammoN">0</b><small id="ammoS">0</small></span><span class="x"><span id="ammoI"></span><small id="ammoW"></small></span></div>
   </div>
   <div id="touch">
     <div id="joy"><i id="stick"></i></div>
-    <button type="button" data-t="pause" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button>
-    <button type="button" data-t="sprint" id="tSprint" aria-label="Sprint"><svg viewBox="0 0 24 24"><path d="M4 5l7 7-7 7V5zm9 0l7 7-7 7V5z"/></svg><small>Sprint</small></button>
-    <button type="button" data-t="fire" aria-label="Fire"><svg viewBox="0 0 24 24"><path d="M9 21h6v-8c0-4-1.500-7.500-3-10-1.500 2.500-3 6-3 10z"/></svg></button>
-    <button type="button" data-t="ads" id="tAds" aria-label="Aim"><svg viewBox="0 0 24 24"><path d="M11 2h2v3.100A7 7 0 0 1 18.900 11H22v2h-3.100A7 7 0 0 1 13 18.900V22h-2v-3.100A7 7 0 0 1 5.100 13H2v-2h3.100A7 7 0 0 1 11 5.100zM12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zm0 3a2 2 0 1 1 0 4 2 2 0 0 1 0-4z"/></svg></button>
-    <button type="button" data-t="jump" aria-label="Jump"><svg viewBox="0 0 24 24"><path d="M12 3l8 9h-5v4H9v-4H4zM9 18h6v3H9z"/></svg></button>
-    <button type="button" data-t="crouch" aria-label="Crouch or slide"><svg viewBox="0 0 24 24"><path d="M12 21l-8-9h5V8h6v4h5zM9 3h6v3H9z"/></svg></button>
-    <button type="button" data-t="reload" aria-label="Reload"><svg viewBox="0 0 24 24"><path d="M12 4a8 8 0 1 1-7.700 5.800l2.400.7A5.500 5.500 0 1 0 12 6.500V10L6.500 5.200 12 .8z"/></svg></button>
-    <button type="button" data-t="nade" aria-label="Grenade"><svg viewBox="0 0 24 24"><path d="M10 2h4v2h3l2 5h-2l-1.300-3H14v1.200a7 7 0 1 1-4 0z"/></svg><small id="tNadeN">2</small></button>
-    <button type="button" data-t="swap" aria-label="Switch weapon"><svg viewBox="0 0 24 24"><path d="M7 3l-5 5 5 5V9.500h10v-3H7zM17 11l5 5-5 5v-3.500H7v-3h10z"/></svg></button>
+    <button type="button" data-t="pause" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.500 5v14M15.500 5v14"/></svg></button>
+    <button type="button" data-t="sprint" id="tSprint" aria-label="Sprint"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6l6 6-6 6M12.500 6l6 6-6 6"/></svg></button>
+    <button type="button" data-t="fire" aria-label="Fire"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.500 20.500h5v-8.500c0-3.400-1-6.200-2.500-8.500-1.500 2.300-2.500 5.100-2.500 8.500zM9.500 16.800h5"/></svg></button>
+    <button type="button" data-t="ads" id="tAds" aria-label="Aim"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.500"/><path d="M12 2.500v5M12 16.500v5M2.500 12h5M16.500 12h5"/><circle cx="12" cy="12" r=".6"/></svg></button>
+    <button type="button" data-t="jump" aria-label="Jump"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11.500L12 4.500l7 7M12 5v10.500M6 19.500h12"/></svg></button>
+    <button type="button" data-t="crouch" aria-label="Crouch or slide"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.500l7 7 7-7M12 19V8.500M6 4.500h12"/></svg></button>
+    <button type="button" data-t="reload" aria-label="Reload"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.500 12a7.500 7.500 0 1 1-2.400-5.500M19.500 3.500v4.300h-4.300"/></svg></button>
+    <button type="button" data-t="nade" aria-label="Frag grenade"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.500 6.500h5M10.500 6.500V4h3v2.500M14.500 5.200h2.800l2.200 4.600"/><path d="M12 8.500a6 6 0 1 1 0 12 6 6 0 0 1 0-12zM6.500 13h11M9 9.500v10M15 9.500v10"/></svg><small id="tNadeN">2</small></button>
+    <button type="button" data-t="gear" aria-label="Use equipment"><i id="tGearI"></i><small id="tGearN">2</small></button>
+    <button type="button" data-t="swap" aria-label="Switch weapon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.500h15M15.500 5l3.500 3.500-3.500 3.500M20 15.500H5M8.500 12L5 15.500 8.500 19"/></svg></button>
   </div>
   <div id="cam"><b class="kc">Killcam</b><i class="fr"></i>
     <div id="death"><small>Killed by</small><b id="killerN"></b><span id="killerW"></span><small id="killerT"></small></div>
     <button id="lobby" type="button">Return to lobby</button><button id="spawn" type="button">Respawn <kbd id="spawnKey">Space</kbd></button></div>
-  <div id="banner"></div>
+  <div id="banner"></div><div id="round"><b id="roundT"></b><small id="roundS"></small></div>
   <div id="board" hidden><div id="boardT" class="tables"></div></div>
   <small id="fps" hidden></small>
 </section>
 
-<section id="pause" hidden><div id="pauseBox"><h2>Paused</h2><div class="acts"><button id="resume" class="go" type="button">Resume</button><button id="pauseSet" type="button">Settings</button><button id="restart" type="button">Restart match</button><button id="quit" type="button">Leave match</button></div><div id="pauseSettings"></div></div></section>
+<section id="pause" hidden><div id="pauseBox"><h2>Paused</h2><div class="acts"><button id="resume" class="go" type="button">Resume</button><button id="pauseSet" type="button">Settings</button><button id="pauseLay" type="button" class="tc">Edit buttons</button><button id="restart" type="button">Restart match</button><button id="quit" type="button">Leave match</button></div><div id="pauseSettings"></div></div></section>
 
 <section id="result" hidden><div class="res">
   <div class="rh"><h2 id="resT"></h2><p id="resS"></p></div>
@@ -97,6 +101,7 @@
   <div id="resB2" class="tables"></div>
   <div class="acts"><button id="again" class="go" type="button">Play again</button><button id="toMenu" type="button">Main menu</button></div>
 </div></section>
+<section id="edit" hidden aria-label="Edit touch buttons"><div id="editPad"></div><div id="editBar"><p id="editT">Drag a button to move it. Tap one to change its size.</p><label><span>Size</span><input id="editS" type="range" min="0.7" max="1.5" step="0.05" value="1"></label><div><button id="editR" type="button">Reset</button><button id="editD" type="button" class="go">Done</button></div></div></section>
 <script type="module" src="js/main.js"></script>
 </body>
 </html>

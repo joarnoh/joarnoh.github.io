@@ -1,22 +1,23 @@
 // Bot-AI: kijken, reageren, richten, schieten in salvo's, zijwaarts bewegen en routes lopen over het navigatienet.
 import * as THREE from '../lib/three.module.min.js';
-import { WEAPONS, LEVELS } from './config.js';
+import { WEAPONS, LEVELS, GEAR } from './config.js';
 const V = new THREE.Vector3(), E = new THREE.Vector3(), rnd = (a, b) => a + Math.random() * (b - a);
 export const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 
 export class Brain {
   constructor(game, f, level) { this.g = game; this.f = f; this.L = LEVELS[level]; this.skill = rnd(.85, 1.2); this.reset(); }
-  reset() { Object.assign(this, { path: [], pi: 0, target: null, seen: 0, think: rnd(0, .2), last: null, lastT: 0, strafe: 1, sT: 0, burst: 0, wait: 0, ex: 0, ey: 0, eT: 0, stuck: 0, tries: 0, freeT: 0, goalT: 0, crouchT: 0, alert: 0 }); this.sp = this.f.p.clone(); }
+  reset() { Object.assign(this, { path: [], pi: 0, target: null, seen: 0, think: rnd(0, .2), last: null, lastT: 0, strafe: 1, sT: 0, burst: 0, wait: 0, ex: 0, ey: 0, eT: 0, stuck: 0, tries: 0, freeT: 0, goalT: 0, crouchT: 0, alert: 0, gearT: rnd(3, 9) }); this.sp = this.f.p.clone(); }
   hear(p) { if (!this.target) { this.last = p.clone(); this.lastT = 6; this.path = []; } }
   hurtBy(a) { if (!this.target && a) { this.alert = 1.2; this.hear(a.p); this.look = Math.atan2(-(a.p.x - this.f.p.x), -(a.p.z - this.f.p.z)); } }
 
   perceive() {
-    const g = this.g, f = this.f; let best = null, bs = 1e9; const eye = f.eye(E);
+    const g = this.g, f = this.f; let best = null, bs = 1e9; const eye = f.eye(E); if (f.blind > .45) { this.target = null; return; }
     for (const o of g.fighters) {
       if (!o.alive || o.team === f.team || o.safe > 0) continue;
       const dx = o.p.x - f.p.x, dz = o.p.z - f.p.z, d = Math.hypot(dx, dz), off = Math.abs(wrap(Math.atan2(-dx, -dz) - f.yaw));
       if (off > (this.target === o || this.alert > 0 ? 2.6 : 1.05) && d > 3) continue;
       const s = d - (o === this.target ? 6 : 0); if (s > bs) continue;
+      if (g.hazy(eye, V.set(o.p.x, o.p.y + o.h * .7, o.p.z))) continue;
       if (g.world.sees(eye, V.set(o.p.x, o.p.y + o.h * .62, o.p.z)) || g.world.sees(eye, V.set(o.p.x, o.p.y + o.h * .92, o.p.z))) { best = o; bs = s; }
     }
     if (best !== this.target) { if (best) { this.seen = 0; this.burst = 0; this.wait = 0; this.ex = rnd(-1, 1) * .16; this.ey = rnd(-1, 1) * .08; } else if (this.target) { this.last = this.target.p.clone(); this.lastT = 7; this.path = []; } this.target = best; }
@@ -25,7 +26,8 @@ export class Brain {
 
   goal() {
     const w = this.g.world, n = w.nav; let to;
-    if (this.lastT > 0 && this.last) to = this.last;
+    if (this.g.mode.hill && Math.random() < .68 && Math.hypot(this.f.p.x, this.f.p.z) > 5) { const a = rnd(0, 6.28), r = rnd(2.5, this.g.mode.hill - .8); to = V.set(Math.cos(a) * r, 0, Math.sin(a) * r).clone(); }
+    else if (this.lastT > 0 && this.last) to = this.last;
     else if (Math.random() < .55) { // richting een tegenstander, maar niet precies
       const es = this.g.fighters.filter(o => o.alive && o.team !== this.f.team);
       if (es.length) { const o = es[Math.random() * es.length | 0]; to = V.set(o.p.x + rnd(-9, 9), o.p.y, o.p.z + rnd(-9, 9)).clone(); }
@@ -42,7 +44,7 @@ export class Brain {
 
     if (t && t.alive) {
       this.seen += dt; f.eye(E); const d = Math.hypot(t.p.x - E.x, t.p.z - E.z);
-      this.eT -= dt; if (this.eT <= 0) { this.eT = rnd(.18, .42); const e = L.err * this.skill * (1 + (t.v.length() > 6 ? .5 : 0)) * Math.max(.35, 1.5 - this.seen * .4); this.tx = rnd(-e, e); this.ty = rnd(-e, e) * .6; }
+      this.eT -= dt; if (this.eT <= 0) { this.eT = rnd(.18, .42); const e = L.err * this.skill * (1 + (t.v.length() > 4.8 ? .5 : 0)) * Math.max(.35, 1.5 - this.seen * .4); this.tx = rnd(-e, e); this.ty = rnd(-e, e) * .6; }
       this.ex += ((this.tx || 0) - this.ex) * Math.min(1, dt * 6); this.ey += ((this.ty || 0) - this.ey) * Math.min(1, dt * 6);
       yaw = Math.atan2(-(t.p.x - E.x), -(t.p.z - E.z)) + this.ex; pitch = Math.atan2(t.p.y + t.h * .66 - E.y, d) + this.ey;
       const off = Math.abs(wrap(yaw - f.yaw));
@@ -67,6 +69,7 @@ export class Brain {
       if (this.alert > 0 && this.look !== undefined) yaw = this.look;
       if (f.ammo < w.mag * .45) g.reload(f);
     }
+    this.gear(dt, t);
     // vastgelopen: nieuwe route
     this.stuck += dt; if (this.stuck > 1.1) { if ((mx || mz) && this.sp.distanceTo(f.p) < .45) { f.jump = true; this.path = []; this.lastT = 0; this.strafe *= -1; this.tries = (this.tries || 0) + 1; if (this.tries > 1) { this.freeT = .35; this.freeA = Math.random() * 6.28; } } else this.tries = 0; this.sp.copy(f.p); this.stuck = 0; }
     if ((this.freeT -= dt) > 0) { mx = Math.cos(this.freeA); mz = Math.sin(this.freeA); } // even los van de hoek stappen
@@ -76,6 +79,14 @@ export class Brain {
     for (const o of g.fighters) if (o !== f && o.alive) { const dx = f.p.x - o.p.x, dz = f.p.z - o.p.z, d = Math.hypot(dx, dz); if (d < .85 && d > .01 && Math.abs(f.p.y - o.p.y) < 1.5) { mx += dx / d * .8; mz += dz / d * .8; } }
     const l = Math.hypot(mx, mz); if (l > 1) { mx /= l; mz /= l; }
     f.want.x = mx; f.want.z = mz; f.sprint = sprint;
+  }
+  // grenades towards the last known spot, healing and plates when it is quiet, smoke when in trouble
+  gear(dt, t) {
+    const f = this.f, g = this.g; if ((this.gearT -= dt) > 0 || f.use || f.rl >= 0) return; this.gearT = rnd(.5, 1.1);
+    if (!t) {
+      if (f.tac === 'med' && f.tacN > 0 && f.hp < 55 && f.hurtT > 1) { g.use(f, 'med'); this.gearT = 5; return; } if (f.tac === 'plate' && f.tacN > 0 && f.armor <= 0 && f.hurtT > 2.5) { g.use(f, 'plate'); this.gearT = 7; return; }
+      if (this.last && this.lastT > 3.5) { const d = Math.hypot(this.last.x - f.p.x, this.last.z - f.p.z), k = f.tac === 'flash' && f.tacN > 0 && Math.random() < .6 ? 'flash' : f.nades > 0 ? 'frag' : null; if (k && d > 8 && d < 21 && Math.random() < .3 + this.L.dmg * .35 && !g.fighters.some(o => o !== f && o.alive && o.team === f.team && o.p.distanceTo(this.last) < 7)) { this.aimAt = { x: this.last.x, z: this.last.z, y: this.last.y }; g.use(f, k, this.aimAt); this.gearT = rnd(8, 16); } }
+    } else if (f.tac === 'smoke' && f.tacN > 0 && f.hp < 45 && Math.random() < .5) { const d = Math.hypot(t.p.x - f.p.x, t.p.z - f.p.z), k = Math.min(.5, 5 / (d || 1)); g.use(f, 'smoke', { x: f.p.x + (t.p.x - f.p.x) * k, z: f.p.z + (t.p.z - f.p.z) * k, y: f.p.y }); this.gearT = rnd(9, 14); }
   }
   fired() { if (--this.burst <= 0) this.wait = rnd(...this.L.pause) * (WEAPONS[this.f.weapon].auto ? 1 : 1.3); }
 }

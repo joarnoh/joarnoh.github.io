@@ -6,6 +6,7 @@ export const WEAPONS = {
   naald: { name: 'Longreach', kind: 'Sniper rifle', dmg: 95, rpm: 48, mag: 5, spare: 30, reload: 3, auto: false, spread: .09, ads: .0003, recoil: [.045, .008], range: [90, 120, 1], zoom: 17, adsT: .28, move: .92, level: 3, sound: 'sniper', scope: true, near: 26 },
   klik: { name: 'Magpie', kind: 'Pistol', dmg: 30, rpm: 380, mag: 12, spare: 60, reload: 1.75, auto: false, spread: .026, ads: .006, recoil: [.014, .005], range: [12, 30, .55], zoom: 58, adsT: .12, move: 1.05, level: 1, sound: 'pistol', side: true, near: 10 },
 };
+export const SIZE = { h: 1.98, low: 1.36, eye: .24, scale: 1.1 }; // standing, crouched, eyes below the top of the head, model scale
 export const PRIMARIES = ['wesp', 'kestrel', 'donder', 'naald'];
 export const ICONS = {
   wesp: 'M2 9h9V6h3v3h15v-2h8v2h11v3H37v3h-4v9h-5v-9h-6l-2 7h-5l2-7H9l-2 3H2z',
@@ -14,10 +15,24 @@ export const ICONS = {
   naald: 'M1 12l8-3h7V7h-2V3h16v4h-3v2h5v1h18v2H32v3H20l-2 6h-4l1-6-8 2-3 4H1z',
   klik: 'M12 7h24v6H25l-1 3h-4l-3 9h-7l3-12h-2z',
   granaat: 'M20 5h8v3h5l3 7h-3l-2-4h-2c4 2 5 5 5 8a9 9 0 0 1-18 0c0-4 1-6 4-8z',
+  flash: 'M19 2h9v3h5l2 8h-3l-1-4h-2v15a2 2 0 0 1-2 2h-7a2 2 0 0 1-2-2V7h1zM21 11h5v2h-5zM21 15h5v2h-5zM21 19h5v2h-5z',
+  smoke: 'M19 1h8v3h5l2 7h-3l-1-4h-2v17a2 2 0 0 1-2 2h-7a2 2 0 0 1-2-2V6h2zM18.500 10v3h8v-3z',
+  med: 'M21 3h8v6h6v8h-6v6h-8v-6h-6V9h6z',
+  plate: 'M16 3h18l3 6-2 14-10 3-10-3-2-14zM19 7l-1.500 3 1.500 9 6 2 6-2 1.500-9L31 7z',
 };
+// second equipment slot, chosen in the armory; everybody also carries two frag grenades
+export const GEAR = {
+  flash: { name: 'Flashbang', desc: 'Blinds and deafens everyone looking at it', n: 2 },
+  smoke: { name: 'Smoke grenade', desc: 'Thick cloud that blocks all sight', n: 2 },
+  med: { name: 'Field injector', desc: 'Restores 75 health', n: 2 },
+  plate: { name: 'Armour plate', desc: 'Takes 50 damage for you', n: 2 },
+};
+export const USE = { frag: [.86, .5], flash: [.86, .5], smoke: [.86, .5], med: [1.9, 1.25], plate: [1.75, 1.15] }; // seconds: whole move, moment it works
 export const MODES = {
   tdm: { name: 'Team deathmatch', short: 'TDM', desc: '5 v 5. First team to 60 kills wins.', teams: true, allies: 4, enemies: 5, limit: 60 },
   ffa: { name: 'Free for all', short: 'FFA', desc: 'Everyone for themselves. First to 25 kills wins.', teams: false, allies: 0, enemies: 7, limit: 25 },
+  elim: { name: 'Elimination', short: 'ELIM', desc: '5 v 5 in rounds, one life each. First team to win 4 rounds.', teams: true, allies: 4, enemies: 5, limit: 4, rounds: 105 },
+  hill: { name: 'Control', short: 'CTRL', desc: '5 v 5. Hold the centre of the map. First team to 100 points wins.', teams: true, allies: 4, enemies: 5, limit: 100, hill: 7.5 },
   practice: { name: 'Practice', short: 'Practice', desc: 'Easy bots, no time limit and unlimited spare ammo.', teams: false, allies: 0, enemies: 5, limit: 0, practice: true },
 };
 export const LEVELS = {

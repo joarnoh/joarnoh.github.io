@@ -1,24 +1,19 @@
 // Alles wat tijdens het spelen over het beeld ligt.
-import { WEAPONS, ICONS } from './config.js';
+import * as THREE from '../lib/three.module.min.js';
+import { WEAPONS, ICONS, GEAR } from './config.js';
 import { topView } from './maps.js';
 import { save } from './save.js';
 import { input } from './input.js';
-const $ = id => document.getElementById(id), BLUE = '#6db1ff', RED = '#ff6a55';
+const $ = id => document.getElementById(id), BLUE = '#86b6f4', RED = '#f08c7f', P3 = new THREE.Vector3();
 let pics = {}; export const setIcons = p => { pics = p; };
 export const icon = (id, c = '') => pics[id] ? `<img class="gi ${c}" src="${pics[id]}" alt="">` : `<svg class="gi ${c}" viewBox="0 0 50 26" aria-hidden="true"><path d="${ICONS[id]}"/></svg>`;
 const SKULL = '<svg class="sk" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2C6.500 2 3 5.700 3 10.500c0 3 1.400 5 3.500 6.300V21h2.700v-2.200h1.600V21h2.400v-2.200h1.600V21h2.700v-4.200c2.100-1.300 3.500-3.300 3.500-6.300C21 5.700 17.500 2 12 2zM8.300 14a2.300 2.300 0 1 1 0-4.600 2.300 2.300 0 0 1 0 4.600zm7.400 0a2.300 2.300 0 1 1 0-4.600 2.300 2.300 0 0 1 0 4.600z"/></svg>';
 export const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; };
 export const clock = s => { s = Math.max(0, Math.ceil(s)); return (s / 60 | 0) + ':' + String(s % 60).padStart(2, '0'); };
 
-function splatter() { // rode verfspatten rond de rand
-  const c = document.createElement('canvas'); c.width = 640; c.height = 400; const g = c.getContext('2d');
-  const e = g.createRadialGradient(320, 200, 150, 320, 200, 390); e.addColorStop(0, 'rgba(120,0,0,0)'); e.addColorStop(1, 'rgba(120,4,6,.8)'); g.fillStyle = e; g.fillRect(0, 0, 640, 400);
-  const blob = (x, y, q) => { g.beginPath(); const n = 26, w = Math.random() * 6; for (let k = 0; k <= n; k++) { const a = k / n * 6.283, r = q * (.88 + .08 * Math.sin(a * 3 + w) + .06 * Math.cos(a * 2 - w)); g.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); } g.fill(); };
-  for (let i = 0; i < 46; i++) {
-    const a = Math.random() * 6.28, r = .74 + Math.random() * .4, x = 320 + Math.cos(a) * 340 * r, y = 200 + Math.sin(a) * 215 * r, q = 5 + Math.random() ** 2 * 26, dx = Math.cos(a), dy = Math.sin(a);
-    g.fillStyle = `rgba(${118 + Math.random() * 50 | 0},${4 + Math.random() * 10 | 0},8,.88)`; blob(x, y, q);
-    for (let k = 0; k < 11; k++) { const d = q * (1 + Math.random() * 2.6), s = (Math.random() - .5) * 1.5; blob(x - (dx * Math.cos(s) - dy * Math.sin(s)) * d, y - (dy * Math.cos(s) + dx * Math.sin(s)) * d, .8 + Math.random() * q * .16); }
-  }
+function splatter() { // dark red haze and a few fine drops along the edge
+  const c = document.createElement('canvas'); c.width = 640; c.height = 400; const g = c.getContext('2d'), e = g.createRadialGradient(320, 200, 170, 320, 200, 385); e.addColorStop(0, 'rgba(60,0,0,0)'); e.addColorStop(.6, 'rgba(74,4,4,.34)'); e.addColorStop(1, 'rgba(58,2,2,.88)'); g.fillStyle = e; g.fillRect(0, 0, 640, 400);
+  for (let i = 0; i < 150; i++) { const a = Math.random() * 6.28, r = .92 + Math.random() * .34, x = 320 + Math.cos(a) * 330 * r, y = 200 + Math.sin(a) * 208 * r, q = .8 + Math.random() ** 5 * 7; g.fillStyle = `rgba(${64 + Math.random() * 34 | 0},3,4,${.35 + Math.random() * .4})`; g.save(); g.translate(x, y); g.rotate(a); g.beginPath(); g.ellipse(0, 0, q * (1.3 + Math.random() * 1.6), q, 0, 0, 7); g.fill(); g.restore(); }
   return `url(${c.toDataURL()})`;
 }
 
@@ -29,10 +24,11 @@ export class Hud {
   sty(id, p, v) { const k = id + p; if (this.c[k] !== v) { this.c[k] = v; $(id).style.setProperty(p, v); } }
 
   begin(g) {
+    this.rounds = !!g.mode.rounds; this.arm = null;
     if (!this.ready) { this.ready = true; $('blood').style.backgroundImage = splatter(); }
     this.map = topView(g.world.map.id); $('feed').replaceChildren(); for (const d of this.dirs) d.e.remove(); this.dirs = []; this.c = {};
     $('hud').hidden = false; $('banner').className = ''; $('kill').className = ''; this.killcam(null); $('death').className = ''; this.sbOpen = false; $('board').hidden = true;
-    $('scoreBox').className = g.mode.teams && g.me.team ? 'red' : ''; $('nmL').textContent = g.mode.teams ? 'Friendly' : 'You'; $('nmR').textContent = g.mode.teams ? 'Enemy' : 'Leader'; $('unit').textContent = 'Bodycam ' + (g.me.name || 'Player') + ' ' + g.world.map.name; this.goal = g.mode.limit ? `First to ${g.mode.limit} kills` : g.mode.name; document.documentElement.style.setProperty('--cross', save.set.cross);
+    $('scoreBox').className = g.mode.teams && g.me.team ? 'red' : ''; $('nmL').textContent = g.mode.teams ? 'Friendly' : 'You'; $('nmR').textContent = g.mode.teams ? 'Enemy' : 'Leader'; $('unit').textContent = (g.me.name || 'Player') + ', ' + g.world.map.name; $('round').className = ''; $('hill').hidden = !g.mode.hill; $('frI').innerHTML = icon('granaat'); $('gearI').innerHTML = icon(g.me.tac); $('tGearI').innerHTML = icon(g.me.tac); this.goal = g.mode.rounds ? `First to ${g.mode.limit} rounds` : g.mode.hill ? 'Hold the centre' : g.mode.limit ? `First to ${g.mode.limit} kills` : g.mode.name; document.documentElement.style.setProperty('--cross', save.set.cross);
   }
   alive(g) { $('death').className = ''; this.sty('blood', 'opacity', '0'); this.app(false); this.killcam(null); this.cls('hud', 'dead', false); const id = g.me.weapon; this.gun = ''; }
   app(dead) { document.getElementById('view').classList.toggle('dead', dead); }
@@ -43,7 +39,7 @@ export class Hud {
     // tijd, stand en tussenstand
     this.set('timer', g.length === Infinity ? '∞' : clock(g.left)); this.cls('timer', 'low', g.left < 30);
     let a, b, txt;
-    if (g.mode.teams) { [a, b] = g.teamScore; const d = m.team ? b - a : a - b; txt = d === 0 ? 'All square' : d > 8 ? 'Dominating, keep pushing' : d > 2 ? 'Your team is ahead' : d > 0 ? 'Barely ahead, hold on' : d > -3 ? 'Barely losing, you\'re close to the lead' : d > -9 ? 'Your team is behind' : 'Far behind, push together'; }
+    if (g.mode.teams) { [a, b] = g.teamScore; const d = m.team ? b - a : a - b; txt = g.mode.rounds ? (n => `Round ${g.round}, ${n[m.team]} against ${n[1 - m.team]}`)(g.alive().n) : g.mode.hill ? (g.owner === 2 ? 'The centre is contested' : g.owner < 0 ? 'Nobody holds the centre' : g.owner === m.team ? 'Your team holds the centre' : 'The enemy holds the centre') : d === 0 ? 'All square' : d > 8 ? 'Dominating, keep pushing' : d > 2 ? 'Your team is ahead' : d > 0 ? 'Barely ahead, hold on' : d > -3 ? 'Barely losing, you\'re close to the lead' : d > -9 ? 'Your team is behind' : 'Far behind, push together'; }
     else { const r = g.rank(), top = r[0] === m ? r[1] : r[0]; a = m.kills; b = top ? top.kills : 0; const p = r.indexOf(m) + 1; txt = g.mode.practice ? 'Practice, take your time' : p === 1 ? (a === b ? 'Tied for the lead' : 'You\'re in the lead') : `Place ${p} of ${r.length}, ${b - a === 0 ? 'level with the leader' : (b - a) + ' behind the leader'}`; }
     if (g.mode.teams && m.team) [a, b] = [b, a]; this.set('scoreL', a); this.set('scoreR', b); this.set('lead', a === b ? 'Tied' : a > b ? 'Winning' : 'Losing'); this.cls('lead', 'bad', a < b); const L = g.mode.limit || 25; this.sty('tugL', 'width', (a / L * 50).toFixed(1) + '%'); this.sty('tugR', 'width', (b / L * 50).toFixed(1) + '%'); this.set('status', g.time < 9 || !alive ? this.goal : txt); if ((this.dt = (this.dt || 0) - dt) <= 0) { this.dt = .5; const n = new Date(), z = v => String(v).padStart(2, '0'); this.set('stamp', `${n.getFullYear()}-${z(n.getMonth() + 1)}-${z(n.getDate())} ${z(n.getHours())}:${z(n.getMinutes())}:${z(n.getSeconds())}`); }
     // leven en munitie
@@ -51,11 +47,11 @@ export class Hud {
     if (g.view !== 'cam') this.sty('blood', 'opacity', alive ? Math.max(0, (70 - m.hp) / 80).toFixed(2) : g.view === 'down' ? '1' : '0');
     this.set('ammoN', m.ammo); this.set('ammoS', g.mode.practice ? '∞' : m.spare); this.cls('ammo', 'low', m.ammo <= w.mag * .25);
     if (this.gun !== m.weapon) { this.gun = m.weapon; $('ammoI').innerHTML = icon(m.weapon); $('ammoW').textContent = w.name + (w.auto ? ' Auto' : ' Semi'); this.cls('ammo', 'side', !!w.side); }
-    const nd = '●'.repeat(m.nades || 0) + '○'.repeat(2 - (m.nades || 0)); this.set('nadeN', nd); this.set('tNadeN', m.nades || 0);
+    this.set('nadeN', m.nades || 0); this.set('tNadeN', m.nades || 0); this.set('gearN', m.tacN || 0); this.set('tGearN', m.tacN || 0); this.sty('arB', 'transform', `scaleX(${(m.armor / 50).toFixed(2)})`); if (this.arm !== m.armor > 0) { this.arm = m.armor > 0; $('arB').parentNode.classList.toggle('on', this.arm); } this.sty('white', 'opacity', g.view === 'cam' ? '0' : Math.min(1, g.white * 1.25).toFixed(2)); if (g.mode.hill) this.zone(g, m);
     this.cls('reload', 'on', alive && (m.rl >= 0 || m.ammo === 0)); this.set('reloadT', m.rl >= 0 ? 'Reloading' : m.spare > 0 ? (input.touch ? 'Tap reload' : 'Press R to reload') : 'Out of ammo, switch weapon'); this.sty('reloadB', 'transform', `scaleX(${m.rl >= 0 ? (m.rl / w.reload).toFixed(2) : 0})`);
     // richtkruis
     const own = g.view === 'me' && alive, showX = own && (g.ads || 0) < .5 && !m.sprinting; this.cls('cross', 'on', showX);
-    if (showX) { const s = w.spread * (.55 + Math.min(1, Math.hypot(m.v.x, m.v.z) / 7) * .7 + (m.ground ? 0 : .8) + m.bloom * .5 - (m.crouch ? .2 : 0)); this.sty('cross', '--gap', Math.round(Math.tan(Math.max(.004, s)) / Math.tan(g.cam.fov * Math.PI / 360) * innerHeight / 2) + 'px'); }
+    if (showX) { const s = w.spread * (.55 + Math.min(1, Math.hypot(m.v.x, m.v.z) / 5.4) * .7 + (m.ground ? 0 : .8) + m.bloom * .5 - (m.crouch ? .2 : 0)); this.sty('cross', '--gap', Math.round(Math.tan(Math.max(.004, s)) / Math.tan(g.cam.fov * Math.PI / 360) * innerHeight / 2) + 'px'); }
     const foe = own && g.aimed && g.aimed.alive ? g.aimed : null; this.cls('cross', 'foe', foe && foe.team !== m.team); this.set('aimName', foe ? foe.name : ''); this.cls('aimName', 'ally', foe && foe.team === m.team);
     this.cls('scope', 'on', g.scoped); this.cls('vig', 'on', own && g.ads > .3);
     // treffer-paneel onder het vizier
@@ -66,9 +62,18 @@ export class Hud {
     if (this.sbOpen && (this.st = (this.st || 0) - dt) <= 0) { this.st = .4; this.fill(g, $('boardT')); }
     if ((this.rt -= dt) <= 0) { this.rt = .05; this.radar(g); }
   }
+  // marker for the centre, kept at the edge of the picture when it is out of view
+  zone(g, m) {
+    const c = g.cam; c.updateMatrixWorld(); P3.set(0, 2.2, 0).applyMatrix4(c.matrixWorldInverse.copy(c.matrixWorld).invert()); const back = P3.z > -.1; P3.applyMatrix4(c.projectionMatrix); let x = P3.x, y = P3.y; if (back) { x = -x; y = -1; } const k = Math.max(Math.abs(x) / .82, Math.abs(y) / .62, 1); if (back || k > 1) { x /= k; y /= k; }
+    this.sty('hill', 'transform', `translate(${Math.round((x * .5 + .5) * innerWidth)}px,${Math.round((.5 - y * .5) * innerHeight)}px)`); const d = Math.round(Math.hypot(m.p.x, m.p.z)); this.set('hillD', g.inHill(m.p) ? '' : d + ' m'); const o = g.owner; this.cls('hill', 'mine', o === m.team); this.cls('hill', 'foe', o >= 0 && o < 2 && o !== m.team); this.cls('hill', 'both', o === 2);
+  }
+  round(t, s, c) { const e = $('round'); $('roundT').textContent = t; $('roundS').textContent = s; e.className = ''; void e.offsetWidth; e.className = 'on ' + c; }
+  spectate(name, n) { this.cls('hud', 'dead', true); this.app(false); this.sty('blood', 'opacity', '0'); $('cam').className = 'on spec'; document.querySelector('#cam .kc').textContent = name ? 'Watching ' + name : 'Waiting for the next round'; $('spawn').hidden = n < 2; $('spawn').firstChild.textContent = 'Next player '; }
   radar(g) {
-    const c = this.r, S = 160, m = g.me, z = 3, k = S * z / (g.world.half * 2) * .9; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, S, S); c.save(); c.beginPath(); c.arc(80, 80, 78, 0, 7); c.clip(); c.fillStyle = 'rgba(16,18,24,.72)'; c.fillRect(0, 0, S, S);
+    const c = this.r, S = 160, m = g.me, z = 3, k = S * z / (g.world.half * 2) * .9; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, S, S); c.save(); c.beginPath(); c.arc(80, 80, 78, 0, 7); c.clip(); c.fillStyle = 'rgba(12,15,17,.78)'; c.fillRect(0, 0, S, S);
     c.translate(80, 80); c.rotate(m.yaw); c.globalAlpha = .55; const H = g.world.half; c.drawImage(this.map, (-H - m.p.x) * k, (-H - m.p.z) * k, H * 2 * k, H * 2 * k); c.globalAlpha = 1;
+    if (g.mode.hill) { c.strokeStyle = g.owner === 2 ? '#ffc46b' : g.owner === 0 ? BLUE : g.owner === 1 ? RED : 'rgba(255,255,255,.8)'; c.lineWidth = 2.5; c.beginPath(); c.arc(-m.p.x * k, -m.p.z * k, g.mode.hill * k, 0, 7); c.stroke(); }
+    for (const s of g.smokes) { c.fillStyle = 'rgba(214,218,216,.5)'; c.beginPath(); c.arc((s.p.x - m.p.x) * k, (s.p.z - m.p.z) * k, s.r * k, 0, 7); c.fill(); }
     for (const p of g.packs) { c.fillStyle = '#ffd24a'; c.fillRect((p.m.position.x - m.p.x) * k - 3, (p.m.position.z - m.p.z) * k - 3, 6, 6); }
     for (const f of g.fighters) { if (f === m || !f.alive) continue; const al = f.team === m.team; if (!al && f.spotted <= 0) continue; let x = (f.p.x - m.p.x) * k, y = (f.p.z - m.p.z) * k; const l = Math.hypot(x, y); if (l > 71) { x *= 71 / l; y *= 71 / l; } c.fillStyle = g.mode.teams ? (f.team ? RED : BLUE) : RED; c.strokeStyle = 'rgba(0,0,0,.6)'; c.lineWidth = 2; c.beginPath(); c.arc(x, y, al ? 4.5 : 5.5, 0, 7); c.stroke(); c.fill(); }
     c.restore(); c.fillStyle = '#fff'; c.strokeStyle = 'rgba(0,0,0,.6)'; c.lineWidth = 2; c.beginPath(); c.moveTo(80, 71); c.lineTo(87, 88); c.lineTo(80, 84); c.lineTo(73, 88); c.closePath(); c.stroke(); c.fill();
@@ -87,15 +92,15 @@ export class Hud {
     this.cls('hud', 'dead', true); this.app(true); $('death').className = 'on'; const self = !by || by.me; $('killerN').textContent = self ? 'Yourself' : by.name; $('killerW').innerHTML = icon(WEAPONS[weapon] ? weapon : 'granaat'); $('killerT').textContent = (WEAPONS[weapon]?.name || 'Frag grenade') + (head ? ', headshot' : '') + (self ? '' : `, ${Math.max(1, Math.ceil(by.hp))} health left`);
   }
   // true = killcam loopt, false = alleen de respawnknop, null = weg
-  killcam(v) { $('cam').className = v === null ? '' : v ? 'on full' : 'on'; if (v) { this.app(false); this.sty('blood', 'opacity', '0'); } $('spawnKey').textContent = input.touch ? 'Tap' : 'Space'; }
+  killcam(v) { document.querySelector('#cam .kc').textContent = 'Killcam'; $('spawn').hidden = false; $('spawn').firstChild.textContent = this.rounds ? 'Watch team ' : 'Respawn '; $('cam').className = v === null ? '' : v ? 'on full' : 'on'; if (v) { this.app(false); this.sty('blood', 'opacity', '0'); } $('spawnKey').textContent = input.touch ? 'Tap' : 'Space'; }
   banner(t) { $('banner').textContent = t; $('banner').className = 'on'; }
   ended() { this.cls('hud', 'dead', true); }
   board(g, on) { this.sbOpen = on; $('board').hidden = !on; if (on) { this.st = .4; this.fill(g, $('boardT')); } }
-  fill(g, box) { table(box, g.rank(), g.mode.teams, g.teamScore); }
+  fill(g, box) { for (const f of g.fighters) f.out = g.mode.rounds && !f.alive; table(box, g.rank(), g.mode.teams, g.teamScore); }
   hide() { $('hud').hidden = true; this.app(false); this.sbOpen = false; }
 }
 
 export function table(box, rank, teams, score) {
-  const col = (list, title, cls) => { const d = el('div', 'tb ' + cls); if (title) { const h = el('h3', '', title[0]); h.append(el('span', '', title[1])); d.append(h); } const t = el('table'), hd = el('tr'); for (const x of ['Player', 'Kills', 'Deaths', 'Score']) hd.append(el('th', '', x)); t.append(hd); for (const f of list) { const r = el('tr', f.me ? 'me' : ''); for (const x of [f.name, f.kills, f.deaths, f.score]) r.append(el('td', '', x)); t.append(r); } d.append(t); return d; };
+  const col = (list, title, cls) => { const d = el('div', 'tb ' + cls); if (title) { const h = el('h3', '', title[0]); h.append(el('span', '', title[1])); d.append(h); } const t = el('table'), hd = el('tr'); for (const x of ['Player', 'Kills', 'Deaths', 'Score']) hd.append(el('th', '', x)); t.append(hd); for (const f of list) { const r = el('tr', f.me ? 'me' : f.out ? 'out' : ''); for (const x of [f.name, f.kills, f.deaths, f.score]) r.append(el('td', '', x)); t.append(r); } d.append(t); return d; };
   box.replaceChildren(...(teams ? [col(rank.filter(f => f.team === 0), ['Blue team', score[0]], 'blue'), col(rank.filter(f => f.team === 1), ['Red team', score[1]], 'red')] : [col(rank, null, '')]));
 }

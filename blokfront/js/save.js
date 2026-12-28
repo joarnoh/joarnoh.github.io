@@ -1,11 +1,11 @@
 // Voortgang en instellingen in localStorage (werkt ook als opslag geblokkeerd is, dan alleen deze sessie).
-import { need, WEAPONS, OUTFITS, GUNSKINS, MODES, LEVELS } from './config.js';
+import { need, WEAPONS, OUTFITS, GUNSKINS, MODES, LEVELS, GEAR } from './config.js';
 const KEY = 'blokfront.v1';
 const base = {
-  name: 'Player', xp: 0, level: 1, coins: 100, outfits: ['rekruut'], gunskins: ['staal'], outfit: 'rekruut', gunskin: 'staal', weapon: 'wesp',
+  name: 'Player', xp: 0, level: 1, coins: 100, outfits: ['rekruut'], gunskins: ['staal'], outfit: 'rekruut', gunskin: 'staal', weapon: 'wesp', gear: 'flash', v: 1, layout: {},
   stats: { matches: 0, wins: 0, kills: 0, deaths: 0, heads: 0 },
   last: { map: 'arena', mode: 'tdm', bots: 'normal', time: 5 },
-  set: { sens: 1, touch: 1, adsSens: .7, fov: 74, quality: 'auto', depth: true, cam: true, volume: .7, ambient: .5, invert: false, adsToggle: false, assist: true, autofire: false, fps: false, cross: '#ffffff' },
+  set: { sens: 1, touch: 1, adsSens: .7, fov: 66, quality: 'auto', depth: true, cam: true, volume: .7, ambient: .5, invert: false, adsToggle: false, assist: true, autofire: false, fps: false, cross: '#ffffff', weather: true, full: true, size: 1, alpha: 1 },
 };
 const clone = o => JSON.parse(JSON.stringify(o));
 function load() {
@@ -14,6 +14,7 @@ function load() {
     const s = JSON.parse(localStorage.getItem(KEY));
     if (s && typeof s === 'object') for (const k in d) if (typeof s[k] === typeof d[k]) d[k] = d[k] && typeof d[k] === 'object' && !Array.isArray(d[k]) ? { ...d[k], ...s[k] } : s[k];
   } catch { /* geen opslag */ }
+  if (d.v < 2) { if (d.set.fov === 74) d.set.fov = 66; d.v = 2; } if (!GEAR[d.gear]) d.gear = 'flash';
   if (d.name === 'Speler') d.name = 'Player';
   if (!OUTFITS[d.outfit]) d.outfit = 'rekruut'; if (!GUNSKINS[d.gunskin]) d.gunskin = 'staal';
   if (!WEAPONS[d.weapon] || WEAPONS[d.weapon].side || WEAPONS[d.weapon].level > d.level) d.weapon = 'wesp';

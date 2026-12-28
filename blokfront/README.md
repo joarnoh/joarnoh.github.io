@@ -1,25 +1,35 @@
 # Breachyard
 
-A 3D first person shooter for the browser, built with Three.js. Four maps, bots, killcam, operators, weapon finishes, a bodycam view, and controls for desktop and phone. No build step: put the folder on a web server (GitHub Pages works) and open `index.html`.
+A 3D first person shooter that runs in the browser. Plain JavaScript modules and Three.js, no build step.
 
-Run locally: `python3 -m http.server`, then open http://localhost:8000. Opening it through `file://` does not work, because browsers block modules there.
+## Play
+Serve this folder with any static web server and open `index.html`, for example `python3 -m http.server`.
 
-| File | What it holds |
-| --- | --- |
-| `js/config.js` | Balance: weapons, modes, bots, operators, levels |
-| `js/maps.js` | The four maps |
-| `js/world.js` | World chunks, ambient light, collisions, raycasts, navigation |
-| `js/textures.js`, `js/props.js` | Materials and loose objects |
-| `js/sky.js`, `js/post.js` | Sky and sun, light shafts, depth of field, bodycam lens |
-| `js/game.js` | Match flow, shooting, killcam, respawn |
-| `js/bots.js` | Bot AI |
-| `js/net.js` | Playing together with an invite code |
-| `js/guns.js`, `js/solid.js` | Weapon models, hands and the tools to build them |
-| `js/viewmodel.js`, `js/character.js`, `js/showcase.js` | First person view, operators, menu models |
-| `js/input.js` | Keyboard, mouse and touch |
-| `js/hud.js`, `js/menu.js`, `css/style.css` | Interface |
-| `js/audio.js`, `sound/guns.wav`, `js/effects.js`, `js/save.js` | Sound, effects, progress |
+## What is in it
+- **Modes:** Team deathmatch, Free for all, Elimination (rounds with one life), Control (hold the centre) and Practice.
+- **Maps:** Timber Yard (rain), Crosstown (sunset with showers), Outpost Zero (snow) and Dustfall (blowing sand).
+- **Equipment:** five weapons, frag grenades and one of flashbang, smoke, field injector or armour plate.
+- **Play together:** rooms with an invite code, inside the Claude version of the game.
+- **Controls:** mouse and keyboard, or touch with a button layout you can move and resize.
 
-Playing with friends uses Claude's live room and only works in the Claude version. Elsewhere the Friends tab is hidden and the rest of the game works.
+| Key | Action | Key | Action |
+|---|---|---|---|
+| WASD | Move | R | Reload |
+| Shift | Sprint | Q, 1, 2 | Switch weapon |
+| C | Crouch, slide while sprinting | G | Frag grenade |
+| Space | Jump | F | Use equipment |
+| Left, right click | Fire, aim | Tab | Scoreboard |
 
-Three.js r160 lives in `lib/` (MIT licence).
+## Where things are
+| File | Job |
+|---|---|
+| `js/main.js` | start-up, loading, render loop, automatic quality |
+| `js/game.js` | match rules, movement, shooting, equipment, rounds, killcam |
+| `js/bots.js` | enemy and team mate behaviour |
+| `js/world.js`, `js/maps.js` | building a map, light, collisions, routes |
+| `js/models.js`, `js/props.js` | vehicles, furniture, plants; instancing and distance versions |
+| `js/textures.js`, `js/weather.js`, `js/sky.js`, `js/post.js` | materials, rain and snow, sky, image finishing |
+| `js/viewmodel.js`, `js/guns.js`, `js/gear.js`, `js/character.js` | hands, weapons, equipment, operators |
+| `js/audio.js`, `sound/` | sound engine and recordings |
+| `js/net.js` | playing together |
+| `js/hud.js`, `js/menu.js`, `js/layout.js`, `js/input.js` | interface, touch layout, controls |

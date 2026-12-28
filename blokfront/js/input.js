@@ -1,8 +1,10 @@
 // Toetsenbord, muis en touch komen hier samen in een toestand waar de game uit leest.
 import { save } from './save.js';
+import { place, initLayout, apply } from './layout.js';
 const $ = id => document.getElementById(id);
 export const input = { x: 0, z: 0, dx: 0, dy: 0, fire: false, ads: false, sprint: false, jump: false, score: false, touch: false, locked: false, queue: [] };
 const keys = {}, want = { jump: false, sprint: false };
+let edgeX = 0, lastPoll = 0;
 let active = () => false, onPause = () => {}, canvas, joy = null, look = null, tSprint = false, tAds = false, tFire = null, tJump = false, tx = 0, tz = 0, edge = false;
 const press = a => input.queue.push(a);
 
@@ -14,7 +16,7 @@ export function lock() {
 export function unlockMouse() { if (document.pointerLockElement) document.exitPointerLock(); }
 export function clear() {
   for (const k in keys) keys[k] = false; Object.assign(input, { x: 0, z: 0, dx: 0, dy: 0, fire: false, jump: false, sprint: false, score: false }); input.queue.length = 0;
-  if (!save.set.adsToggle) input.ads = false; tAds = false; tFire = null; tJump = false; tx = tz = 0; joy = look = null; edge = false; tSprint = false; sync(); $('stick').style.transform = ''; $('joy').classList.remove('on');
+  if (!save.set.adsToggle) input.ads = false; tAds = false; tFire = null; tJump = false; tx = tz = 0; joy = look = null; edge = false; tSprint = false; sync(); $('stick').style.transform = ''; $('joy').classList.remove('on'); apply();
 }
 // the game gets the keyboard back from menu fields and buttons
 export function focus() { try { document.activeElement?.blur?.(); window.focus(); } catch { /* not allowed here */ } }
@@ -24,7 +26,7 @@ function sync() { $('tAds').classList.toggle('on', tAds); $('tSprint').classList
 export function init(cv, isActive, pause) {
   canvas = cv; active = isActive; onPause = pause;
   setTouch(matchMedia('(pointer:coarse)').matches || (!matchMedia('(any-pointer:fine)').matches && navigator.maxTouchPoints > 0));
-  const map = { KeyR: 'reload', KeyC: 'crouch', KeyQ: 'swap', Digit1: 'primary', Digit2: 'side', KeyG: 'nade', Space: 'jump' };
+  const map = { KeyR: 'reload', KeyC: 'crouch', KeyQ: 'swap', Digit1: 'primary', Digit2: 'side', KeyG: 'nade', KeyF: 'gear', Space: 'jump' };
   addEventListener('keydown', e => {
     if (e.target.matches?.('input,select') && !active()) return;
     if (e.code === 'Escape' || e.code === 'KeyP') { if (!e.repeat) onPause(); return; }
@@ -34,12 +36,16 @@ export function init(cv, isActive, pause) {
     keys[e.code] = true;
   });
   addEventListener('keyup', e => { keys[e.code] = false; });
+  // going full screen can drop the mouse; take it again as soon as that is done
+  const retry = () => setTimeout(() => { if (active() && !input.locked && !input.touch && document.hasFocus()) lock(); }, 260); let tries = 0;
+  for (const e of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(e, retry); document.addEventListener('pointerlockerror', () => { if (tries++ < 3) retry(); });
   addEventListener('blur', () => { for (const k in keys) keys[k] = false; if (!input.touch) { input.fire = false; if (!save.set.adsToggle) input.ads = false; } });
   document.addEventListener('pointerlockchange', () => { const was = input.locked; input.locked = document.pointerLockElement === canvas; if (was && !input.locked && active()) onPause(true); });
   let first = true, real = 0;
   addEventListener('pointermove', e => { if (input.touch && e.pointerType === 'mouse' && active() && e.isTrusted && matchMedia('(any-hover:hover)').matches && ++real > 6) { real = 0; clear(); setTouch(false); } }, true);
   addEventListener('mousemove', e => {
     if (!active() || input.touch) return; if (first) { first = false; return; }
+    edgeX = input.locked ? 0 : e.clientX <= 2 ? -1 : e.clientX >= innerWidth - 3 ? 1 : 0;
     const k = .0021 * save.set.sens; input.dx += Math.max(-160, Math.min(160, e.movementX)) * k; input.dy += Math.max(-160, Math.min(160, e.movementY)) * k;
   });
   canvas.addEventListener('mousedown', e => {
@@ -51,7 +57,7 @@ export function init(cv, isActive, pause) {
   addEventListener('contextmenu', e => { if (active()) e.preventDefault(); });
   addEventListener('wheel', e => { if (active() && Math.abs(e.deltaY) > 3) { const n = performance.now(); if (n - (init.w || 0) > 220) { init.w = n; press('swap'); } } }, { passive: true });
   addEventListener('pointerdown', e => { if (e.pointerType === 'touch' && !input.touch) setTouch(true); else if (e.pointerType === 'mouse' && input.touch && matchMedia('(any-pointer:fine)').matches) setTouch(false); }, true);
-  touch();
+  touch(); initLayout();
 }
 
 function touch() {
@@ -72,17 +78,17 @@ function touch() {
       else press(act);
       sync(); return;
     }
-    if (e.clientX < innerWidth * .42 && joy === null) { joy = e.pointerId; const r = 56; p.cx = Math.max(r + 8, e.clientX); p.cy = Math.min(innerHeight - r - 8, e.clientY); J.style.left = p.cx + 'px'; J.style.top = p.cy + 'px'; J.classList.add('on'); stick(p, e); }
+    const jp = place('joy'), left = jp.x < innerWidth / 2; if ((left ? e.clientX < innerWidth * .42 : e.clientX > innerWidth * .58) && joy === null) { joy = e.pointerId; const r = jp.s / 2; p.R = r * .84; p.cx = Math.min(innerWidth - r - 8, Math.max(r + 8, e.clientX)); p.cy = Math.max(r + 8, Math.min(innerHeight - r - 8, e.clientY)); J.style.left = p.cx - r + 'px'; J.style.top = p.cy - r + 'px'; J.classList.add('on'); stick(p, e); }
     else if (look === null) look = e.pointerId;
   });
-  const stick = (p, e) => { let x = e.clientX - p.cx, y = e.clientY - p.cy; const l = Math.hypot(x, y), R = 48, k = l > R ? R / l : 1; x *= k; y *= k; K.style.transform = `translate(${x}px,${y}px)`; const m = Math.min(1, l / R), dead = m < .16 ? 0 : 1; tx = x / R * dead; tz = y / R * dead; const was = edge; edge = l > 66 && y < -R * .6; if (was !== edge) sync(); };
+  const stick = (p, e) => { let x = e.clientX - p.cx, y = e.clientY - p.cy; const l = Math.hypot(x, y), R = p.R || 48, k = l > R ? R / l : 1; x *= k; y *= k; K.style.transform = `translate(${x}px,${y}px)`; const m = Math.min(1, l / R), dead = m < .16 ? 0 : 1; tx = x / R * dead; tz = y / R * dead; const was = edge; edge = l > R * 1.38 && y < -R * .6; if (was !== edge) sync(); };
   T.addEventListener('pointermove', e => {
     const p = pt.get(e.pointerId); if (!p) return; e.preventDefault();
     if (e.pointerId === joy) stick(p, e);
     else if (e.pointerId === look || p.act === 'fire') { const k = .0052 * save.set.touch, dx = e.clientX - p.x, dy = e.clientY - p.y, f = 1 + Math.min(1.1, Math.hypot(dx, dy) / 26); input.dx += dx * k * f; input.dy += dy * k * f * .85; }
     p.x = e.clientX; p.y = e.clientY;
   });
-  const up = e => { const p = pt.get(e.pointerId); if (!p) return; pt.delete(e.pointerId); p.b?.classList.remove('down'); if (p.act === 'fire') tFire = null; if (p.act === 'jump') tJump = false; if (look === e.pointerId) look = null; if (joy === e.pointerId) { joy = null; tx = tz = 0; edge = false; K.style.transform = ''; J.classList.remove('on'); if (tSprint) tSprint = false; sync(); } };
+  const up = e => { const p = pt.get(e.pointerId); if (!p) return; pt.delete(e.pointerId); p.b?.classList.remove('down'); if (p.act === 'fire') tFire = null; if (p.act === 'jump') tJump = false; if (look === e.pointerId) look = null; if (joy === e.pointerId) { joy = null; tx = tz = 0; edge = false; K.style.transform = ''; J.classList.remove('on'); apply(); if (tSprint) tSprint = false; sync(); } };
   T.addEventListener('pointerup', up); T.addEventListener('pointercancel', up);
   for (const ev of ['touchstart', 'touchmove']) T.addEventListener(ev, e => e.preventDefault(), { passive: false });
   document.addEventListener('gesturestart', e => e.preventDefault());
@@ -90,6 +96,8 @@ function touch() {
 
 export function poll() {
   if (input.touch) { input.x = tx; input.z = tz; input.fire = tFire !== null; input.ads = tAds; input.jump = tJump; input.sprint = tSprint || edge; return; }
+  // no mouse capture in this browser: keep turning while the pointer rests against the edge of the window
+  const now = performance.now(), dt = Math.min(.05, (now - lastPoll) / 1000); lastPoll = now; if (edgeX && !input.locked) input.dx += edgeX * dt * 2.2 * save.set.sens;
   const k = c => keys[c] ? 1 : 0;
   input.x = (k('KeyD') || k('ArrowRight')) - (k('KeyA') || k('ArrowLeft')); input.z = (k('KeyS') || k('ArrowDown')) - (k('KeyW') || k('ArrowUp'));
   input.jump = !!keys.Space; input.sprint = !!(keys.ShiftLeft || keys.ShiftRight); input.score = !!keys.Tab;

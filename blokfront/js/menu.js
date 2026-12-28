@@ -1,8 +1,9 @@
 // Hoofdmenu, winkel, instellingen, pauze en uitslag.
-import { WEAPONS, PRIMARIES, MODES, LEVELS, OUTFITS, GUNSKINS, need } from './config.js';
-import { MAP_IDS, getMap, topView } from './maps.js';
+import { WEAPONS, PRIMARIES, MODES, LEVELS, OUTFITS, GUNSKINS, GEAR, need } from './config.js';
+import { MAP_IDS, getMap } from './maps.js';
+import { edit, apply } from './layout.js';
 import { save, store, buy, reset } from './save.js';
-import { el, table } from './hud.js';
+import { el, table, icon } from './hud.js';
 import { codeOf } from './net.js';
 import * as snd from './audio.js';
 const $ = id => document.getElementById(id), nl = n => n.toLocaleString('en-US');
@@ -14,10 +15,11 @@ export class Menu {
     for (const b of document.querySelectorAll('[data-tab]')) b.onclick = () => { snd.play('ui'); this.open(b.dataset.tab); };
     $('play').onclick = () => app.play(); $('resume').onclick = () => app.resume(); $('restart').onclick = () => app.play(); $('quit').onclick = () => app.quit();
     $('pauseSet').onclick = () => { snd.play('ui'); const o = $('pauseBox'); o.classList.toggle('set'); if (o.classList.contains('set')) this.settings($('pauseSettings')); $('pauseSet').textContent = o.classList.contains('set') ? 'Back' : 'Settings'; };
+    $('pauseLay').onclick = () => { snd.play('ui'); $('tGearI').innerHTML = icon(save.gear); edit(); };
     $('again').onclick = () => { if (app.net.on && !app.net.isHost) { app.toMenu(); this.open('team'); } else app.play(); }; $('toMenu').onclick = () => app.toMenu(); $('spawn').onclick = () => { app.game.skip = true; }; $('lobby').onclick = () => app.quit();
     $('scoreBox').onclick = () => { const g = app.game; if (g.me) app.hud.board(g, !app.hud.sbOpen); }; $('board').onclick = () => app.hud.board(app.game, false);
     const n = $('name'); n.value = save.name; n.oninput = () => { save.name = n.value.trim().slice(0, 14) || 'Player'; store(); app.net.hello(); };
-    const f = $('full'), ok = document.fullscreenEnabled || document.webkitFullscreenEnabled; f.hidden = !ok; f.onclick = () => { const d = document, r = d.documentElement; try { const p = d.fullscreenElement || d.webkitFullscreenElement ? (d.exitFullscreen || d.webkitExitFullscreen).call(d) : (r.requestFullscreen || r.webkitRequestFullscreen).call(r); p?.catch?.(() => {}); } catch { /* geweigerd */ } };
+    const f = $('full'); f.hidden = !(document.fullscreenEnabled || document.webkitFullscreenEnabled); f.onclick = () => app.fullscreen(!(document.fullscreenElement || document.webkitFullscreenElement));
     if (!window.claude?.use && !['localhost', '127.0.0.1'].includes(location.hostname)) document.querySelector('[data-tab=team]').hidden = true; this.team(); this.open('play'); this.top();
   }
   /* ---- samen spelen ---- */
@@ -44,8 +46,9 @@ export class Menu {
   seg(box, items, cur, set) { box.replaceChildren(...items.map(([v, label]) => btn('seg', v === cur, () => { snd.play('ui'); set(v); store(); this.r_play(); }, label))); }
   r_play() {
     const L = save.last;
-    $('maps').replaceChildren(...MAP_IDS.map(id => { const m = getMap(id), c = el('canvas'); c.width = c.height = 128; c.getContext('2d').drawImage(topView(id), 0, 0, 128, 128); const t = el('span'); t.append(el('b', '', m.name), el('small', '', m.desc)); return btn('map', L.map === id, () => { snd.play('ui'); L.map = id; store(); this.r_play(); this.app.lobby(); }, c, t); }));
-    this.seg($('modes'), Object.entries(MODES).map(([k, m]) => [k, m.name]), L.mode, v => { L.mode = v; }); $('modeD').textContent = MODES[L.mode].desc;
+    const pic = (box, sel, make) => { if (box.children.length !== make.length) box.replaceChildren(...make.map(f => f())); [...box.children].forEach((b, i) => b.setAttribute('aria-pressed', i === sel)); };
+    pic($('maps'), MAP_IDS.indexOf(L.map), MAP_IDS.map(id => () => { const m = getMap(id), c = el('img'); c.src = `img/${id}.webp`; c.alt = ''; c.decoding = 'async'; const t = el('span'); t.append(el('b', '', m.name), el('small', '', m.desc)); return btn('map', false, () => { snd.play('ui'); if (L.map === id) return; L.map = id; store(); this.r_play(); this.app.pickMap(); }, c, t); }));
+    const K = Object.keys(MODES); pic($('modes'), K.indexOf(L.mode), K.map(k => () => btn('mode', false, () => { snd.play('ui'); L.mode = k; store(); this.r_play(); }, MODES[k].name))); $('modeD').textContent = MODES[L.mode].desc; $('lenBox').hidden = !!MODES[L.mode].rounds;
     this.seg($('bots'), Object.entries(LEVELS).map(([k, m]) => [k, m.name]), L.bots, v => { L.bots = v; }); this.seg($('time'), [[3, '3 min'], [5, '5 min'], [10, '10 min']], L.time, v => { L.time = v; });
     $('extra').hidden = !!MODES[L.mode].practice; this.app.net.hello(); this.room();
   }
@@ -57,6 +60,7 @@ export class Menu {
       const h = el('span', 'hd'); h.append(el('b', '', w.name), el('small', '', lock ? `Unlocks at level ${w.level}` : w.kind));
       const b = btn('gun' + (lock ? ' lock' : ''), save.weapon === id, () => { if (lock) { snd.play('no'); return; } snd.play('swap'); save.weapon = id; store(); this.r_guns(); this.app.avatar(); }, i, h, s); if (lock) b.setAttribute('aria-disabled', 'true'); return b;
     }));
+    $('gear').replaceChildren(...Object.entries(GEAR).map(([k, q]) => { const i = el('span'); i.innerHTML = icon(k); const t = el('span'); t.append(el('b', '', q.name), el('small', '', `${q.desc}. ${q.n} per life.`)); return btn('gun', save.gear === k, () => { snd.play('ui'); save.gear = k; store(); this.r_guns(); }, i, t); }));
     this.shop($('gunskins'), GUNSKINS, 'gunskin');
   }
   r_skins() { this.shop($('outfits'), OUTFITS, 'outfit'); }
@@ -71,12 +75,13 @@ export class Menu {
   settings(box) {
     const S = save.set, pre = box.id, rows = [
       ['h', 'Controls'], ['r', 'sens', 'Mouse sensitivity', .2, 3, .05], ['r', 'touch', 'Touch sensitivity', .3, 3, .05], ['r', 'adsSens', 'Aiming sensitivity', .2, 1.5, .05], ['c', 'invert', 'Invert vertical look'], ['c', 'adsToggle', 'Click to aim (instead of hold)'], ['c', 'assist', 'Aim assist on touch'], ['c', 'autofire', 'Auto fire on touch'],
-      ['h', 'Graphics'], ['s', 'quality', 'Quality', [['auto', 'Automatic'], ['low', 'Low'], ['mid', 'Medium'], ['high', 'High']]], ['c', 'cam', 'Bodycam view'], ['c', 'depth', 'Sun shafts and depth of field'], ['r', 'fov', 'Field of view', 60, 95, 1], ['s', 'cross', 'Crosshair colour', [['#ffffff', 'White'], ['#58ff7a', 'Green'], ['#ffe14a', 'Yellow'], ['#4ae6ff', 'Cyan'], ['#ff5ad1', 'Pink']]], ['c', 'fps', 'Show FPS'],
-      ['h', 'Sound'], ['r', 'volume', 'Volume', 0, 1, .05], ['r', 'ambient', 'Ambient sound', 0, 1, .05]];
-    const ch = k => { store(); this.app.applySettings(k); };
+      ['h', 'Touch buttons'], ['b', 'Button layout', 'Edit', () => { snd.play('ui'); $('tGearI').innerHTML = icon(save.gear); edit(); }], ['r', 'size', 'Button size', .7, 1.4, .05], ['r', 'alpha', 'Button visibility', .25, 1, .05],
+      ['h', 'Graphics'], ['s', 'quality', 'Quality', [['auto', 'Automatic'], ['low', 'Low'], ['mid', 'Medium'], ['high', 'High']]], ['c', 'full', 'Full screen when a match starts'], ['c', 'weather', 'Rain, snow and dust'], ['c', 'cam', 'Bodycam view'], ['c', 'depth', 'Sun shafts and depth of field'], ['r', 'fov', 'Field of view', 55, 90, 1], ['s', 'cross', 'Crosshair colour', [['#ffffff', 'White'], ['#58ff7a', 'Green'], ['#ffe14a', 'Yellow'], ['#4ae6ff', 'Cyan'], ['#ff5ad1', 'Pink']]], ['c', 'fps', 'Show FPS'],
+      ['h', 'Sound'], ['r', 'volume', 'Volume', 0, 1, .05], ['r', 'ambient', 'Rain, wind and surroundings', 0, 1, .05]];
+    const ch = k => { store(); if (k === 'size' || k === 'alpha') apply(); this.app.applySettings(k); };
     box.replaceChildren(...rows.map(([t, k, label, a, b, st]) => {
-      if (t === 'h') return el('h3', '', k); const r = el('label', 'row ' + t); r.append(el('span', '', label)); let i;
-      if (t === 'r') { i = el('input'); i.type = 'range'; Object.assign(i, { min: a, max: b, step: st }); i.value = S[k]; const f = v => k === 'fov' ? v + '°' : b === 1 ? Math.round(v * 100) + '%' : (+v).toFixed(2), o = el('output', '', f(S[k])); i.oninput = () => { S[k] = +i.value; o.textContent = f(i.value); ch(k); }; r.append(i, o); }
+      if (t === 'h') return el('h3', '', k); if (t === 'b') { const r = el('div', 'row'), q = el('button', 'plain', label); q.type = 'button'; q.onclick = a; r.append(el('span', '', k), q); return r; } const r = el('label', 'row ' + t); r.append(el('span', '', label)); let i;
+      if (t === 'r') { i = el('input'); i.type = 'range'; Object.assign(i, { min: a, max: b, step: st }); i.value = S[k]; const f = v => k === 'fov' ? v + '°' : b === 1 || k === 'size' ? Math.round(v * 100) + '%' : (+v).toFixed(2), o = el('output', '', f(S[k])); i.oninput = () => { S[k] = +i.value; o.textContent = f(i.value); ch(k); }; r.append(i, o); }
       if (t === 'c') { i = el('input'); i.type = 'checkbox'; i.checked = S[k]; i.onchange = () => { S[k] = i.checked; snd.play('ui'); ch(k); }; r.append(i); }
       if (t === 's') { i = el('select'); for (const [v, n] of a) { const o = el('option', '', n); o.value = v; i.append(o); } i.value = S[k]; i.onchange = () => { S[k] = i.value; snd.play('ui'); ch(k); }; r.append(i); }
       i.id = pre + '-' + k; return r;

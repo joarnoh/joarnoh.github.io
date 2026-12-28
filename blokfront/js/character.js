@@ -2,23 +2,23 @@
 import * as THREE from '../lib/three.module.min.js';
 import { rgb, material } from './geom.js';
 import { Solid, skin, smin, cap } from './solid.js';
-import { OUTFITS } from './config.js';
+import { OUTFITS, SIZE } from './config.js';
 import { worldGun, holdOf } from './guns.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), len = Math.hypot;
-const TEAM = { '#2f78e6': ['#3a5c94', '#2b4672', '#4f8df0'], '#e5432f': ['#94503f', '#733a2e', '#f0573f'] };
+const TEAM = { '#2f78e6': ['#3f526e', '#344459', '#3f7fd8'], '#e5432f': ['#7a4a3c', '#643b30', '#d8492f'] };
 // bones: 0 pelvis, 1 torso, 2 head, 3/4 upper arm L/R, 5/6 forearm, 7/8 thigh, 9/10 shin
 const UA = .27, FA = .29, TH = .43, SH = .43;
 const cache = {};
 
-function build(id, team) {
-  const key = id + team; if (cache[key]) return cache[key]; const o = OUTFITS[id], T = TEAM[team];
+function build(id, team, far) {
+  const key = id + team + (far ? '~' : ''); if (cache[key]) return cache[key]; const o = OUTFITS[id], T = TEAM[team];
   const S1 = rgb(T ? T[0] : o.shirt), S2 = rgb(T ? T[1] : o.shirt2), P1 = rgb(o.pants), P2 = rgb(o.pants2), SK = rgb(o.skin), VE = rgb(o.vest), GL = rgb(o.glove || '#26282b'), BT = rgb(o.boot || '#2a2622'), BA = rgb(T ? T[2] : o.accent);
   const out = { p: [], n: [], u: [], c: [], s: [], i: [] };
   const push = (g, bone, flip) => { const a = g.attributes, b = out.p.length / 3, m = flip ? -1 : 1, n = a.position.count; for (let i = 0; i < n; i++) { out.p.push(a.position.getX(i) * m, a.position.getY(i), a.position.getZ(i)); out.n.push(a.normal.getX(i) * m, a.normal.getY(i), a.normal.getZ(i)); out.c.push(a.color.getX(i), a.color.getY(i), a.color.getZ(i)); out.u.push(0, 0); out.s.push(bone, 0, 0, 0); } const ix = g.index ? g.index.array : [...Array(n).keys()]; for (let i = 0; i < ix.length; i += 3) flip ? out.i.push(b + ix[i], b + ix[i + 2], b + ix[i + 1]) : out.i.push(b + ix[i], b + ix[i + 1], b + ix[i + 2]); };
   const camo = (a, b) => (p, k) => { const v = Math.sin(p[0] * 31 + Math.sin(p[1] * 27) * 1.6) * Math.cos(p[1] * 24 + p[2] * 35 + Math.sin(p[0] * 40)), c = v > .12 ? b : a; return c.map(q => q * k); };
-  const soft = (f, lo, hi, s, col, bone, both) => { const g = skin(f, lo, hi, s, col); push(g, bone); if (both !== undefined) push(g, both, true); };
-  const hard = (fn, bone, both) => { const s = new Solid(false, true); fn(s); const g = s.build(['a']); push(g, bone); if (both !== undefined) push(g, both, true); };
+  const soft = (f, lo, hi, s, col, bone, both) => { const g = skin(f, lo, hi, far ? s * 1.9 : s, col); push(g, bone); if (both !== undefined) push(g, both, true); };
+  const hard = (fn, bone, both) => { const s = new Solid(!!far, true); fn(s); const g = s.build(['a']); push(g, bone); if (both !== undefined) push(g, both, true); };
   const E = (x, y, z, a, b, c, X, Y, Z) => { const k = len((x - X) / a, (y - Y) / b, (z - Z) / c); return (k - 1) * Math.min(a, b, c); };
   const shirt = camo(S1, S2), pants = camo(P1, P2), flat = c => (p, k) => c.map(q => q * k);
 
@@ -55,7 +55,7 @@ function build(id, team) {
   const g = new THREE.BufferGeometry(); for (const [k, a, n] of [['position', out.p, 3], ['normal', out.n, 3], ['uv', out.u, 2], ['color', out.c, 3]]) g.setAttribute(k, new THREE.Float32BufferAttribute(a, n)); g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(out.s, 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(out.s.map((_, i) => i % 4 ? 0 : 1), 4)); g.setIndex(out.i);
   return cache[key] = g;
 }
-export const warmOutfit = (id, team) => build(id, team);
+export const warmOutfit = (id, team) => { build(id, team); build(id, team, true); };
 
 const SPOT = {};
 function spotMat() { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), e = g.createRadialGradient(32, 32, 2, 32, 32, 32); e.addColorStop(0, 'rgba(10,8,5,.75)'); e.addColorStop(.45, 'rgba(10,8,5,.42)'); e.addColorStop(1, 'rgba(10,8,5,0)'); g.fillStyle = e; g.fillRect(0, 0, 64, 64); return new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }); }
@@ -65,7 +65,7 @@ const X = V(), Y = V(), Z = V(), M = new THREE.Matrix4(), IDENT = [new THREE.Mat
 export class Character {
   constructor(outfit, team, weapon, skinId) {
     this.root = new THREE.Group(); this.root.rotation.order = 'YXZ'; this.bones = Array.from({ length: 11 }, () => new THREE.Bone());
-    const m = this.mesh = new THREE.SkinnedMesh(build(outfit, team), material('model')); m.frustumCulled = false; for (const b of this.bones) m.add(b); m.bind(new THREE.Skeleton(this.bones, this.bones.map(() => IDENT[0].clone())), new THREE.Matrix4()); m.castShadow = true; m.receiveShadow = true; this.root.add(m);
+    this.root.scale.setScalar(SIZE.scale); this.near = build(outfit, team); this.far = build(outfit, team, true); const m = this.mesh = new THREE.SkinnedMesh(this.near, material('model')); m.frustumCulled = false; for (const b of this.bones) m.add(b); m.bind(new THREE.Skeleton(this.bones, this.bones.map(() => IDENT[0].clone())), new THREE.Matrix4()); m.castShadow = true; m.receiveShadow = true; this.root.add(m);
     this.skin = skinId; this.setGun(weapon); this.reset(); this.dead = null; this.lp = V(); this.phase = Math.random() * 6;
   }
   reset() { this.c = this.sl = this.air = this.kick = this.rl = this.sp = this.run = 0; this.mx = 0; this.mz = -1; this.first = true; }
@@ -73,6 +73,9 @@ export class Character {
   setLive(on) { this.live = on; this.mesh.castShadow = this.gun.castShadow = on; if (!on && !this.spot) { this.spot = new THREE.Mesh(SPOT.g ||= new THREE.PlaneGeometry(1.25, 1.25).rotateX(-Math.PI / 2), SPOT.m ||= spotMat()); this.spot.position.y = .035; this.spot.renderOrder = 2; this.root.add(this.spot); } if (this.spot) this.spot.visible = !on; }
   // out of sight: nothing is drawn or posed
   hide(on) { if (this.hid === on) return; this.hid = on; this.mesh.visible = this.gun.visible = !on; if (this.spot) this.spot.visible = !on && !this.live; }
+  // simpler body beyond about twenty metres
+  detail(d) { const g = d > (this.live ? 21 : 12) - (this.mesh.geometry === this.far ? 2 : 0) ? this.far : this.near; if (this.mesh.geometry !== g) this.mesh.geometry = g; }
+  dispose() { this.mesh.skeleton.dispose(); }
   shot() { this.kick = 1; }
   // world position of the barrel, or the given fallback when not posed
   muzzle(o) { if (this.hid || this.dead) return o; this.root.updateMatrixWorld(true); return o.set(0, .05, -this.hold.mz0).applyMatrix4(this.gun.matrixWorld); }
@@ -87,8 +90,8 @@ export class Character {
   pose(s, dt) {
     if (this.dead) return; const r = this.root, dx = s.p.x - this.lp.x, dz = s.p.z - this.lp.z, moved = len(dx, dz); this.lp.copy(s.p); r.position.copy(s.p); r.rotation.set(0, s.yaw, 0); if (this.hid) return;
     if (moved > .002 && moved < 1 && !this.first) { const c = Math.cos(s.yaw), n = Math.sin(s.yaw), k = 1 - Math.exp(-14 * dt); this.mx += ((dx * c - dz * n) / moved - this.mx) * k; this.mz += ((dx * n + dz * c) / moved - this.mz) * k; } this.first = false;
-    const v = Math.min(9, s.speed); this.sp = damp(this.sp, v, 11, dt); this.c = damp(this.c, s.crouch ? 1 : 0, 12, dt); this.sl = damp(this.sl, s.slide ? 1 : 0, 13, dt); this.air = damp(this.air, s.ground ? 0 : 1, 12, dt); this.kick = damp(this.kick, 0, 15, dt); this.rl = damp(this.rl, s.reload ? 1 : 0, 9, dt); this.run = damp(this.run, v > 6.6 ? 1 : 0, 9, dt); this.age = (this.age || 0) + dt;
-    const go = Math.min(1, this.sp / 1.2), A = (.15 + .05 * this.sp) * go, w = Math.PI * this.sp / (2 * Math.max(.16, A)); this.phase += Math.min(16, w) * dt; const ph = this.phase, sl = this.sl, c = this.c, run = this.run, br = Math.sin(this.age * 1.7) * .006;
+    const v = Math.min(9, s.speed / SIZE.scale); this.sp = damp(this.sp, v, 11, dt); this.c = damp(this.c, s.crouch ? 1 : 0, 12, dt); this.sl = damp(this.sl, s.slide ? 1 : 0, 13, dt); this.air = damp(this.air, s.ground ? 0 : 1, 12, dt); this.kick = damp(this.kick, 0, 15, dt); this.rl = damp(this.rl, s.reload ? 1 : 0, 9, dt); this.run = damp(this.run, v > 4.5 ? 1 : 0, 9, dt); this.age = (this.age || 0) + dt;
+    const go = Math.min(1, this.sp / 1.2), A = (.16 + .062 * this.sp) * go, w = Math.PI * this.sp / (2 * Math.max(.16, A)); this.phase += Math.min(16, w) * dt; const ph = this.phase, sl = this.sl, c = this.c, run = this.run, br = Math.sin(this.age * 1.7) * .006;
     const hip = mix(mix(.9, .56, c), .34, sl) - Math.abs(Math.cos(ph)) * .035 * go * (1 - sl) + this.air * .03, lean = c * .3 + run * .3 + go * .06 - sl * .62, sway = Math.sin(ph) * .05 * go * (1 - sl), HZ = c * .07 + sl * .1;
     const B = this.bones; B[0].position.set(0, hip, HZ); B[0].rotation.set(-lean * .4 , sway * 1.6, Math.sin(ph) * .03 * go);
     EU.set(-lean, -sway * 2.2 - .28 * (1 - run), 0); q1.setFromEuler(EU); const T = t(0, hip + .06, HZ); B[1].position.copy(T); B[1].quaternion.copy(q1); const at = (x, y, z, o) => o.set(x, y, z).applyQuaternion(q1).add(T);

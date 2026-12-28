@@ -2,6 +2,7 @@
 import * as THREE from '../lib/three.module.min.js';
 import { canvasTex } from './geom.js';
 import { OUTFITS, WEAPONS } from './config.js';
+import { gearGeo, gearMat } from './gear.js';
 import { gunGeo, gunMats, cloth, allMats, environment, hand, reticle } from './guns.js';
 
 const shell = new THREE.LatheGeometry([[0, 0], [.0052, 0], [.0052, .0012], [.0043, .0018], [.0043, .003], [.0052, .004], [.0048, .028], [.0032, .033], [.0032, .04], [.0026, .04]].map(p => new THREE.Vector2(...p)), 14).rotateX(-Math.PI / 2);
@@ -22,6 +23,7 @@ export class ViewModel {
     this.body = new THREE.Mesh(undefined, M); this.mag = new THREE.Mesh(undefined, M); this.bolt = new THREE.Mesh(undefined, M);
     this.armR = new THREE.Group(); this.armL = new THREE.Group();
     this.g.add(this.body, this.mag, this.bolt, this.armR, this.armL);
+    this.armF = new THREE.Group(); this.armF.rotation.order = 'YXZ'; this.armF.visible = false; this.item = new THREE.Mesh(gearGeo('frag'), gearMat()); this.item.castShadow = this.item.receiveShadow = true; this.armF.add(this.item); this.scene.add(this.armF);
     this.glass = new THREE.Mesh(new THREE.CircleGeometry(1, 24), new THREE.MeshBasicMaterial({ color: '#9fd0ff', transparent: true, opacity: .07, depthWrite: false }));
     this.g.add(this.glass);
     this.ret = new THREE.Mesh(new THREE.PlaneGeometry(.026, .026), reticle()); this.ret.renderOrder = 5; this.scene.add(this.ret);
@@ -39,9 +41,11 @@ export class ViewModel {
   outfit(id, team) {
     const o = { ...OUTFITS[id] }, v = team || o.accent; if (team) o.shirt = '#424a34';
     const [wool, leather] = cloth();
-    for (const [g, side] of [[this.armR, 'right'], [this.armL, 'left']]) { const H = hand(side, o.shirt, v); g.clear(); for (const [geo, m] of [[H.glove, leather], [H.sleeve, wool]]) { const q = new THREE.Mesh(geo, m); q.castShadow = q.receiveShadow = true; q.frustumCulled = false; g.add(q); } }
+    for (const [g, side] of [[this.armR, 'right'], [this.armL, 'left'], [this.armF, 'left']]) { const H = hand(side, o.shirt, v); g.clear(); if (g === this.armF) g.add(this.item); for (const [geo, m] of [[H.glove, leather], [H.sleeve, wool]]) { const q = new THREE.Mesh(geo, m); q.castShadow = q.receiveShadow = true; q.frustumCulled = false; g.add(q); } }
   }
-  gun(id, skin) {
+  // now = straight away (spawn); otherwise the old weapon is put away first
+  gun(id, skin, now) {
+    if (!now && this.def && this.id !== id) { this.next = [id, skin]; return; } this.next = null; this.rack = now ? 1 : 0;
     const G = gunGeo(id, skin); this.id = id; this.def = G.def; this.w = WEAPONS[id];
     this.body.geometry = G.body; this.mag.geometry = G.mag; this.bolt.geometry = G.bolt;
     this.flash.position.set(...this.def.muzzle); this.flash.position.z -= .012;
@@ -70,7 +74,16 @@ export class ViewModel {
   }
   eject() { const s = this.shells[this.si++ % 10]; this.g.updateMatrixWorld(); s.position.set(...this.def.eject).applyMatrix4(this.g.matrixWorld); s.quaternion.copy(this.g.quaternion); s.scale.setScalar(this.id === 'donder' ? 1.9 : this.id === 'naald' ? 1.5 : this.id === 'klik' ? .95 : 1.15); s.v.set(.85 + Math.random() * .5, 1 + Math.random() * .45, .1 + Math.random() * .25); s.w.set(9, 14 * Math.random(), 11); s.visible = true; s.t = 0; }
   landed(v) { this.lv -= Math.min(2.2, v * .16); }
-  throwNade() { this.nade = 1; }
+  // free left hand in front of the camera: grenade, injector or plate. returns how far the weapon is out of the way
+  useItem(u, dt) {
+    const F = this.armF; if (!u) { F.visible = false; return 0; } const t = u.t, k = u.k, I = this.item, heal = k === 'med' || k === 'plate'; if (this.ik !== k) { this.ik = k; I.geometry = gearGeo(k); }
+    const K = k === 'med' ? [[0, -.2, -.5, -.3, .2, .5, 0], [.34, -.07, -.13, -.4, .15, .35, .1], [.62, -.06, -.12, -.4, .1, .3, .15], [.95, .05, -.145, -.38, -.1, -.5, -1.15], [1.22, .075, -.175, -.375, -.12, -.6, -1.3], [1.42, .072, -.172, -.375, -.12, -.6, -1.3], [1.6, .0, -.2, -.34, .1, 0, -.4], [1.9, -.2, -.55, -.25, .3, .4, 0]]
+      : k === 'plate' ? [[0, -.2, -.55, -.35, .3, .5, 0], [.42, -.05, -.17, -.42, .1, .25, .05], [.78, -.03, -.15, -.42, .05, .1, 0], [1.08, .0, -.3, -.2, -.5, 0, 0], [1.16, .0, -.36, -.13, -.65, 0, 0], [1.35, .0, -.36, -.13, -.65, 0, 0], [1.75, -.2, -.6, -.2, 0, .3, 0]]
+      : [[0, -.2, -.48, -.28, .2, .4, 0], [.17, -.1, -.13, -.38, .1, .3, .12], [.27, -.09, -.12, -.37, .05, .25, .16], [.4, -.3, .1, -.1, .8, .6, .25], [.5, -.05, .03, -.5, -.55, .1, -.05], [.62, .06, -.2, -.5, -1.1, -.2, -.2], [.86, .0, -.6, -.3, -1.2, 0, 0]];
+    let i = 0; while (i < K.length - 2 && t > K[i + 1][0]) i++; const a = K[i], b = K[i + 1], m = ease(clamp((t - a[0]) / (b[0] - a[0]))), L = n => a[n] + (b[n] - a[n]) * m, w = this.side; F.visible = true; F.position.set(L(1) * w, L(2), L(3)); F.rotation.set(L(4), L(5), L(6));
+    I.visible = heal ? t < (k === 'plate' ? 1.2 : 9) : !u.done; if (k === 'plate') { I.position.set(.0, .07, -.05); I.rotation.set(.1, Math.PI + .15, 0); } else if (k === 'med') { I.position.set(.004, .004, -.01); I.rotation.set(1.45, 0, .1); } else { I.position.set(.0, .012, -.012); I.rotation.set(.12, .5, .05); }
+    const end = k === 'med' ? 1.9 : k === 'plate' ? 1.75 : .86; return span(t, 0, .2) * (1 - span(t, end - .24, end));
+  }
 
   // s: {ads, sprint, slide, crouch, speed, ground, dx, dy, reload(0..1 of -1), lit}
   update(s, dt) {
@@ -78,11 +91,11 @@ export class ViewModel {
     const w = this.w, busy = s.reload >= 0;
     this.ads = clamp(this.ads + (s.ads ? dt : -dt) / w.adsT); const A = ease(this.ads);
     this.spr = damp(this.spr, s.sprint ? 1 : 0, 11, dt); this.sld = damp(this.sld, s.slide ? 1 : 0, 12, dt);
-    this.eq = Math.min(1, this.eq + dt / .34); this.nade = Math.max(0, this.nade - dt / .5);
+    if (this.next) { this.eq -= dt / .21; if (this.eq <= 0) { const n = this.next; this.def = null; this.gun(n[0], n[1]); return this.update(s, .001); } } else this.eq = Math.min(1, this.eq + dt / .36);
     this.kv += (-260 * this.kick - 24 * this.kv) * dt; this.kick += this.kv * dt; this.rv += (-210 * this.rise - 20 * this.rv) * dt; this.rise += this.rv * dt;
     this.lv += (-160 * this.land - 17 * this.lv) * dt; this.land += this.lv * dt; this.roll = damp(this.roll, 0, 12, dt);
     this.swX = damp(this.swX, clamp(-s.dx * .9, -.09, .09), 12, dt); this.swY = damp(this.swY, clamp(-s.dy * .9, -.07, .07), 12, dt);
-    const mv = s.ground ? clamp(s.speed / 7) : 0; this.amp = damp(this.amp, mv, 8, dt); this.bob += dt * (4 + s.speed * 1.25); const t = this.bob;
+    const mv = s.ground ? clamp(s.speed / 5.4) : 0; this.amp = damp(this.amp, mv, 8, dt); this.bob = s.gait ?? this.bob + dt * (3 + s.speed * 1.4); const t = this.bob; this.fall = damp(this.fall || 0, s.ground ? 0 : clamp((s.vy || 0) * .02, -.09, .07), 9, dt);
     const calm = 1 - A * .88, bx = Math.sin(t) * .013 * this.amp * calm, by = -Math.abs(Math.cos(t)) * .015 * this.amp * calm + Math.sin(performance.now() * .0016) * .0022 * calm;
     const P = w.side, q = this.side, L = (a, b, k) => a + (b - a) * k;
     // houdingen
@@ -91,10 +104,11 @@ export class ViewModel {
     x += S * -.03 * q; y += S * (P ? -.02 : -.045) + Math.sin(t) * .02 * S; z += S * -.06; rx += S * (P ? .3 : .2) + Math.sin(t * 2) * .02 * S; ry += S * .74 + Math.cos(t) * .07 * S; rz += S * .16;
     const D = this.sld * (1 - A); x += D * -.09 * q; y += D * -.02; rx += D * .12; ry += D * .62; rz += D * .42;
     rz += this.sld * A * .12;
-    const E = 1 - ease(this.eq); y -= E * .3; rx -= E * .9;
-    const N = Math.sin(this.nade * Math.PI); y -= N * .16; rz += N * .5; x += N * .05;
+    const E = 1 - ease(clamp(this.eq)); y -= E * .3; rx -= E * (this.next ? .5 : .95); rz += E * (this.next ? .5 : -.25); ry += E * (this.next ? .4 : -.2); y += this.fall * calm * .6; rx -= this.fall * .9 * calm;
+    const N = this.useItem(s.use, dt); y -= N * .2; rz -= N * .3; x += N * .075; rx -= N * .34; ry += N * .2;
     // reload: the weapon rolls towards the free hand so the magazine well stays in view
     let bolt = 0, H = null;
+    if (this.rack > 0 && this.eq >= 1 && !busy) { this.rack -= dt / .5; const r = clamp(1 - this.rack); if (!P && !this.def.pump && !w.scope) { bolt = r > .35 ? span(r, .35, .6) * (1 - span(r, .66, .76)) : 0; } }
     if (busy) {
       const r = s.reload, tilt = span(r, 0, .13) * (1 - span(r, .84, 1)), jolt = (t, w) => r > t && r < t + w ? Math.sin((r - t) / w * Math.PI) : 0;
       rx += tilt * (P ? .42 : .34); rz -= tilt * (P ? .42 : .52); ry -= tilt * (P ? .05 : .12); y += tilt * (P ? .075 : .085); x -= tilt * (P ? .03 : .055); z -= tilt * .03;
@@ -111,7 +125,7 @@ export class ViewModel {
     const lh = this.def.lh, bh = this.def.pump ? this.bolt.position.z : 0; this.armR.position.set(0, -.034 + this.def.grip[0], .008 - this.def.grip[1]);
     if (P) HOME.setFromEuler(EU.set(.15, -.25, -.35)); else HOME.identity();
     if (H) { this.armL.position.copy(H.p); this.armL.quaternion.slerpQuaternions(HOME, GRAB, H.g); this.mag.position.copy(H.m); this.mag.rotation.set(H.mr, 0, H.mz || 0); this.mag.visible = H.show; }
-    else { this.armL.position.set(lh[0], lh[1], lh[2] + bh); this.armL.quaternion.copy(HOME); this.mag.position.set(0, 0, 0); this.mag.rotation.set(0, 0, 0); this.mag.visible = !this.def.pump; }
+    else { this.armL.position.set(lh[0], lh[1], lh[2] + bh); this.armL.quaternion.copy(HOME); if (N > .3) this.armL.position.y -= (N - .3) * .5; this.mag.position.set(0, 0, 0); this.mag.rotation.set(0, 0, 0); this.mag.visible = !this.def.pump; }
     this.fl -= dt; const lit = this.fl > 0, fk = lit ? this.fl / this.flT : 0; this.flash.visible = lit; if (lit) { this.flash.children.forEach(m => { m.material.opacity = Math.min(1, fk * 1.6); }); this.flash.scale.setScalar(this.flS * (1.25 - fk * .35)); }
     this.glow.intensity = fk * this.flS * 2.4; if (this.glow.intensity) this.glow.position.set(...this.def.muzzle).applyQuaternion(this.g.quaternion).add(this.g.position);
     for (const m of this.smoke) if (m.visible) { m.t += dt; const k = m.t / m.l; if (k >= 1) { m.visible = false; continue; } m.position.addScaledVector(m.v, dt); m.v.multiplyScalar(1 - dt * 3); m.v.y += dt * .1; m.scale.setScalar(.035 + k * .13); m.material.opacity = .24 * (1 - k) ** 1.5; }
