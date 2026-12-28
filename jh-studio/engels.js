@@ -114,7 +114,7 @@
 ".voorbeeld": ".example",
 "Voorbeeld van een site voor ": "Example of a site for ",
 ", met een foto van ": ", with a photo of ",
-", drie diensten en een belknop.": ", three services and a call button.",
+", diensten, werk en een belknop.": ", services, work and a call button.",
 "ma": "Mon",
 "di": "Tue",
 "wo": "Wed",
