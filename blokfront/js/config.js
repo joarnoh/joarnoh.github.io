@@ -1,0 +1,46 @@
+// Balance, weapons, skins and levels in one place.
+export const WEAPONS = {
+  wesp: { name: 'Hornet 60', kind: 'Carbine', dmg: 24, rpm: 780, mag: 60, spare: 180, reload: 2.6, auto: true, spread: .034, ads: .006, recoil: [.0075, .0045], range: [14, 34, .6], zoom: 54, adsT: .16, move: 1, level: 1, sound: 'smg', near: 9 },
+  kestrel: { name: 'Nightjar SD', kind: 'Assault rifle', dmg: 32, rpm: 610, mag: 30, spare: 150, reload: 2.4, auto: true, spread: .038, ads: .0035, recoil: [.0115, .005], range: [22, 50, .72], zoom: 48, adsT: .2, move: .96, level: 1, sound: 'rifle', near: 14 },
+  donder: { name: 'Bulwark 12', kind: 'Shotgun', dmg: 15, pellets: 9, rpm: 88, mag: 8, spare: 40, reload: 3.1, auto: false, spread: .062, ads: .044, recoil: [.05, .012], range: [7, 19, .25], zoom: 58, adsT: .18, move: .97, level: 2, sound: 'shotgun', near: 5 },
+  naald: { name: 'Longreach', kind: 'Sniper rifle', dmg: 95, rpm: 48, mag: 5, spare: 30, reload: 3, auto: false, spread: .09, ads: .0003, recoil: [.045, .008], range: [90, 120, 1], zoom: 17, adsT: .28, move: .92, level: 3, sound: 'sniper', scope: true, near: 26 },
+  klik: { name: 'Magpie', kind: 'Pistol', dmg: 30, rpm: 380, mag: 12, spare: 60, reload: 1.75, auto: false, spread: .026, ads: .006, recoil: [.014, .005], range: [12, 30, .55], zoom: 58, adsT: .12, move: 1.05, level: 1, sound: 'pistol', side: true, near: 10 },
+};
+export const PRIMARIES = ['wesp', 'kestrel', 'donder', 'naald'];
+export const ICONS = {
+  wesp: 'M2 9h9V6h3v3h15v-2h8v2h11v3H37v3h-4v9h-5v-9h-6l-2 7h-5l2-7H9l-2 3H2z',
+  kestrel: 'M1 9h11l2-3h12v3h12V7h2v2h9v3H38v3h-8l-3 9h-5l2-9h-6l-3 6h-4l1-6H8l-3 4H1z',
+  donder: 'M1 11l9-3h18v-1h21v3H28v1h15v4H27v-1h-8l-3 4h-4l1-4-8 6H1z',
+  naald: 'M1 12l8-3h7V7h-2V3h16v4h-3v2h5v1h18v2H32v3H20l-2 6h-4l1-6-8 2-3 4H1z',
+  klik: 'M12 7h24v6H25l-1 3h-4l-3 9h-7l3-12h-2z',
+  granaat: 'M20 5h8v3h5l3 7h-3l-2-4h-2c4 2 5 5 5 8a9 9 0 0 1-18 0c0-4 1-6 4-8z',
+};
+export const MODES = {
+  tdm: { name: 'Team deathmatch', short: 'TDM', desc: '5 v 5. First team to 60 kills wins.', teams: true, allies: 4, enemies: 5, limit: 60 },
+  ffa: { name: 'Free for all', short: 'FFA', desc: 'Everyone for themselves. First to 25 kills wins.', teams: false, allies: 0, enemies: 7, limit: 25 },
+  practice: { name: 'Practice', short: 'Practice', desc: 'Easy bots, no time limit and unlimited spare ammo.', teams: false, allies: 0, enemies: 5, limit: 0, practice: true },
+};
+export const LEVELS = {
+  easy: { name: 'Rookie', react: .75, err: .075, dmg: .4, turn: 4, burst: [2, 4], pause: [.5, 1] },
+  normal: { name: 'Regular', react: .45, err: .045, dmg: .58, turn: 6.5, burst: [3, 7], pause: [.28, .6] },
+  hard: { name: 'Veteran', react: .24, err: .024, dmg: .85, turn: 10, burst: [5, 11], pause: [.12, .3] },
+};
+export const OUTFITS = {
+  rekruut: { name: 'Ranger', price: 0, skin: '#c99872', hair: '#3a2a1e', shirt: '#6b7050', shirt2: '#535a3d', pants: '#6e6a55', pants2: '#575541', vest: '#4a4a36', pouch: '#565540', accent: '#c9b27a', hat: 'helmet', hatc: '#6b7050', hatc2: '#535a3d', goggles: true, lens: '#e0912f' },
+  straat: { name: 'Nomad', price: 150, skin: '#8a5d42', hair: '#1d1511', shirt: '#b9a583', shirt2: '#a8926e', pants: '#4a5668', pants2: '#434e5e', vest: '#7a6a4e', pouch: '#87765a', accent: '#d8d2c0', hat: 'cap', hatc: '#8a7a5c', goggles: true, lens: '#2c3f4c', beard: true },
+  bouw: { name: 'Breacher', price: 200, skin: '#d3a37e', hair: '#22252a', shirt: '#3a434e', shirt2: '#323a44', pants: '#3a434e', pants2: '#323a44', vest: '#22262b', pouch: '#2b3036', accent: '#f0b428', hat: 'helmet', hatc: '#2a2e33', gear: '#f0b428', face: 'mask', goggles: true, lens: '#7fd0e8' },
+  ninja: { name: 'Phantom', price: 350, skin: '#c59673', hair: '#17191c', shirt: '#24272b', shirt2: '#1c1f22', pants: '#24272b', pants2: '#1c1f22', vest: '#16181a', pouch: '#1e2124', accent: '#7d868f', hat: 'hood', hatc: '#1d2023', face: 'mask', goggles: true, lens: '#43f08a' },
+  robot: { name: 'Snowfall', price: 500, skin: '#e0b494', hair: '#e8ebee', shirt: '#dfe4e8', shirt2: '#b9c3cb', pants: '#dfe4e8', pants2: '#b9c3cb', vest: '#8d98a1', pouch: '#a4aeb6', glove: '#5a636b', boot: '#4a5157', accent: '#3f9ad0', hat: 'helmet', hatc: '#e6eaed', hatc2: '#bcc6cd', face: 'mask', goggles: true, lens: '#f2783a' },
+  koning: { name: 'Sovereign', price: 900, skin: '#a06f4e', hair: '#1a1310', shirt: '#4b2a63', shirt2: '#3d2152', pants: '#26222c', pants2: '#1f1b24', vest: '#c79a2e', pouch: '#a87f22', glove: '#1b1a1d', accent: '#f4d06a', hat: 'helmet', hatc: '#c79a2e', hatc2: '#a87f22', goggles: true, lens: '#c03a5a' },
+};
+export const GUNSKINS = {
+  staal: { name: 'Graphite', price: 0, a: '#2a2c30', b: '#6a5a4c' },
+  zand: { name: 'Dune', price: 100, a: '#b8925c', b: '#4a4438' },
+  lava: { name: 'Ember', price: 200, a: '#d63a22', b: '#26201f' },
+  oceaan: { name: 'Tidal', price: 200, a: '#1f7fd0', b: '#e9eef2' },
+  snoep: { name: 'Bubblegum', price: 350, a: '#ff7fb6', b: '#7fe0d4' },
+  goud: { name: 'Bullion', price: 1000, a: '#f2b61d', b: '#fff1b8' },
+};
+export const need = l => 500 + (l - 1) * 300; // XP to the next level
+export const PTS = { kill: 100, head: 25, assist: 50 };
+export const BOT_NAMES = ['Maverick', 'Ghostwire', 'Juno', 'Brick', 'Saffron', 'Halcyon', 'Tango Joe', 'Rook', 'Marlow', 'Vesper', 'Dingo', 'Kodiak', 'Sable', 'Wren', 'Copperhead', 'Lucky'];

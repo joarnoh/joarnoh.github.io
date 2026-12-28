@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Breachyard</title>
+<meta name="claude:search" content="Breachyard is a playable 3D first person shooter in the browser with smooth operators, realistic weapons and sunlit timber, sand and city maps. You fight bots in Team Deathmatch, Free For All or Practice on four maps: a timber and plywood shoot house, a city, a training base and a desert. Friends can play together in a live room with an invite code. It has sprinting, sliding, aiming through a red dot sight, reloading, a killcam, a radar, skins, XP and coins, and works with mouse and keyboard or touch. English interface.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#2f78e6">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23e5432f'/%3E%3Cpath d='M9 6h9q6 0 6 5 0 3-3 4 4 1 4 5 0 6-7 6H9zm5 4v3h3q2 0 2-1.500T17 10zm0 7v5h3.500q2.500 0 2.500-2.500T17.500 17z' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Stencil+One&family=Saira:wdth,wght@75..125,400..900&display=swap">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body data-screen="menu">
+<canvas id="view" aria-label="Game view"></canvas>
+<p id="boot">Building the yard</p>
+
+<section id="menu" hidden data-view="play">
+  <header>
+    <h1>Breachyard</h1>
+    <nav role="tablist">
+      <button type="button" role="tab" data-tab="play">Play</button>
+      <button type="button" role="tab" data-tab="team">Friends</button>
+      <button type="button" role="tab" data-tab="guns">Armory</button>
+      <button type="button" role="tab" data-tab="skins">Operators</button>
+      <button type="button" role="tab" data-tab="set">Settings</button>
+    </nav>
+    <div class="me">
+      <div class="lv"><b id="lvl">1</b><span><i class="bar"><i id="xpB"></i></i><small id="xpT"></small></span></div>
+      <div class="coin"><i></i><b id="coins">0</b></div>
+      <button id="full" type="button" aria-label="Full screen"><svg viewBox="0 0 24 24"><path d="M3 9V3h6v2.500H5.500V9zM15 3h6v6h-2.500V5.500H15zM3 15h2.500v3.500H9V21H3zM18.500 15H21v6h-6v-2.500h3.500z"/></svg></button>
+    </div>
+  </header>
+  <div id="dock" data-panel="play">
+    <div id="opts"><div><h2>Mode</h2><div id="modes" class="segs"></div></div><div id="extra"><div><h2>Bots</h2><div id="bots" class="segs"></div></div><div><h2>Length</h2><div id="time" class="segs"></div></div></div></div>
+    <div id="maps"></div><p id="modeD"></p>
+  </div>
+  <div id="body">
+    <div data-panel="team" hidden>
+      <div id="noRoom"><h2>Play with friends</h2><p>Open a room and pass on the code. Everyone with the code joins the same match, with or without bots.</p>
+        <button id="mk" class="wide" type="button">Open a room</button><h2>Got a code?</h2>
+        <div class="join"><input id="joinC" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCDE" aria-label="Invite code"><button id="joinB" type="button">Join</button></div></div>
+      <div id="inRoom" hidden><h2>Invite code</h2><div class="code"><b id="codeB"></b><button id="copy" type="button">Copy code</button></div><p id="roomS"></p>
+        <claude-share hidden><button class="wide" type="button">Give friends access</button></claude-share>
+        <h2>In the room</h2><div id="people"></div><div id="teamPick"><h2>Your team</h2><div id="teamSeg" class="segs"></div></div>
+        <label id="fillR" class="row"><span>Fill empty spots with bots</span><input id="fill" type="checkbox" checked></label><button id="leave" class="plain" type="button">Leave room</button></div>
+      <p id="teamMsg" role="status"></p>
+    </div>
+    <div data-panel="guns" hidden><h2>Primary weapon</h2><div id="guns"></div><h2>Finish</h2><div id="gunskins" class="shop"></div></div>
+    <div data-panel="skins" hidden><h2>Your name</h2><input id="name" maxlength="14" autocomplete="off" spellcheck="false" aria-label="Your name"><h2>Operator</h2><div id="outfits" class="shop"></div></div>
+    <div data-panel="set" hidden><div id="settings"></div><h3>Your record</h3><div id="statsBox" class="nums"></div>
+      <h3 class="pc">Keys</h3><dl class="pc"><dt>WASD</dt><dd>Move</dd><dt>Shift</dt><dd>Sprint</dd><dt>C</dt><dd>Crouch, slide while sprinting</dd><dt>Space</dt><dd>Jump</dd><dt>Left click</dt><dd>Fire</dd><dt>Right click</dt><dd>Aim</dd><dt>R</dt><dd>Reload</dd><dt>Q, 1, 2</dt><dd>Switch weapon</dd><dt>G</dt><dd>Grenade</dd><dt>Tab</dt><dd>Scoreboard</dd><dt>Esc, P</dt><dd>Pause</dd></dl></div>
+  </div>
+  <button id="play" type="button"><b>Play</b><small id="playD"></small></button>
+</section>
+
+<section id="hud" hidden>
+  <div id="lens"></div><div id="blood"></div><div id="vig"></div><div id="scope"><i></i><i></i></div>
+  <div id="tl"><canvas id="radar" width="160" height="160"></canvas><div id="feed" aria-live="off"></div></div>
+  <button id="scoreBox" type="button" aria-label="Scoreboard"><canvas id="compass" width="440" height="36"></canvas><span class="sc"><span class="tm fr"><small id="nmL">Friendly</small><b id="scoreL" class="pt">0</b></span><span class="md"><b id="timer">5:00</b><small id="lead">Tied</small></span><span class="tm en"><small id="nmR">Enemy</small><b id="scoreR" class="pt">0</b></span><i class="tug"><i id="tugL"></i><i id="tugR"></i></i></span><small id="status"></small></button>
+  <div id="modeName"><span id="stamp"></span><span id="unit"></span></div>
+  <div id="cross"><i></i><i></i><i></i><i></i><u></u></div><div id="hit"><i></i><i></i><i></i><i></i></div><div id="dirs"></div>
+  <b id="aimName"></b>
+  <div id="kill"><span id="killS"></span><small id="killN"></small><b id="killD"></b><small id="killP"></small></div>
+  <div id="reload"><small id="reloadT"></small><i class="bar"><i id="reloadB"></i></i></div>
+  <div id="note"></div><div id="count"></div>
+  <div id="btm">
+    <div id="hp"><svg viewBox="0 0 24 24"><path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/></svg><b id="hpN">100</b><i class="bar"><i id="hpB"></i></i></div>
+    <div id="ammo"><span id="ammoI"></span><span class="n"><b id="ammoN">0</b><small id="ammoS">0</small></span><span class="x"><small id="ammoW"></small><small id="nadeN" title="Grenades"></small></span></div>
+  </div>
+  <div id="touch">
+    <div id="joy"><i id="stick"></i></div>
+    <button type="button" data-t="pause" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button>
+    <button type="button" data-t="sprint" id="tSprint" aria-label="Sprint"><svg viewBox="0 0 24 24"><path d="M4 5l7 7-7 7V5zm9 0l7 7-7 7V5z"/></svg><small>Sprint</small></button>
+    <button type="button" data-t="fire" aria-label="Fire"><svg viewBox="0 0 24 24"><path d="M9 21h6v-8c0-4-1.500-7.500-3-10-1.500 2.500-3 6-3 10z"/></svg></button>
+    <button type="button" data-t="ads" id="tAds" aria-label="Aim"><svg viewBox="0 0 24 24"><path d="M11 2h2v3.100A7 7 0 0 1 18.900 11H22v2h-3.100A7 7 0 0 1 13 18.900V22h-2v-3.100A7 7 0 0 1 5.100 13H2v-2h3.100A7 7 0 0 1 11 5.100zM12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zm0 3a2 2 0 1 1 0 4 2 2 0 0 1 0-4z"/></svg></button>
+    <button type="button" data-t="jump" aria-label="Jump"><svg viewBox="0 0 24 24"><path d="M12 3l8 9h-5v4H9v-4H4zM9 18h6v3H9z"/></svg></button>
+    <button type="button" data-t="crouch" aria-label="Crouch or slide"><svg viewBox="0 0 24 24"><path d="M12 21l-8-9h5V8h6v4h5zM9 3h6v3H9z"/></svg></button>
+    <button type="button" data-t="reload" aria-label="Reload"><svg viewBox="0 0 24 24"><path d="M12 4a8 8 0 1 1-7.700 5.800l2.400.7A5.500 5.500 0 1 0 12 6.500V10L6.500 5.200 12 .8z"/></svg></button>
+    <button type="button" data-t="nade" aria-label="Grenade"><svg viewBox="0 0 24 24"><path d="M10 2h4v2h3l2 5h-2l-1.300-3H14v1.200a7 7 0 1 1-4 0z"/></svg><small id="tNadeN">2</small></button>
+    <button type="button" data-t="swap" aria-label="Switch weapon"><svg viewBox="0 0 24 24"><path d="M7 3l-5 5 5 5V9.500h10v-3H7zM17 11l5 5-5 5v-3.500H7v-3h10z"/></svg></button>
+  </div>
+  <div id="cam"><b class="kc">Killcam</b><i class="fr"></i>
+    <div id="death"><small>Killed by</small><b id="killerN"></b><span id="killerW"></span><small id="killerT"></small></div>
+    <button id="lobby" type="button">Return to lobby</button><button id="spawn" type="button">Respawn <kbd id="spawnKey">Space</kbd></button></div>
+  <div id="banner"></div>
+  <div id="board" hidden><div id="boardT" class="tables"></div></div>
+  <small id="fps" hidden></small>
+</section>
+
+<section id="pause" hidden><div id="pauseBox"><h2>Paused</h2><div class="acts"><button id="resume" class="go" type="button">Resume</button><button id="pauseSet" type="button">Settings</button><button id="restart" type="button">Restart match</button><button id="quit" type="button">Leave match</button></div><div id="pauseSettings"></div></div></section>
+
+<section id="result" hidden><div class="res">
+  <div class="rh"><h2 id="resT"></h2><p id="resS"></p></div>
+  <div id="resK" class="nums"></div>
+  <div class="gain"><b id="resXP"></b><b id="resC"></b><span id="resL"></span><i class="bar"><i id="resB"></i></i></div>
+  <div id="resB2" class="tables"></div>
+  <div class="acts"><button id="again" class="go" type="button">Play again</button><button id="toMenu" type="button">Main menu</button></div>
+</div></section>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

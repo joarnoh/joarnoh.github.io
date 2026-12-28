@@ -1,0 +1,93 @@
+// Hoofdmenu, winkel, instellingen, pauze en uitslag.
+import { WEAPONS, PRIMARIES, MODES, LEVELS, OUTFITS, GUNSKINS, need } from './config.js';
+import { MAP_IDS, getMap, topView } from './maps.js';
+import { save, store, buy, reset } from './save.js';
+import { el, table } from './hud.js';
+import { codeOf } from './net.js';
+import * as snd from './audio.js';
+const $ = id => document.getElementById(id), nl = n => n.toLocaleString('en-US');
+const btn = (cls, on, fn, ...kids) => { const b = el('button', cls); b.type = 'button'; b.setAttribute('aria-pressed', on); b.append(...kids); b.onclick = fn; return b; };
+
+export class Menu {
+  constructor(app) {
+    this.app = app; this.tab = 'play';
+    for (const b of document.querySelectorAll('[data-tab]')) b.onclick = () => { snd.play('ui'); this.open(b.dataset.tab); };
+    $('play').onclick = () => app.play(); $('resume').onclick = () => app.resume(); $('restart').onclick = () => app.play(); $('quit').onclick = () => app.quit();
+    $('pauseSet').onclick = () => { snd.play('ui'); const o = $('pauseBox'); o.classList.toggle('set'); if (o.classList.contains('set')) this.settings($('pauseSettings')); $('pauseSet').textContent = o.classList.contains('set') ? 'Back' : 'Settings'; };
+    $('again').onclick = () => { if (app.net.on && !app.net.isHost) { app.toMenu(); this.open('team'); } else app.play(); }; $('toMenu').onclick = () => app.toMenu(); $('spawn').onclick = () => { app.game.skip = true; }; $('lobby').onclick = () => app.quit();
+    $('scoreBox').onclick = () => { const g = app.game; if (g.me) app.hud.board(g, !app.hud.sbOpen); }; $('board').onclick = () => app.hud.board(app.game, false);
+    const n = $('name'); n.value = save.name; n.oninput = () => { save.name = n.value.trim().slice(0, 14) || 'Player'; store(); app.net.hello(); };
+    const f = $('full'), ok = document.fullscreenEnabled || document.webkitFullscreenEnabled; f.hidden = !ok; f.onclick = () => { const d = document, r = d.documentElement; try { const p = d.fullscreenElement || d.webkitFullscreenElement ? (d.exitFullscreen || d.webkitExitFullscreen).call(d) : (r.requestFullscreen || r.webkitRequestFullscreen).call(r); p?.catch?.(() => {}); } catch { /* geweigerd */ } };
+    if (!window.claude?.use && !['localhost', '127.0.0.1'].includes(location.hostname)) document.querySelector('[data-tab=team]').hidden = true; this.team(); this.open('play'); this.top();
+  }
+  /* ---- samen spelen ---- */
+  team() {
+    const net = this.app.net, go = async (fn, b) => { snd.play('ui'); const t = b.textContent; b.disabled = true; b.textContent = 'Connecting'; this.say(''); try { await fn(); snd.play('buy'); this.room(); } catch (e) { snd.play('no'); this.room(); this.say(e.message === 'geen kamer' ? 'No open room with that code. Check the code and make sure your friend has the game open.' : e.message === 'geen toegang' ? 'Playing together works in the Claude version, when you are signed in and invited to this game.' : 'Could not connect. Please try again.'); } b.disabled = false; b.textContent = t; };
+    $('mk').onclick = () => go(() => net.create(), $('mk')); $('joinB').onclick = () => { const c = codeOf($('joinC').value); if (c.length < 5) { snd.play('no'); this.say('A code has five characters.'); return; } go(() => net.enter(c, false), $('joinB')); };
+    $('joinC').oninput = () => { $('joinC').value = codeOf($('joinC').value); }; $('joinC').onkeydown = e => { if (e.key === 'Enter') $('joinB').click(); };
+    $('copy').onclick = () => { const b = $('copy'), ok = () => { b.textContent = 'Copied'; setTimeout(() => { b.textContent = 'Copy code'; }, 1600); }; snd.play('ui'); try { navigator.clipboard.writeText(net.code).then(ok, () => this.say('Copying is blocked here. Type the code instead.')); } catch { this.say('Copying is blocked here. Type the code instead.'); } };
+    $('leave').onclick = () => { snd.play('ui'); net.leave(); this.room(); }; $('fill').onchange = () => { net.fill = $('fill').checked; };
+    const h = /^#k-([a-z0-9]{5})$/i.exec(location.hash); if (h) { $('joinC').value = h[1].toUpperCase(); setTimeout(() => this.open('team'), 0); } this.room();
+  }
+  say(t) { $('teamMsg').textContent = t; }
+  room(msg) {
+    const net = this.app.net, on = net.on && (net.isHost || !!net.host); $('noRoom').hidden = on; $('inRoom').hidden = !on; if (msg !== undefined) this.say(msg); else if (on) this.say(''); const P = $('play'), guest = on && !net.isHost; P.disabled = guest; $('restart').hidden = guest;
+    P.firstElementChild.textContent = !on ? 'Play' : guest ? 'Waiting' : 'Start'; const S = on ? net.settings() : null, L = S || [save.last.map, save.last.mode]; $('playD').textContent = guest ? 'The host starts the match' : `${getMap(L[0]).name}, ${MODES[L[1]].name}`; if (!on) return;
+    $('codeB').textContent = net.code; $('fillR').hidden = guest; $('roomS').textContent = S ? `${getMap(S[0]).name}, ${MODES[S[1]].name}${guest ? '' : '. Change it under Play.'}` : '';
+    $('people').replaceChildren(...net.peers.map(p => { const d = p.presence || {}, r = el('div'), n = String(d.n || 'Player').slice(0, 14); r.append(el('b', '', n), el('small', '', [p.sameTab ? 'you' : '', d.h === 1 ? 'host' : '', S && MODES[S[1]].teams && (d.t === 0 || d.t === 1) ? (d.t ? 'red team' : 'blue team') : ''].filter(Boolean).join(', '))); return r; }));
+    const tm = S && MODES[S[1]].teams; $('teamPick').hidden = !tm; if (tm) $('teamSeg').replaceChildren(...[[null, 'Auto'], [0, 'Blue'], [1, 'Red']].map(([v, t]) => btn('seg', (net.team ?? null) === v, () => { snd.play('ui'); net.setTeam(v); }, t)));
+  }
+  show(id) { for (const s of ['menu', 'pause', 'result']) $(s).hidden = s !== id; document.body.dataset.screen = id || 'game'; }
+  top() { $('lvl').textContent = save.level; $('xpB').style.transform = `scaleX(${save.xp / need(save.level)})`; $('xpT').textContent = `${nl(save.xp)} / ${nl(need(save.level))} XP`; $('coins').textContent = nl(save.coins); }
+  open(t) { if (t === 'team' && !window.claude?.use && !['localhost', '127.0.0.1'].includes(location.hostname)) t = 'play'; this.tab = t; $('menu').dataset.view = t; for (const b of document.querySelectorAll('[data-tab]')) b.setAttribute('aria-selected', b.dataset.tab === t); for (const p of document.querySelectorAll('[data-panel]')) p.hidden = p.dataset.panel !== t; $('body').scrollTop = 0; this['r_' + t]?.(); }
+
+  seg(box, items, cur, set) { box.replaceChildren(...items.map(([v, label]) => btn('seg', v === cur, () => { snd.play('ui'); set(v); store(); this.r_play(); }, label))); }
+  r_play() {
+    const L = save.last;
+    $('maps').replaceChildren(...MAP_IDS.map(id => { const m = getMap(id), c = el('canvas'); c.width = c.height = 128; c.getContext('2d').drawImage(topView(id), 0, 0, 128, 128); const t = el('span'); t.append(el('b', '', m.name), el('small', '', m.desc)); return btn('map', L.map === id, () => { snd.play('ui'); L.map = id; store(); this.r_play(); this.app.lobby(); }, c, t); }));
+    this.seg($('modes'), Object.entries(MODES).map(([k, m]) => [k, m.name]), L.mode, v => { L.mode = v; }); $('modeD').textContent = MODES[L.mode].desc;
+    this.seg($('bots'), Object.entries(LEVELS).map(([k, m]) => [k, m.name]), L.bots, v => { L.bots = v; }); this.seg($('time'), [[3, '3 min'], [5, '5 min'], [10, '10 min']], L.time, v => { L.time = v; });
+    $('extra').hidden = !!MODES[L.mode].practice; this.app.net.hello(); this.room();
+  }
+  r_guns() {
+    const max = { d: 100, r: 800, m: 60 };
+    $('guns').replaceChildren(...PRIMARIES.map(id => {
+      const w = WEAPONS[id], lock = w.level > save.level, i = el('img', 'gi'); i.src = this.app.show.pics[id]; i.alt = ''; const s = el('span', 'stats');
+      for (const [n, v] of [['Damage', Math.min(1, w.dmg * (w.pellets ? w.pellets * .7 : 1) / max.d)], ['Fire rate', w.rpm / max.r], ['Magazine', w.mag / max.m], ['Range', Math.min(1, w.range[1] / 70)]]) { const r = el('span'), b = el('em'); b.style.setProperty('--v', v); r.append(n, b); s.append(r); }
+      const h = el('span', 'hd'); h.append(el('b', '', w.name), el('small', '', lock ? `Unlocks at level ${w.level}` : w.kind));
+      const b = btn('gun' + (lock ? ' lock' : ''), save.weapon === id, () => { if (lock) { snd.play('no'); return; } snd.play('swap'); save.weapon = id; store(); this.r_guns(); this.app.avatar(); }, i, h, s); if (lock) b.setAttribute('aria-disabled', 'true'); return b;
+    }));
+    this.shop($('gunskins'), GUNSKINS, 'gunskin');
+  }
+  r_skins() { this.shop($('outfits'), OUTFITS, 'outfit'); }
+  shop(box, all, kind) {
+    box.replaceChildren(...Object.entries(all).map(([id, o]) => {
+      const own = save[kind + 's'].includes(id), on = save[kind] === id, sw = el('i', 'sw'); if (kind === 'outfit') { const m = el('img'); m.src = this.app.show.portrait(id); m.alt = ''; sw.append(m); } else for (const c of [o.a, o.b]) { const q = el('u'); q.style.background = c; sw.append(q); }
+      const st = el('small', !own && save.coins < o.price ? 'poor' : '', on ? 'Equipped' : own ? 'Equip' : nl(o.price) + ' coins');
+      return btn('item', on, () => { const r = buy(kind, id); if (kind === 'gunskin' && r !== 'poor') { this.app.show.icons(save.gunskin); this.r_guns(); } snd.play(r === 'poor' ? 'no' : r === 'bought' ? 'buy' : 'ui'); if (r === 'poor') { st.textContent = `${nl(o.price - save.coins)} coins short`; return; } this.top(); if (kind !== 'gunskin') this.shop(box, all, kind); this.app.avatar(); }, sw, el('b', '', o.name), st);
+    }));
+  }
+  r_set() { this.settings($('settings')); const s = save.stats; $('statsBox').replaceChildren(...[['Matches', s.matches], ['Wins', s.wins], ['Kills', s.kills], ['Kills per death', (s.kills / Math.max(1, s.deaths)).toFixed(1)], ['Headshots', s.heads]].map(([a, b]) => { const d = el('div'); d.append(el('b', '', typeof b === 'number' ? nl(b) : b), el('small', '', a)); return d; })); }
+  settings(box) {
+    const S = save.set, pre = box.id, rows = [
+      ['h', 'Controls'], ['r', 'sens', 'Mouse sensitivity', .2, 3, .05], ['r', 'touch', 'Touch sensitivity', .3, 3, .05], ['r', 'adsSens', 'Aiming sensitivity', .2, 1.5, .05], ['c', 'invert', 'Invert vertical look'], ['c', 'adsToggle', 'Click to aim (instead of hold)'], ['c', 'assist', 'Aim assist on touch'], ['c', 'autofire', 'Auto fire on touch'],
+      ['h', 'Graphics'], ['s', 'quality', 'Quality', [['auto', 'Automatic'], ['low', 'Low'], ['mid', 'Medium'], ['high', 'High']]], ['c', 'cam', 'Bodycam view'], ['c', 'depth', 'Sun shafts and depth of field'], ['r', 'fov', 'Field of view', 60, 95, 1], ['s', 'cross', 'Crosshair colour', [['#ffffff', 'White'], ['#58ff7a', 'Green'], ['#ffe14a', 'Yellow'], ['#4ae6ff', 'Cyan'], ['#ff5ad1', 'Pink']]], ['c', 'fps', 'Show FPS'],
+      ['h', 'Sound'], ['r', 'volume', 'Volume', 0, 1, .05], ['r', 'ambient', 'Ambient sound', 0, 1, .05]];
+    const ch = k => { store(); this.app.applySettings(k); };
+    box.replaceChildren(...rows.map(([t, k, label, a, b, st]) => {
+      if (t === 'h') return el('h3', '', k); const r = el('label', 'row ' + t); r.append(el('span', '', label)); let i;
+      if (t === 'r') { i = el('input'); i.type = 'range'; Object.assign(i, { min: a, max: b, step: st }); i.value = S[k]; const f = v => k === 'fov' ? v + '°' : b === 1 ? Math.round(v * 100) + '%' : (+v).toFixed(2), o = el('output', '', f(S[k])); i.oninput = () => { S[k] = +i.value; o.textContent = f(i.value); ch(k); }; r.append(i, o); }
+      if (t === 'c') { i = el('input'); i.type = 'checkbox'; i.checked = S[k]; i.onchange = () => { S[k] = i.checked; snd.play('ui'); ch(k); }; r.append(i); }
+      if (t === 's') { i = el('select'); for (const [v, n] of a) { const o = el('option', '', n); o.value = v; i.append(o); } i.value = S[k]; i.onchange = () => { S[k] = i.value; snd.play('ui'); ch(k); }; r.append(i); }
+      i.id = pre + '-' + k; return r;
+    }));
+    if (pre === 'settings') { let sure = 0; const b = el('button', 'plain', 'Reset progress'); b.type = 'button'; b.onclick = () => { if (!sure) { sure = 1; b.textContent = 'Are you sure? Tap again'; setTimeout(() => { sure = 0; b.textContent = 'Reset progress'; }, 3500); return; } reset(); $('name').value = save.name; this.top(); this.r_set(); this.app.avatar(); }; box.append(b); }
+  }
+  result(r) {
+    this.show('result'); $('again').textContent = this.app.net.on && !this.app.net.isHost ? 'Back to the room' : 'Play again'; $('resT').textContent = r.title; $('result').dataset.win = r.win === null ? 'none' : r.draw ? 'none' : r.win ? 'yes' : 'no'; const me = r.rank.find(f => f.me);
+    $('resS').textContent = r.teams ? `${r.score[0]} to ${r.score[1]}` : `Place ${r.rank.indexOf(me) + 1} of ${r.rank.length}`;
+    $('resK').replaceChildren(...[['Kills', me.kills], ['Deaths', me.deaths], ['Headshots', r.heads], ['Best streak', r.best]].map(([a, b]) => { const d = el('div'); d.append(el('b', '', b), el('small', '', a)); return d; }));
+    $('resXP').textContent = `+${nl(r.xp)} XP`; $('resC').textContent = `+${nl(r.coins + r.up * 50)} coins`; $('resL').textContent = r.up ? `Level ${save.level} reached` : `Level ${save.level}`; const b = $('resB'); b.style.transition = 'none'; b.style.transform = `scaleX(${r.up ? 0 : r.from.xp / need(r.from.level)})`; void b.offsetWidth; b.style.transition = ''; b.style.transform = `scaleX(${save.xp / need(save.level)})`;
+    table($('resB2'), r.rank, r.teams, r.score); this.top();
+  }
+}
