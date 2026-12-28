@@ -45,7 +45,7 @@ export class Game {
   }
   useWorld(w) {
     if (this.world) { this.scene.remove(this.world.group); this.world.dispose(); }
-    const m = w.map; this.world = w; this.scene.add(this.world.group); this.scene.background = this.world.dome.cube; this.scene.environment = this.world.dome.env; this.scene.fog = new THREE.Fog(...m.fog); this.fx.clear(); this.fx.tone(m); this.app.applyQuality();
+    const m = w.map; this.world = w; for (const o of w.group.children) if (o.userData.tex || o.isInstancedMesh) { o.updateMatrixWorld(true); o.matrixAutoUpdate = o.matrixWorldAutoUpdate = false; } this.scene.add(this.world.group); this.scene.background = this.world.dome.cube; this.scene.environment = this.world.dome.env; this.scene.fog = new THREE.Fog(...m.fog); this.fx.clear(); this.fx.tone(m); this.app.applyQuality();
   }
 
   setLive(on) { this.live = on; this.fx.light.visible = on; for (const f of this.fighters) f.char.setLive(on); }
@@ -170,6 +170,9 @@ export class Game {
   control(f, dt, frozen) {
     const w = WEAPONS[f.weapon], S = save.set, zoom = this.ads > .5 ? S.adsSens * (w.scope ? .34 : .85) : 1;
     let k = zoom;
+    if (input.touch) { // a finger reports in jumps; hand the movement out over the next few pictures
+      this.px = (this.px || 0) + input.dx; this.py = (this.py || 0) + input.dy; const u = 1 - Math.exp(-dt * 38); input.dx = this.px * u; input.dy = this.py * u; this.px -= input.dx; this.py -= input.dy;
+    }
     if (input.touch && S.assist) { const t = this.assist(f); if (t) { k *= .55; const s = clamp(dt * 1.6, 0, .05); if (Math.abs(input.dx) + Math.abs(input.dy) > .0005 || input.fire) { f.yaw += t.y * s; f.pitch += t.p * s; } } }
     f.yaw = wrap(f.yaw - input.dx * k); f.pitch = clamp(f.pitch - input.dy * k * (S.invert ? -1 : 1), -1.5, 1.5); this.ldx = input.dx; this.ldy = input.dy; input.dx = input.dy = 0;
     const q = input.queue.splice(0); if (frozen || this.state === 'end') { f.want.x = f.want.z = 0; f.trigger = false; f.ads = false; f.sprint = false; f.jump = false; return; }
@@ -216,13 +219,14 @@ export class Game {
   at(name, p, vol, range, arg, o) { const c = this.cam.position, d = c.distanceTo(p); if (d > range) return; const r = wrap(Math.atan2(-(p.x - c.x), -(p.z - c.z)) - this.cam.rotation.y), wall = d > 3 && !this.world.sees(c, HEAR.set(p.x, p.y + 1.3, p.z)); snd.play(name, vol * (1 - d / range) ** 1.6 * (wall ? .7 : 1), -Math.sin(r) * Math.min(.85, d / 6), arg, { ...o, dist: d, delay: d > 6 ? d / 343 : 0, low: wall ? Math.max(700, 2600 - d * 30) : 0 }); }
 
   reload(f) { const w = WEAPONS[f.weapon]; if (f.rl >= 0 || f.use || f.ammo >= w.mag || f.spare <= 0) return; f.rl = 0; f.rs = 0; if (f.me) dropAds(); }
-  reloadSounds(f) { const t = f.rl / WEAPONS[f.weapon].reload, m = f.weapon === 'donder' ? [[.2, 'shellin'], [.38, 'shellin'], [.56, 'shellin'], [.74, 'shellin'], [.86, 'pump']] : [[.19, 'magout'], [.3, 'cloth'], [.63, 'magin'], [.7, 'tap'], [.86, 'bolt']]; while (f.rs < m.length && t > m[f.rs][0]) snd.play(m[f.rs++][1], .85, 0, { klik: 1.18, naald: .88, kestrel: .95 }[f.weapon]); }
+  reloadSounds(f) { const t = f.rl / WEAPONS[f.weapon].reload, m = f.weapon === 'donder' ? [[.2, 'shellin'], [.38, 'shellin'], [.56, 'shellin'], [.74, 'shellin'], [.86, 'pump']] : f.weapon === 'anvil' ? [[.085, 'cover'], [.25, 'magout'], [.34, 'cloth'], [.6, 'magin'], [.68, 'belt'], [.82, 'cover'], [.835, 'tap'], [.89, 'bolt']] : [[.19, 'magout'], [.3, 'cloth'], [.63, 'magin'], [.7, 'tap'], [.86, 'bolt']]; while (f.rs < m.length && t > m[f.rs][0]) snd.play(m[f.rs++][1], .85, 0, { klik: 1.18, naald: .88, kestrel: .95, anvil: .82, swallow: 1.08 }[f.weapon]); }
   swap(f, id) { if (f.weapon === id || f.use) return; f.arm(id); f.rl = -1; f.cool = .56; f.char.setGun(id); if (f.me) { this.vm.gun(id, f.skin); dropAds(); snd.play('holster', .8); setTimeout(() => { if (f.alive && f.weapon === id) snd.play('swap', .8); }, 210); this.ads = 0; } }
 
   friendInLine(f) { f.eye(A); f.dir(D); for (const o of this.fighters) if (o !== f && o.alive && o.team === f.team) { B.set(o.p.x - A.x, 0, o.p.z - A.z); const d = B.length(); if (d < 14 && B.dot(D) > 0 && Math.abs(B.x * D.z - B.z * D.x) < .5) return true; } return false; }
   // straal tegen alle spelers: hoofd en lijf als dozen
   trace(o, d, max, self) {
-    let hit = null, t = max; const slab = (x, y0, y1, z, r) => { let n = 0, f = t; for (const [a, b, p, q] of [[x - r, x + r, o.x, d.x], [y0, y1, o.y, d.y], [z - r, z + r, o.z, d.z]]) { const i = 1 / (q || 1e-9), u = (a - p) * i, v = (b - p) * i; n = Math.max(n, Math.min(u, v)); f = Math.min(f, Math.max(u, v)); } return n <= f ? n : -1; };
+    let hit = null, t = max; const ix = 1 / (d.x || 1e-9), iy = 1 / (d.y || 1e-9), iz = 1 / (d.z || 1e-9);
+    const slab = (x, y0, y1, z, r) => { const a = (x - r - o.x) * ix, b = (x + r - o.x) * ix, c = (y0 - o.y) * iy, e = (y1 - o.y) * iy, f = (z - r - o.z) * iz, g = (z + r - o.z) * iz, n = Math.max(0, Math.min(a, b), Math.min(c, e), Math.min(f, g)), m = Math.min(t, Math.max(a, b), Math.max(c, e), Math.max(f, g)); return n <= m ? n : -1; };
     for (const e of this.fighters) { if (e === self || !e.alive) continue; const h = e.h, n = e.p.y + h * .785; let q = slab(e.p.x, n, e.p.y + h + .04, e.p.z, .25); if (q >= 0) { t = q; hit = { f: e, head: true, t }; } q = slab(e.p.x, e.p.y, n, e.p.z, .4); if (q >= 0) { t = q; hit = { f: e, head: false, t }; } }
     return hit;
   }
@@ -335,7 +339,7 @@ export class Game {
     if (this.rec > 0) { const r = Math.min(this.rec, dt * (.05 + this.rec * 5) * (me.trigger ? .25 : 1)); this.rec -= r; me.pitch -= r * .75; }
     this.eyeY += (me.eyeH() - this.eyeY) * Math.min(1, dt * 18); const sp = Math.hypot(me.v.x, me.v.z), bt = me.gait * Math.PI, bob = me.ground && !me.slide ? Math.min(1, sp / RUN) * (1 - e * .8) : 0;
     const bc = S.cam ? 1 : 0, str = (me.v.x * Math.cos(me.yaw) - me.v.z * Math.sin(me.yaw)) / RUN, side = (me.slide > 0 ? .07 : 0) - bc * str * .035; this.lean += (side - this.lean) * Math.min(1, dt * 10); const sh = this.shake, j = () => (Math.random() - .5) * sh;
-    cam.position.set(me.p.x, me.p.y - me.stepY + this.eyeY - this.land + Math.abs(Math.cos(bt)) * (.045 + bc * .03) * bob, me.p.z); cam.rotation.set(clamp(me.pitch + j() + bc * Math.cos(bt * 2) * .0045 * bob * (1 - e), -1.55, 1.55), me.yaw + j() + bc * Math.sin(bt) * .006 * bob * (1 - e), this.lean + j() + Math.sin(bt) * (.006 + bc * .011) * bob);
+    cam.position.set(me.p.x, me.p.y - me.stepY + this.eyeY - this.land + Math.abs(Math.cos(bt)) * (.026 + bc * .016) * bob, me.p.z); cam.rotation.set(clamp(me.pitch + j() + bc * Math.cos(bt * 2) * .0026 * bob * (1 - e), -1.55, 1.55), me.yaw + j() + bc * Math.sin(bt) * .0034 * bob * (1 - e), this.lean + j() + Math.sin(bt) * (.004 + bc * .006) * bob);
     const spFov = me.sprinting || me.slide > 0 ? 5 : 0; this.sf = (this.sf || 0) + (spFov - (this.sf || 0)) * Math.min(1, dt * 8);
     fov = base + this.sf + ((w.scope ? w.zoom : base * w.zoom / 70) - base) * e; this.setFov(fov);
     this.lt = (this.lt || 0) - dt; if (this.lt <= 0) { this.lt = .14; me.eye(A); this.lit = this.world.ray(A, this.world.sunDir, 80).t >= 79; me.dir(D); const W = this.world.ray(A, D, 90), h = this.trace(A, D, W.t, me); this.aimed = h && !this.hazy(A, h.f.p) ? h.f : null; snd.inside(this.world.roofed(A)); if (me.hp < 30 && me.alive && (this.hb = (this.hb || 0) + 1) % 6 === 0) snd.play('heart', .5 * (1 - me.hp / 40)); if (this.aimed) this.aimed.spotted = Math.max(this.aimed.spotted, .4); }

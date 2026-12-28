@@ -1,13 +1,13 @@
 // All game audio. Gunfire, footsteps and handling are pre-mastered recordings (folder /sound); the scene adds distance, walls and rooms.
 import { save } from './save.js';
 import { SOUND, ONSET, SURFACES } from './soundmap.js';
-let ac, out, amb, noise, ambOn = '', timer = 0, voices = 0, wet, wetGain, ring = null, ownTail = null;
+let ac, out, amb, noise, ambOn = '', timer = 0, voices = 0, wet, wetGain, ownTail = null, duck;
 const BUF = {}, OFF = {}, last = {};
 export function unlock() {
   if (!ac) {
     const K = window.AudioContext || window.webkitAudioContext; if (!K) return;
-    ac = new K(); const c = ac.createDynamicsCompressor(); c.threshold.value = -10; c.knee.value = 8; c.ratio.value = 5; c.attack.value = .002; c.release.value = .16; c.connect(ac.destination);
-    out = ac.createGain(); out.connect(c); amb = ac.createGain(); amb.connect(c); volume();
+    ac = new K(); const c = ac.createDynamicsCompressor(); c.threshold.value = -5; c.knee.value = 5; c.ratio.value = 4; c.attack.value = .004; c.release.value = .09; c.connect(ac.destination);
+    out = ac.createGain(); out.connect(c); amb = ac.createGain(); duck = ac.createGain(); amb.connect(duck); duck.connect(c); volume();
     noise = ac.createBuffer(1, ac.sampleRate * 3, ac.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     room(); load(); if (ambOn) { const k = ambOn; ambOn = ''; ambient(k); }
   }
@@ -31,7 +31,7 @@ function room() {
   for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); let y = 0; for (let i = 0; i < n; i++) { const t = i / ac.sampleRate; y += ((Math.random() * 2 - 1) - y) * Math.max(.12, .72 - t * 1.3); d[i] = y * Math.exp(-t * 11) * Math.min(1, t * 400); } for (const [t, v] of [[.0031 + c * .0012, .7], [.0083, .55], [.0127 + c * .002, .45], [.021, .3]]) { const q = t * ac.sampleRate | 0; for (let j = 0; j < 40; j++) d[q + j] += (Math.random() * 2 - 1) * v * (1 - j / 40); } }
   wet = ac.createConvolver(); wet.buffer = b; wetGain = ac.createGain(); wetGain.gain.value = 0; wet.connect(wetGain); wetGain.connect(out);
 }
-export function inside(k) { if (ac && Math.abs((inside.k ?? -1) - k) > .02) { inside.k = k; wetGain.gain.setTargetAtTime(k * .9, ac.currentTime, .12); } }
+export function inside(k) { if (ac && Math.abs((inside.k ?? -1) - k) > .02) { inside.k = k; wetGain.gain.setTargetAtTime(k * .5, ac.currentTime, .12); } }
 
 const pick = (k, n) => { let i; do i = Math.random() * n | 0; while (n > 1 && i === last[k]); return last[k] = i; };
 function chain(vol, pan, o) {
@@ -51,12 +51,13 @@ function hiss(dst, t, dur, f, q, vol, type = 'bandpass', f2 = f, att = 0) {
 }
 function tone(dst, t, dur, f, f2, vol, type = 'sine') { const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f2), t + dur); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0008, t + dur); o.connect(g); g.connect(dst); o.start(t); o.stop(t + dur + .02); }
 
-const GUNS = ['smg', 'rifle', 'shotgun', 'sniper', 'pistol'], LOUD = { smg: .8, rifle: .5, shotgun: 1, sniper: 1.05, pistol: .72 };
+const FAR = { smg: ['far', 0], rifle: ['far', 2], shotgun: ['far', 4], sniper: ['far', 6], pistol: ['far', 8], lmg: ['far2', 0], ump: ['far2', 2] }, LOUD = { smg: 1, rifle: .62, shotgun: 1.15, sniper: 1.2, pistol: .92, lmg: 1.08, ump: .9 };
 const FX = {
   // own weapon: full recording; the echo of the previous round ducks under the next one, so automatic fire stays clear
-  shot(d, t, k) { const f = 'shot-' + k; if (ownTail) { ownTail.gain.cancelScheduledValues(t); ownTail.gain.setTargetAtTime(ownTail.gain.value * .3, t, .035); } ownTail = clip(d, t, f, SOUND[f][pick(f, 4)], { rate: .985 + Math.random() * .03, vol: LOUD[k] }); },
+  shot(d, t, k) { const f = 'shot-' + k; duck.gain.cancelScheduledValues(t); duck.gain.setTargetAtTime(.35, t, .008); duck.gain.setTargetAtTime(1, t + .16, .3); // rain and wind step back for your own shots
+    if (ownTail) { ownTail.gain.cancelScheduledValues(t); ownTail.gain.setTargetAtTime(ownTail.gain.value * .3, t, .035); } ownTail = clip(d, t, f, SOUND[f][pick(f, 4)], { rate: .985 + Math.random() * .03, vol: LOUD[k] }); },
   // somebody else's weapon: near and far recordings cross over with distance
-  shotAt(d, t, k, o) { const f = 'shot-' + k, m = Math.max(0, Math.min(1, (o.dist - 9) / 26)), r = .975 + Math.random() * .05; if (m < .98) clip(d, t, f, SOUND[f][pick(f, 4)], { rate: r, vol: LOUD[k] * Math.cos(m * 1.571) }); if (m > .02) clip(d, t, 'far', SOUND.far[GUNS.indexOf(k) * 2 + pick('far' + k, 2)], { rate: r, vol: LOUD[k] * 1.15 * Math.sin(m * 1.571) }); },
+  shotAt(d, t, k, o) { const f = 'shot-' + k, m = Math.max(0, Math.min(1, (o.dist - 9) / 26)), r = .975 + Math.random() * .05; if (m < .98) clip(d, t, f, SOUND[f][pick(f, 4)], { rate: r, vol: LOUD[k] * Math.cos(m * 1.571) }); if (m > .02) clip(d, t, FAR[k][0], SOUND[FAR[k][0]][FAR[k][1] + pick('far' + k, 2)], { rate: r, vol: LOUD[k] * 1.15 * Math.sin(m * 1.571) }); },
   // round passing close by: supersonic snap
   crack(d, t) { hiss(d, t, .012, 5200, .5, 1, 'highpass', 2600); hiss(d, t + .004, .09, 3200, .8, .22, 'bandpass', 900); },
   impact(d, t, k) { if (k === 'metal') { const f = 1900 + Math.random() * 1700; hiss(d, t, .02, 4200, .8, .7); for (const [q, v] of [[1, .2], [1.52, .13], [2.31, .08]]) tone(d, t, .11 + Math.random() * .1, f * q, f * q * .99, v); } else if (k === 'wood') { hiss(d, t, .035, 1300, .8, .9, 'bandpass', 500); tone(d, t, .06, 240, 130, .4, 'triangle'); hiss(d, t + .012, .04, 3600, 1, .22); } else if (k === 'mud' || k === 'sand' || k === 'gravel') { hiss(d, t, .07, 1700, .5, .7, 'lowpass', 300); hiss(d, t + .02, .16, 3000, .7, .12); } else { hiss(d, t, .025, 3000, .5, .9, 'bandpass', 1300); hiss(d, t + .015, .13, 4800, .7, .2, 'bandpass', 2300); if (Math.random() < .25) tone(d, t + .01, .28, 2700, 900, .05); } },
@@ -65,6 +66,7 @@ const FX = {
   magout(d, t, k) { kit(d, t, 'magout', { rate: k || 1 }); }, magin(d, t, k) { kit(d, t, 'magin', { rate: k || 1 }); }, bolt(d, t, k) { kit(d, t, 'bolt', { rate: k || 1 }); }, tap(d, t) { kit(d, t, 'tap', { vol: .8 }); },
   cloth(d, t) { kit(d, t, 'cloth', { vol: .5, rate: .9 + Math.random() * .2 }); }, shellin(d, t) { kit(d, t, 'shell', { rate: .95 + Math.random() * .1 }); }, pump(d, t) { kit(d, t, 'pump'); },
   // empty case: dull on earth, grass, sand and snow; clear on stone, steel and boards
+  cover(d, t) { clip(d, t, 'kit2', SOUND.kit2.cover, { vol: .9, rate: .95 + Math.random() * .1 }); }, belt(d, t) { clip(d, t, 'kit2', SOUND.kit2.belt, { vol: .85 }); },
   brass(d, t, k) { const soft = k === 'mud' || k === 'sand' || k === 'snow' || k === 'gravel', i = pick('case', 4); kit(d, t, (soft ? 'soft' : k === 'wood' ? 'wood' : 'case') + i, { vol: soft ? .55 : .7, rate: .94 + Math.random() * .14 }); },
   holster(d, t) { kit(d, t, 'cloth', { vol: .5 }); kit(d, t + .05, 'holster', { vol: .55, rate: .92 }); }, swap(d, t) { kit(d, t, 'holster', { vol: .9 }); kit(d, t + .16, 'dry', { vol: .35, rate: .8 }); },
   step(d, t, k, o) { const s = Math.max(0, SURFACES.indexOf(k)), i = pick('st' + s, 8); clip(d, t, 'steps', SOUND.steps[s * 8 + i], { rate: (.93 + Math.random() * .12) * (o?.run ? 1.03 : .97) }); },
@@ -102,7 +104,7 @@ function bedStart() {
 }
 // rain and wind strength (0 to 1) and how far you are under a roof
 export function weather(rain, wind, roof) {
-  if (!beds || !ac) return; const t = ac.currentTime; for (const [k, v] of [['rain', rain], ['wind', wind]]) { const b = beds[k]; if (!b) continue; b.g.gain.setTargetAtTime(v * (roof ? .5 : 1) * (k === 'rain' ? 1.5 : 1.9), t, .5); b.f.frequency.setTargetAtTime(roof ? 1100 : 15000, t, .22); } WX.rain = rain; WX.wind = wind;
+  if (!beds || !ac) return; const t = ac.currentTime; for (const [k, v] of [['rain', rain], ['wind', wind]]) { const b = beds[k]; if (!b) continue; b.g.gain.setTargetAtTime(v * (roof ? .5 : 1) * (k === 'rain' ? 1.05 : 1.3), t, .5); b.f.frequency.setTargetAtTime(roof ? 1100 : 15000, t, .22); } WX.rain = rain; WX.wind = wind;
 }
 export function ambient(kind) {
   if (kind === ambOn) return; ambOn = kind; const old = nodes; nodes = []; if (!ac) return; const t = ac.currentTime; for (const n of old) { n.g?.gain.setTargetAtTime(0, t, .5); try { n.s.stop(t + 2.5); } catch { /* already stopped */ } } if (!kind) return;

@@ -6,16 +6,18 @@ import { save } from './save.js';
 const W = Object.keys(WEAPONS), K = Object.keys(USE), ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', MAX = 10, DELAY = 125, R2 = v => Math.round(v * 100) / 100;
 const has = (o, k, d) => typeof k === 'string' && Object.hasOwn(o, k) ? k : d, num = (v, a = -1e4, b = 1e4) => { v = +v; return v >= a && v <= b ? v : 0; };
 const clean = s => String(s ?? '').replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2060-\u2069]/g, '').trim().slice(0, 14) || 'Player';
+const LOCAL = ['localhost', '127.0.0.1'].includes(location.hostname); export const PUBLIC = location.hostname.endsWith('.github.io'); // the open website has no room service
 export const codeOf = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5);
 
 // verbinding: de live kamer van Claude, of (alleen lokaal testen) tabbladen onderling
 async function connect(code) {
   const wait = (p, ms) => Promise.race([p, new Promise((_, n) => setTimeout(() => n(new Error('timeout')), ms))]);
+  if (!PUBLIC && !LOCAL) for (let i = 0; i < 40 && !window.claude?.use; i++) await new Promise(r => setTimeout(r, 150)); // the connection can arrive a little after the page
   if (window.claude?.use) {
     const room = await wait(window.claude.use('room'), 15000); if (!room) throw new Error('geen toegang');
     const r = await wait(room.join('bf-' + code.toLowerCase()), 14000); return { set: p => r.presence(p).catch(() => {}), peers: f => r.onPeers(c => f(c.peers, c.updated, c.joined), () => f(null)), leave: () => r.leave().catch(() => {}) };
   }
-  if (!['localhost', '127.0.0.1'].includes(location.hostname)) throw new Error('geen toegang');
+  if (!LOCAL) throw new Error('geen toegang');
   const bc = new BroadcastChannel('bf-' + code), id = Math.random().toString(36).slice(2, 10), all = new Map([[id, { peer: id, sameTab: true, presence: {} }]]); let cb = () => {}, mine = {};
   bc.onmessage = ({ data: d }) => { if (d.bye) all.delete(d.id); else { const n = !all.has(d.id), p = { peer: d.id, sameTab: false, presence: d.p }; all.set(d.id, p); if (n) bc.postMessage({ id, p: mine }); cb([...all.values()], [p], n ? [p] : []); return; } cb([...all.values()], [], []); };
   return { set: p => { mine = { ...mine }; for (const k in p) if (p[k] === null) delete mine[k]; else mine[k] = p[k]; all.get(id).presence = mine; bc.postMessage({ id, p: mine }); cb([...all.values()], [], []); }, peers: f => { cb = f; setTimeout(() => f([...all.values()], [], []), 0); }, leave: () => { bc.postMessage({ id, bye: 1 }); bc.close(); } };

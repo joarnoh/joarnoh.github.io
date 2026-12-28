@@ -20,9 +20,9 @@ export class ViewModel {
     this.g = new THREE.Group(); this.g.rotation.order = 'YXZ'; this.scene.add(this.g);
     const M = gunMats(); this.scene.environment = environment(gl);
     Object.assign(this.sun.shadow.camera, { left: -.55, right: .55, top: .55, bottom: -.55, near: .1, far: 3 }); this.sun.shadow.mapSize.set(1024, 1024); this.sun.shadow.bias = -.0012; this.sun.shadow.normalBias = .0015; this.sun.castShadow = true; this.sun.target.position.set(.05, -.15, -.4);
-    this.body = new THREE.Mesh(undefined, M); this.mag = new THREE.Mesh(undefined, M); this.bolt = new THREE.Mesh(undefined, M);
+    this.body = new THREE.Mesh(undefined, M); this.mag = new THREE.Mesh(undefined, M); this.bolt = new THREE.Mesh(undefined, M); this.cover = new THREE.Mesh(undefined, M); this.cover.visible = false; // feed cover of the machine gun
     this.armR = new THREE.Group(); this.armL = new THREE.Group();
-    this.g.add(this.body, this.mag, this.bolt, this.armR, this.armL);
+    this.g.add(this.body, this.mag, this.bolt, this.cover, this.armR, this.armL);
     this.armF = new THREE.Group(); this.armF.rotation.order = 'YXZ'; this.armF.visible = false; this.item = new THREE.Mesh(gearGeo('frag'), gearMat()); this.item.castShadow = this.item.receiveShadow = true; this.armF.add(this.item); this.scene.add(this.armF);
     this.glass = new THREE.Mesh(new THREE.CircleGeometry(1, 24), new THREE.MeshBasicMaterial({ color: '#9fd0ff', transparent: true, opacity: .07, depthWrite: false }));
     this.g.add(this.glass);
@@ -35,7 +35,7 @@ export class ViewModel {
     const puff = canvasTex((g, n) => { g.clearRect(0, 0, n, n); for (let i = 0; i < 14; i++) { const x = n / 2 + (Math.random() - .5) * n * .4, y = n / 2 + (Math.random() - .5) * n * .4, q = g.createRadialGradient(x, y, 0, x, y, n * .28); q.addColorStop(0, 'rgba(225,222,216,.2)'); q.addColorStop(1, 'rgba(225,222,216,0)'); g.fillStyle = q; g.fillRect(0, 0, n, n); } }, 128);
     this.smoke = Array.from({ length: 12 }, () => { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: puff, transparent: true, depthWrite: false, opacity: 0 })); m.visible = false; m.v = new THREE.Vector3(); this.scene.add(m); return m; }); this.sm = 0;
     this.shells = Array.from({ length: 10 }, () => { const m = new THREE.Mesh(shell, brass); m.visible = false; m.v = new THREE.Vector3(); m.w = new THREE.Vector3(); this.scene.add(m); return m; }); this.si = 0;
-    this.scene.traverse(o => { o.frustumCulled = false; if (o.isMesh && [this.body, this.mag, this.bolt].includes(o)) o.castShadow = o.receiveShadow = true; });
+    this.scene.traverse(o => { o.frustumCulled = false; if (o.isMesh && [this.body, this.mag, this.bolt, this.cover].includes(o)) o.castShadow = o.receiveShadow = true; });
     this.hp = new THREE.Vector3(); this.hm = new THREE.Vector3(); Object.assign(this, { ads: 0, spr: 0, sld: 0, bob: 0, kick: 0, kv: 0, rise: 0, rv: 0, swX: 0, swY: 0, eq: 1, land: 0, lv: 0, fl: 0, lit: 1, roll: 0, amp: 0, nade: 0 });
   }
   outfit(id, team) {
@@ -47,7 +47,7 @@ export class ViewModel {
   gun(id, skin, now) {
     if (!now && this.def && this.id !== id) { this.next = [id, skin]; return; } this.next = null; this.rack = now ? 1 : 0;
     const G = gunGeo(id, skin); this.id = id; this.def = G.def; this.w = WEAPONS[id];
-    this.body.geometry = G.body; this.mag.geometry = G.mag; this.bolt.geometry = G.bolt;
+    this.body.geometry = G.body; this.mag.geometry = G.mag; this.bolt.geometry = G.bolt; this.cover.visible = !!G.cover; if (G.cover) this.cover.geometry = G.cover; this.cover.position.set(0, 0, 0); this.cover.rotation.set(0, 0, 0);
     this.flash.position.set(...this.def.muzzle); this.flash.position.z -= .012;
     this.glass.visible = this.def.holo; this.glass.position.set(0, this.def.sight, this.def.sz); this.glass.scale.setScalar(this.def.glass); this.ret.scale.setScalar(id === 'wesp' ? .62 : 1); this.eq = 0; this.fl = 0;
   }
@@ -59,12 +59,20 @@ export class ViewModel {
   puffs(n) { this.g.updateMatrixWorld(); for (let i = 0; i < n; i++) { const m = this.smoke[this.sm++ % 12]; m.position.set(...this.def.muzzle).applyMatrix4(this.g.matrixWorld); m.v.set((Math.random() - .5) * .12, .05 + Math.random() * .08, -.35 - Math.random() * .4).applyQuaternion(this.g.quaternion); m.t = 0; m.l = .35 + Math.random() * .35; m.material.rotation = Math.random() * 6; m.visible = true; } }
   // left hand: lets go, takes the magazine out, comes back with a fresh one, slaps it in and racks the bolt
   magSwap(r, P, scope) {
-    const d = this.def, m = d.magAt, l = d.lh, k = P ? [.004, m[1] - .055, m[2] + .02] : [.004, m[1] - .085, m[2] - .012], off = [-.16, m[1] - .47, m[2] + .2], rack = P ? [-.012, .078, .03] : scope ? [-.05, .01, -.12] : [-.052, .022, -.045];
+    const d = this.def, m = d.magAt, l = d.lh, k = P ? [.004, m[1] - .055, m[2] + .02] : [.004, m[1] - .085, m[2] - .012], off = [-.16, m[1] - .47, m[2] + .2], rack = d.rack ? [d.rack[0], d.rack[1], d.rack[2]] : P ? [-.012, .078, .03] : scope ? [-.05, .01, -.12] : [-.052, .022, -.045];
     const K = P ? [[0, l, 0], [.1, [k[0] - .05, k[1] - .16, k[2] + .02], .8], [.18, k, 1], [.22, k, 1], [.36, off, 1], [.46, off, 1], [.6, [k[0] - .01, k[1] - .13, k[2] + .025], 1], [.67, k, 1], [.71, [k[0], k[1] - .035, k[2]], 1], [.735, k, 1], [.82, rack, .25], [.86, rack, .25], [.91, [rack[0], rack[1], rack[2] + .05], .25], [1, l, 0]]
       : [[0, l, 0], [.13, k, 1], [.18, k, 1], [.22, [k[0], k[1] - .045, k[2] + .01], 1], [.33, off, 1], [.43, off, 1], [.57, [k[0] - .012, k[1] - .12, k[2] + .03], 1], [.64, k, 1], [.68, [k[0], k[1] - .045, k[2]], 1], [.71, k, 1], [.8, [rack[0] - .03, rack[1] - .02, rack[2]], .7], [.845, rack, .7], [.88, [rack[0] - .012, rack[1] - .01, rack[2]], .7], [1, l, 0]];
     let i = 0; while (i < K.length - 2 && r > K[i + 1][0]) i++; const [t0, a, g0] = K[i], [t1, b, g1] = K[i + 1], u = ease(clamp((r - t0) / (t1 - t0))); this.hp.set(a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u);
     const from = P ? .22 : .18, to = P ? .67 : .64, held = r > from && r < to; this.hm.set(0, 0, 0); if (held) this.hm.set(this.hp.x - k[0], this.hp.y - k[1], this.hp.z - k[2]); const out = held ? clamp(-this.hm.y / .3) : 0; if (held) { const c = Math.cos(out * .5), n = Math.sin(out * .5), y = k[1], z = k[2]; this.hm.y += y - (y * c - z * n); this.hm.z += z - (y * n + z * c); }
     const rk = P ? [.86, .91, .97] : [.84, .89, .93]; return { p: this.hp, g: g0 + (g1 - g0) * u, m: this.hm, mr: out * .5, show: true, bolt: scope ? Math.sin(span(r, .82, .96) * Math.PI) : r > rk[0] ? span(r, rk[0], rk[1]) * (1 - span(r, rk[1], rk[2])) : 0, jolt: [to - .015, .07], pull: [from, .07] };
+  }
+  // machine gun: open the cover, swap the bag with its belt, lay the belt in, close the cover, pull the handle
+  beltSwap(r) {
+    const d = this.def, m = d.magAt, l = d.lh, k = [-.012, m[1] - .098, m[2] + .004], off = [-.2, m[1] - .52, m[2] + .2], top = [-.045, .062, .02], up = [-.055, .175, -.02], lay = [-.07, .035, -.13], pull = [.015, .115, -.1];
+    const K = [[0, l, 0], [.07, top, .5], [.09, top, .5], [.155, up, .4], [.23, k, 1], [.255, k, 1], [.36, off, 1], [.43, off, 1], [.55, [k[0] - .03, k[1] - .14, k[2] + .03], 1], [.61, k, 1], [.64, k, 1], [.69, lay, .6], [.735, [lay[0] + .03, lay[1] + .035, lay[2]], .6], [.775, up, .4], [.815, [top[0], top[1] + .01, top[2]], .4], [.835, top, .4], [.885, pull, .3], [.93, [pull[0], pull[1], pull[2] + .06], .3], [1, l, 0]];
+    let i = 0; while (i < K.length - 2 && r > K[i + 1][0]) i++; const [t0, a, g0] = K[i], [t1, b, g1] = K[i + 1], u = ease(clamp((r - t0) / (t1 - t0))); this.hp.set(a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u);
+    const held = r > .255 && r < .61; this.hm.set(0, 0, 0); if (held) this.hm.set(this.hp.x - k[0], this.hp.y - k[1], this.hp.z - k[2]); const q = held ? clamp(-this.hm.y / .4) * .3 : 0;
+    this.open = span(r, .09, .16) * (1 - span(r, .77, .83)); return { p: this.hp, g: g0 + (g1 - g0) * u, m: this.hm, mr: q, show: true, bolt: span(r, .885, .925) * (1 - span(r, .935, .955)), jolt: r > .7 ? [.825, .05] : [.6, .05], pull: [.25, .06] };
   }
   // shotgun: four shells pushed in one by one, then a pump
   shellIn(r) {
@@ -112,7 +120,7 @@ export class ViewModel {
     if (busy) {
       const r = s.reload, tilt = span(r, 0, .13) * (1 - span(r, .84, 1)), jolt = (t, w) => r > t && r < t + w ? Math.sin((r - t) / w * Math.PI) : 0;
       rx += tilt * (P ? .42 : .34); rz -= tilt * (P ? .42 : .52); ry -= tilt * (P ? .05 : .12); y += tilt * (P ? .075 : .085); x -= tilt * (P ? .03 : .055); z -= tilt * .03;
-      H = this.def.pump ? this.shellIn(r) : this.magSwap(r, P, w.scope); bolt = H.bolt; const hit = H.jolt ? jolt(...H.jolt) : 0; y += hit * .016; rx += hit * .045; rz += jolt(.86, .08) * .05; if (H.pull) { y -= jolt(...H.pull) * .012; rx -= jolt(...H.pull) * .05; }
+      H = this.def.pump ? this.shellIn(r) : w.belt ? this.beltSwap(r) : this.magSwap(r, P, w.scope); bolt = H.bolt; const hit = H.jolt ? jolt(...H.jolt) : 0; y += hit * .016; rx += hit * .045; rz += jolt(.86, .08) * .05; if (H.pull) { y -= jolt(...H.pull) * .012; rx -= jolt(...H.pull) * .05; }
     }
     if (this.late > 0) { this.late -= dt; if (this.late <= 0) this.eject(); }
     this.cyc = Math.max(0, (this.cyc || 0) - dt / (w.scope ? .62 : w.pellets ? .46 : .07)); const cy = this.cyc > 0 ? Math.sin(Math.min(1, (1 - this.cyc) * 1.15) * Math.PI) : 0; bolt = Math.max(bolt, (w.scope || w.pellets) ? (this.cyc < .8 ? cy : 0) : cy);
@@ -121,11 +129,14 @@ export class ViewModel {
     this.g.position.set(x + bx + this.swX * .35 * calm, y + by + this.land * .16 + this.swY * .3 * calm + kr * .012, z + kz * .85);
     this.g.rotation.set(rx + kr * .62 + this.swY * L(.8, .2, A) + this.land * .3, ry + this.swX * L(1, .25, A), rz + this.roll * L(1, .4, A) - this.swX * .6 * calm);
     this.bolt.position.z = bolt * (this.def.pump ? .085 : P ? .04 : w.scope ? .07 : .05);
+    if (this.def.hinge) { // the cover turns around the pin at its front; while firing it shivers a little
+      if (!busy) this.open = damp(this.open || 0, 0, 14, dt); const an = -(this.open || 0) * 1.25 - cy * .012, [, hy, hz] = this.def.hinge, co = Math.cos(an), si = Math.sin(an); this.cover.rotation.x = an; this.cover.position.set(0, hy - (hy * co - hz * si), hz - (hy * si + hz * co)); if (!H) this.mag.position.y = 0;
+    }
     // hands
     const lh = this.def.lh, bh = this.def.pump ? this.bolt.position.z : 0; this.armR.position.set(0, -.034 + this.def.grip[0], .008 - this.def.grip[1]);
     if (P) HOME.setFromEuler(EU.set(.15, -.25, -.35)); else HOME.identity();
     if (H) { this.armL.position.copy(H.p); this.armL.quaternion.slerpQuaternions(HOME, GRAB, H.g); this.mag.position.copy(H.m); this.mag.rotation.set(H.mr, 0, H.mz || 0); this.mag.visible = H.show; }
-    else { this.armL.position.set(lh[0], lh[1], lh[2] + bh); this.armL.quaternion.copy(HOME); if (N > .3) this.armL.position.y -= (N - .3) * .5; this.mag.position.set(0, 0, 0); this.mag.rotation.set(0, 0, 0); this.mag.visible = !this.def.pump; }
+    else { this.armL.position.set(lh[0], lh[1], lh[2] + bh); this.armL.quaternion.copy(HOME); if (N > .3) this.armL.position.y -= (N - .3) * .5; this.mag.position.set(0, w.belt ? cy * .0035 : 0, 0); this.mag.rotation.set(0, 0, 0); this.mag.visible = !this.def.pump; }
     this.fl -= dt; const lit = this.fl > 0, fk = lit ? this.fl / this.flT : 0; this.flash.visible = lit; if (lit) { this.flash.children.forEach(m => { m.material.opacity = Math.min(1, fk * 1.6); }); this.flash.scale.setScalar(this.flS * (1.25 - fk * .35)); }
     this.glow.intensity = fk * this.flS * 2.4; if (this.glow.intensity) this.glow.position.set(...this.def.muzzle).applyQuaternion(this.g.quaternion).add(this.g.position);
     for (const m of this.smoke) if (m.visible) { m.t += dt; const k = m.t / m.l; if (k >= 1) { m.visible = false; continue; } m.position.addScaledVector(m.v, dt); m.v.multiplyScalar(1 - dt * 3); m.v.y += dt * .1; m.scale.setScalar(.035 + k * .13); m.material.opacity = .24 * (1 - k) ** 1.5; }

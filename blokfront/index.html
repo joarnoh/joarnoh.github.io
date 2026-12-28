@@ -40,9 +40,9 @@
   </div>
   <div id="body">
     <div data-panel="team" hidden>
-      <div id="noRoom"><h2>Play with friends</h2><p>Open a room and pass on the code. Everyone with the code joins the same match, with or without bots.</p>
-        <button id="mk" class="wide" type="button">Open a room</button><h2>Got a code?</h2>
-        <div class="join"><input id="joinC" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCDE" aria-label="Invite code"><button id="joinB" type="button">Join</button></div></div>
+      <div id="noRoom"><h2>Play with friends</h2><p id="friendsHow">Open a room and pass on the code. Everyone with the code joins the same match, with or without bots.</p>
+        <div id="friendsRoom"><button id="mk" class="wide" type="button">Open a room</button><h2>Got a code?</h2>
+        <div class="join"><input id="joinC" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCDE" aria-label="Invite code"><button id="joinB" type="button">Join</button></div></div></div>
       <div id="inRoom" hidden><h2>Invite code</h2><div class="code"><b id="codeB"></b><button id="copy" type="button">Copy code</button></div><p id="roomS"></p>
         <claude-share hidden><button class="wide" type="button">Give friends access</button></claude-share>
         <h2>In the room</h2><div id="people"></div><div id="teamPick"><h2>Your team</h2><div id="teamSeg" class="segs"></div></div>

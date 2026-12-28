@@ -12,4 +12,5 @@ const MAKE = {
   pack(s) { const c = '#59603f', d = '#454b31'; s.box(0, .13, 0, .44, .2, .26, 'a', c, { bevel: .012, wear: .25 }); s.box(0, .245, 0, .46, .04, .28, 'a', d, { bevel: .01, wear: .3 }); for (const x of [-.14, .14]) { s.box(x, .2, .135, .045, .07, .016, 'a', '#8b8f92', { bevel: .004, wear: .3 }); s.box(x, .13, 0, .02, .215, .275, 'a', d, { bevel: .004 }); } s.front([[-.08, .1, .004], [.08, .1, .004], [.08, .15, .004], [-.08, .15, .004]], .002, .13, 'a', '#c9b45a', { bevel: 0 }); for (const x of [-.232, .232]) s.box(x, .17, 0, .014, .03, .12, 'a', '#2c2f25', { bevel: .004 }); },
 };
 export const gearGeo = k => { if (done[k]) return done[k]; const s = new Solid(); MAKE[k](s); return done[k] = s.build(['a']); };
+export const GEAR = Object.keys(MAKE);
 export const gearMat = () => S.p || (S.p = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .55, metalness: .25 }));

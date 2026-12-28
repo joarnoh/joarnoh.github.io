@@ -4,7 +4,7 @@ import { MAP_IDS, getMap } from './maps.js';
 import { edit, apply } from './layout.js';
 import { save, store, buy, reset } from './save.js';
 import { el, table, icon } from './hud.js';
-import { codeOf } from './net.js';
+import { codeOf, PUBLIC } from './net.js';
 import * as snd from './audio.js';
 const $ = id => document.getElementById(id), nl = n => n.toLocaleString('en-US');
 const btn = (cls, on, fn, ...kids) => { const b = el('button', cls); b.type = 'button'; b.setAttribute('aria-pressed', on); b.append(...kids); b.onclick = fn; return b; };
@@ -20,7 +20,7 @@ export class Menu {
     $('scoreBox').onclick = () => { const g = app.game; if (g.me) app.hud.board(g, !app.hud.sbOpen); }; $('board').onclick = () => app.hud.board(app.game, false);
     const n = $('name'); n.value = save.name; n.oninput = () => { save.name = n.value.trim().slice(0, 14) || 'Player'; store(); app.net.hello(); };
     const f = $('full'); f.hidden = !(document.fullscreenEnabled || document.webkitFullscreenEnabled); f.onclick = () => app.fullscreen(!(document.fullscreenElement || document.webkitFullscreenElement));
-    if (!window.claude?.use && !['localhost', '127.0.0.1'].includes(location.hostname)) document.querySelector('[data-tab=team]').hidden = true; this.team(); this.open('play'); this.top();
+    if (PUBLIC) { $('friendsHow').textContent = 'Rooms with a code only work in the Claude version of Breachyard, not on this website. Open the game in Claude, go to Friends and open a room there.'; $('friendsRoom').hidden = true; } this.team(); this.open('play'); this.top();
   }
   /* ---- samen spelen ---- */
   team() {
@@ -41,7 +41,7 @@ export class Menu {
   }
   show(id) { for (const s of ['menu', 'pause', 'result']) $(s).hidden = s !== id; document.body.dataset.screen = id || 'game'; }
   top() { $('lvl').textContent = save.level; $('xpB').style.transform = `scaleX(${save.xp / need(save.level)})`; $('xpT').textContent = `${nl(save.xp)} / ${nl(need(save.level))} XP`; $('coins').textContent = nl(save.coins); }
-  open(t) { if (t === 'team' && !window.claude?.use && !['localhost', '127.0.0.1'].includes(location.hostname)) t = 'play'; this.tab = t; $('menu').dataset.view = t; for (const b of document.querySelectorAll('[data-tab]')) b.setAttribute('aria-selected', b.dataset.tab === t); for (const p of document.querySelectorAll('[data-panel]')) p.hidden = p.dataset.panel !== t; $('body').scrollTop = 0; this['r_' + t]?.(); }
+  open(t) { this.tab = t; $('menu').dataset.view = t; for (const b of document.querySelectorAll('[data-tab]')) b.setAttribute('aria-selected', b.dataset.tab === t); for (const p of document.querySelectorAll('[data-panel]')) p.hidden = p.dataset.panel !== t; $('body').scrollTop = 0; this['r_' + t]?.(); }
 
   seg(box, items, cur, set) { box.replaceChildren(...items.map(([v, label]) => btn('seg', v === cur, () => { snd.play('ui'); set(v); store(); this.r_play(); }, label))); }
   r_play() {
@@ -53,7 +53,7 @@ export class Menu {
     $('extra').hidden = !!MODES[L.mode].practice; this.app.net.hello(); this.room();
   }
   r_guns() {
-    const max = { d: 100, r: 800, m: 60 };
+    const max = { d: 100, r: 800, m: 100 };
     $('guns').replaceChildren(...PRIMARIES.map(id => {
       const w = WEAPONS[id], lock = w.level > save.level, i = el('img', 'gi'); i.src = this.app.show.pics[id]; i.alt = ''; const s = el('span', 'stats');
       for (const [n, v] of [['Damage', Math.min(1, w.dmg * (w.pellets ? w.pellets * .7 : 1) / max.d)], ['Fire rate', w.rpm / max.r], ['Magazine', w.mag / max.m], ['Range', Math.min(1, w.range[1] / 70)]]) { const r = el('span'), b = el('em'); b.style.setProperty('--v', v); r.append(n, b); s.append(r); }
