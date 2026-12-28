@@ -80,6 +80,7 @@
 "Naam": "Name",
 "E-mail": "Email",
 "Telefoon": "Phone",
+"Plaats": "Location",
 "Adres": "Address",
 "KvK-nummer": "Chamber of Commerce number",
 "Btw-id": "VAT ID",
