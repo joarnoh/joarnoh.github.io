@@ -8,6 +8,8 @@ import { Hand, OPEN, grasp, solidOf, lerpPose } from './hands.js';
 import { grips, MOVES, knob, lift } from './grips.js';
 
 const shell = new THREE.LatheGeometry([[0, 0], [.0052, 0], [.0052, .0012], [.0043, .0018], [.0043, .003], [.0052, .004], [.0048, .028], [.0032, .033], [.0032, .04], [.0026, .04]].map(p => new THREE.Vector2(...p)), 14).rotateX(-Math.PI / 2);
+const straight = new THREE.LatheGeometry([[0, 0], [.0056, 0], [.0058, .0012], [.0047, .0020], [.0047, .0034], [.0056, .0046], [.0055, .0225], [.0050, .0225], [.0048, .010], [0, .010]].map(p => new THREE.Vector2(...p)), 18).rotateX(-Math.PI / 2);
+const BRASS = { klik: [.86, .84], swallow: [1.04, .98], donder: [1.9, 1.5], naald: [1.15, 1.35], valk: [1.15, 1.35], condor: [1.9, 2.3], anvil: [1.1, 1.25] };
 const brass = new THREE.MeshStandardMaterial({ color: '#c99a45', roughness: .28, metalness: 1 });
 const damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
 const ease = t => t * t * (3 - 2 * t), clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
@@ -85,7 +87,7 @@ const fit = this.fit?.(id) || {}, G = this.G = gunGeo(id, skin, fit.sight, fit.l
     const back = v > .70 ? ease((v - .70) / .30) : 0, far = [-.166 * back, -.394 * back, .218 * back], H = i === n - 1 && v > .70 ? [[0, 'M', 'mag', O3, .5], [1, 'L', 0, O3, 0]] : null, t0 = clamp(r / .07);
     if (r < .07) this.reach(this.hL, [[0, 'L', 0, O3, 0], [1, 'M', 'mag', O3, .2]], t0, this.poseL); else if (H) this.reach(this.hL, H, (v - .70) / .30, this.poseL); else if (r < .79) this.reach(this.hL, [[0, 'M', 'mag', far, v > .66 && v < .95 ? .45 : 0], [1, 'M', 'mag', far, 0]], v > .66 && v < .95 ? 0 : 1, this.poseL); else this.still(this.hL, 'L', this.poseL, .1);
   }
-  eject() { const s = this.shells[this.si++ % 10]; this.g.updateMatrixWorld(); s.position.set(...this.def.eject).applyMatrix4(this.g.matrixWorld); s.quaternion.copy(this.g.quaternion); s.scale.setScalar(this.id === 'donder' || this.id === 'condor' ? 1.9 : this.id === 'naald' ? 1.5 : this.id === 'klik' ? .95 : 1.15); s.v.set(.85 + Math.random() * .5, 1 + Math.random() * .45, .1 + Math.random() * .25); s.w.set(9, 14 * Math.random(), 11); s.visible = true; s.t = 0; }
+  eject() { const s = this.shells[this.si++ % 10]; this.g.updateMatrixWorld(); s.position.set(...this.def.eject).applyMatrix4(this.g.matrixWorld); s.quaternion.copy(this.g.quaternion); { const [r, l] = BRASS[this.id] || [1.05, 1.05]; s.geometry = this.w.side || this.id === 'swallow' ? straight : shell; s.scale.set(r, r, l); }; s.v.set(.85 + Math.random() * .5, 1 + Math.random() * .45, .1 + Math.random() * .25); s.w.set(9, 14 * Math.random(), 11); s.visible = true; s.t = 0; }
   landed(v) { this.lv -= Math.min(2.2, v * .16); }
   // free left hand in front of the camera: grenade, injector or plate. returns how far the weapon is out of the way
   useItem(u, dt) {
@@ -115,7 +117,7 @@ const fit = this.fit?.(id) || {}, G = this.G = gunGeo(id, skin, fit.sight, fit.l
     const calm = 1 - A * .88, bx = Math.sin(t) * .013 * this.amp * calm, by = -Math.abs(Math.cos(t)) * .015 * this.amp * calm + Math.sin(performance.now() * .0016) * .0022 * calm;
     const P = w.side, q = this.side, L = (a, b, k) => a + (b - a) * k;
     // houdingen
-    let x = L(P ? .115 : .135, 0, A) * L(q, 1, A), y = L(P ? -.135 : -.165, -this.def.sight, A), z = L(P ? -.36 : -.33, this.def.zoom ? -.2 : P ? -.4 : -.3 - this.def.sz, A), rx = 0, ry = L(.03, 0, A), rz = 0;
+    let x = L(P ? .108 : .135, 0, A) * L(q, 1, A), y = L(P ? -.128 : -.165, -this.def.sight, A), z = L(P ? -.40 : -.33, this.def.zoom ? -.2 : P ? -.4 : -.3 - this.def.sz, A), rx = 0, ry = L(.03, 0, A), rz = 0;
     const S = this.spr * (1 - A) * (busy ? .15 : 1) * (1 - this.sld);
     x += S * -.03 * q; y += S * (P ? -.02 : -.045) + Math.sin(t) * .02 * S; z += S * -.06; rx += S * (P ? .3 : .2) + Math.sin(t * 2) * .02 * S; ry += S * .74 + Math.cos(t) * .07 * S; rz += S * .16;
     const D = this.sld * (1 - A); x += D * -.09 * q; y += D * -.02; rx += D * .12; ry += D * .62; rz += D * .42;

@@ -87,7 +87,19 @@ export function buildProps(list, group, low, world) {
       const RG = RANGE[t] || D.range; if (!far) { if (RG && RG < 200) m.userData.range = RG + 11; if (cut) { m.userData.lod = [cut + 9, lo]; } } group.add(m); set.push(m);
     }
   }
+  // numbers, posters and stains need a whole flat board behind them: look for one close by (first on this side, then on the back of the wall), otherwise leave them out
+  const board = (K, w, h) => K.filter(p => {
+    if (p.flat || p.free) return true; const W = w * (p.s || 1) * (p.sx || 1) * .40, H = h * (p.s || 1) * (p.sy || 1) * .40, n0 = [Math.round(Math.sin(p.ry || 0)), Math.round(Math.cos(p.ry || 0))]; if (Math.abs(n0[0]) + Math.abs(n0[1]) !== 1) return true;
+    const X = n0[0] !== 0, near = world.map.items.filter(b => !b.hidden && Math.abs(b.x - p.x) < b.w / 2 + 3.4 && Math.abs(b.z - p.z) < b.d / 2 + 3.4 && b.y < p.y + H + .1 && b.y + b.h > p.y - H - .1);
+    for (const f of [1, -1]) for (const o of [0, .3, -.3, .7, -.7, 1.2, -1.2, 1.8, -1.8, 2.6, -2.6]) {
+      const n = (X ? n0[0] : n0[1]) * f, u = (X ? p.z : p.x) + o, q = (X ? p.x : p.z) * n; let face = null, ok = true;
+      for (let i = -2; i <= 2 && ok; i++) for (let j = -1; j <= 1 && ok; j++) { const a = u + i / 2 * W, y = p.y + j * H; let t = -1e9; for (const b of near) { const c = X ? b.z : b.x, l = (X ? b.d : b.w) / 2; if (Math.abs(a - c) > l || y < b.y || y > b.y + b.h) continue; const e = (X ? b.x : b.z) * n + (X ? b.w : b.d) / 2; if (e < q + (f > 0 ? .1 : .45) && e > q - (f > 0 ? .28 : .1)) t = Math.max(t, e); } if (t < -1e8 || face !== null && Math.abs(t - face) > .012) ok = false; else face = Math.max(face ?? t, t); }
+      if (ok) { if (X) { p.z = u; p.x = (face + .008) * n; } else { p.x = u; p.z = (face + .008) * n; } if (f < 0) p.ry = (p.ry || 0) + Math.PI; return true; }
+    }
+    world.lost = (world.lost || 0) + 1; return false;
+  });
   const plates = (K, tex, cols, rows, idx, w, h, o) => { if (!K.length) return; const L = K.map(p => { const g = new THREE.PlaneGeometry(w * (p.s || 1) * (p.sx || 1), h * (p.s || 1) * (p.sy || 1)), u = g.attributes.uv, i = Math.max(0, idx.indexOf(p.m)); for (let k = 0; k < 4; k++) u.setXY(k, (i % cols + u.getX(k)) / cols, 1 - ((i / cols | 0) + 1 - u.getY(k)) / rows); if (p.rz) g.rotateZ(p.rz); if (p.flat) g.rotateX(-Math.PI / 2); g.rotateY(p.ry || 0).translate(p.x, p.y, p.z); C.set(p.c || '#fff'); const l = shade(p); if (Array.isArray(l)) { C.r *= l[0]; C.g *= l[1]; C.b *= l[2]; } return paint(g, C); }); const m = new THREE.Mesh(merge(L), new THREE.MeshLambertMaterial({ map: tex, vertexColors: true, polygonOffset: true, ...o })); m.receiveShadow = true; group.add(m); };
+  { const M = board(marks, .9, .9), D = board(plate, 1, 1); marks.length = plate.length = 0; marks.push(...M); plate.push(...D); }
   plates(marks, marks.length && markTex(), 8, 1, MARKS, .9, .9, { transparent: true, opacity: .82, depthWrite: false, polygonOffsetFactor: -2 });
   plates(plate, plate.length && decalTex(), 4, 4, DECALS, 1, 1, { transparent: true, depthWrite: false, polygonOffsetFactor: -3 });
   plates(signs, signs.length && signTex(), 2, 8, SIGNS, 2, .5, { polygonOffsetFactor: -1 });

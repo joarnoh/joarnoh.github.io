@@ -12,6 +12,7 @@ import * as snd from './audio.js';
 import { Emplacement, MG } from './emplace.js';
 
 export const TEAM = ['#2f78e6', '#e5432f'];
+const CASE = { klik: [.95, .62], swallow: [1.12, .72], donder: [1.9, 1.75], naald: [1.12, 1.5], valk: [1.12, 1.45], condor: [1.9, 2.6], anvil: [1, 1.3], wesp: [.9, 1.2], kestrel: [.9, 1.2] };
 const V = () => new THREE.Vector3(), A = V(), B = V(), D = V(), N = V(), pick = a => a[Math.random() * a.length | 0], clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const PV = new THREE.Matrix4(), FR = new THREE.Frustum(), SP = new THREE.Sphere();
 const H = SIZE.h, HC = SIZE.low, EYE = SIZE.eye, HZ = 30, RING = 170, THROW = Object.keys(USE);
@@ -34,7 +35,7 @@ const FUSE = { frag: 2, flash: 1.35, smoke: 1.3 }, HEAR = V();
 
 const LQ = new THREE.Quaternion(), LE = new THREE.Euler(0, 0, 0, 'YXZ'), LP = new THREE.Vector3();
 export class Game {
-  constructor(app) { this.app = app; this.scene = app.scene; this.cam = app.cam; this.vm = app.vm; this.hud = app.hud; this.fx = new Effects(this.scene); this.fx.pond(); this.fx.onBrass = p => { if (Math.random() < .55) this.at('brass', p, .8, 9, this.world.under(p.x, p.z, p.y)); }; this.state = 'menu'; this.fighters = []; this.nades = []; this.packs = []; this.smokes = []; this.time = 0; this.budget = 0; }
+  constructor(app) { this.app = app; this.scene = app.scene; this.cam = app.cam; this.vm = app.vm; this.hud = app.hud; this.fx = new Effects(this.scene); this.fx.eye = app.cam.position; const LQ = []; this.fx.bright = (p, n) => { const w = this.world; if (!w) return .7; w.lamp(p.x + n.x * .1, p.y + n.y * .1, p.z + n.z * .1, n.x, n.y, n.z, LQ); return this.fx.lum * (.35 + .75 * w.open(p.x + n.x * .3, p.y + .1, p.z + n.z * .3)) + (LQ[0] + LQ[1] + LQ[2]) * .22; }; this.fx.pond(); this.fx.onBrass = p => { if (Math.random() < .55) this.at('brass', p, .8, 9, this.world.under(p.x, p.z, p.y)); }; this.state = 'menu'; this.fighters = []; this.nades = []; this.packs = []; this.smokes = []; this.time = 0; this.budget = 0; }
 
   // builds the map in small steps, so the loading screen keeps moving; without a callback it runs in one go
   async prepare(id, say) {
@@ -71,9 +72,11 @@ export class Game {
   join(e) { const f = this.add(e); this.hud.note(f.name + ' joined'); if (f.own) this.spawn(f); }
   dropout(f) { if (f.mount) this.leave(f, true); f.gone = true; f.alive = false; f.char.root.visible = false; this.hud.note(f.name + ' left'); }
   // an empty case leaves the ejection port to the right
-  brass(f) { const c = Math.cos(f.yaw), n = Math.sin(f.yaw), p = V().set(f.p.x - n * .32 + c * .2, f.p.y - f.stepY + f.h - .4, f.p.z - c * .32 - n * .2), k = 1.4 + Math.random(), v = V().set(c * k + n * .3 + f.v.x * .6, 1.5 + Math.random() * .9, -n * k + c * .3 + f.v.z * .6); this.fx.casing(p, v, this.world.floor(p.x, p.z, f.p.y + .1, .05)); }
-  brassAt(e) { const p = e.at(V(), .07, .02, -.03), q = e.at(V(), 1, .2, -.03).sub(e.at(V(), 0, 0, -.03)), k = 1.1 + Math.random() * .7; this.fx.casing(p, V().set(q.x * k, .5 + Math.random() * .5, q.z * k), this.world.floor(p.x, p.z, e.o.y + .1, .05)); }
-  netShot(f, p) { const b = V().copy(p); f.eye(A); f.dir(D); const mz = V().copy(A).addScaledVector(D, .7); mz.y -= .13; if (f.mount) { f.mount.mouth(mz); f.mount.fired(); } f.char.shot(); f.spotted = 1.6; this.shots.push({ t: this.time, a: mz, b, id: f.id }); if (this.shots.length > 500) this.shots.shift(); if (this.view !== 'cam') { this.fx.tracer(mz, b); this.fx.puff(b, N.copy(D).negate(), '#e8e2d4', 3, 2.4, .055); this.fx.flame(f.mount ? A.copy(mz) : f.char.muzzle(A.copy(mz)), .5); if (f.p.distanceTo(this.cam.position) < 18) this.brass(f); if (f.p.distanceTo(this.cam.position) < 25) this.fx.flash(mz, 4); } this.gunAt(f); this.whizz(mz, b); }
+  // one round in four glows, as in a real belt; heavy rifles leave a wake
+  lead(f, w) { return w.scope ? 2 : f.mount || w.belt ? ((f.trc = (f.trc || 0) + 1) % 3 ? 0 : 1) : w.auto ? ((f.trc = (f.trc || 0) + 1) % 4 ? 0 : 1) : 0; }
+  brass(f) { const c = Math.cos(f.yaw), n = Math.sin(f.yaw), p = V().set(f.p.x - n * .32 + c * .2, f.p.y - f.stepY + f.h - .4, f.p.z - c * .32 - n * .2), k = 1.4 + Math.random(), v = V().set(c * k + n * .3 + f.v.x * .6, 1.5 + Math.random() * .9, -n * k + c * .3 + f.v.z * .6); const [r, l] = CASE[f.weapon] || [1, 1]; this.fx.casing(p, v, this.world.floor(p.x, p.z, f.p.y + .1, .05), r, l); }
+  brassAt(e) { const p = e.at(V(), .07, .02, -.03), q = e.at(V(), 1, .2, -.03).sub(e.at(V(), 0, 0, -.03)), k = 1.1 + Math.random() * .7; this.fx.casing(p, V().set(q.x * k, .5 + Math.random() * .5, q.z * k), this.world.floor(p.x, p.z, e.o.y + .1, .05), 1.15, 1.5); }
+  netShot(f, p) { const b = V().copy(p); f.eye(A); f.dir(D); const mz = V().copy(A).addScaledVector(D, .7); mz.y -= .13; if (f.mount) { f.mount.mouth(mz); f.mount.fired(); } f.char.shot(); f.spotted = 1.6; this.shots.push({ t: this.time, a: mz, b, id: f.id }); if (this.shots.length > 500) this.shots.shift(); if (this.view !== 'cam') { this.fx.tracer(mz, b, this.lead(f, WEAPONS[f.weapon])); this.fx.puff(b, N.copy(D).negate(), '#e8e2d4', 3, 2.4, .055); this.fx.flame(f.mount ? A.copy(mz) : f.char.muzzle(A.copy(mz)), .5); if (f.p.distanceTo(this.cam.position) < 18) this.brass(f); if (f.p.distanceTo(this.cam.position) < 25) this.fx.flash(mz, 4); } this.gunAt(f); this.whizz(mz, b); }
   netNade(f, p, v, k = 'frag') { const m = this.fx.mesh(k); m.position.copy(p); this.nades.push({ m, k, v: V().copy(v), t: (FUSE[k] || 2) - .1, by: f, ghost: true }); }
   gunAt(f) { this.at('shotAt', f.p, 1, 130, f.mount ? 'lmg' : WEAPONS[f.weapon].sound); }
   // a round that passes close to your head cracks
@@ -271,9 +274,9 @@ export class Game {
     for (let i = 0; i < (w.pellets || 1); i++) {
       const a = Math.random() * 6.283, r = Math.sqrt(Math.random()) * spread; D.copy(base); const rx = Math.cos(f.yaw), rz = -Math.sin(f.yaw); N.set(rx, 0, rz).cross(base); D.addScaledVector(N, Math.sin(a) * r); D.x += rx * Math.cos(a) * r; D.z += rz * Math.cos(a) * r; D.normalize();
       const W = this.world.ray(A, D, 130), h = this.trace(A, D, W.t, f), t = h ? h.t : W.t, end = V().copy(A).addScaledVector(D, t);
-      if (show) this.fx.tracer(mz, end); if (this.shots.length > 500) this.shots.shift(); if (i < 3) { this.shots.push({ t: this.time, a: mz, b: end, id: f.id }); if (!i) this.net?.shot(f, end); }
+      if (show) this.fx.tracer(mz, end, this.lead(f, w)); if (this.shots.length > 500) this.shots.shift(); if (i < 3) { this.shots.push({ t: this.time, a: mz, b: end, id: f.id }); if (!i) this.net?.shot(f, end); }
       if (h) { if (h.f.team === f.team) continue; const fall = t < w.range[0] ? 1 : t > w.range[1] ? w.range[2] : 1 + (w.range[2] - 1) * (t - w.range[0]) / (w.range[1] - w.range[0]); let d = w.dmg * fall * (h.head ? 1.6 : 1); const e = hits.get(h.f) || { d: 0, head: false }; this.mark(h, A, D); e.d += d; e.head ||= h.head; hits.set(h.f, e); if (show) this.fx.blood(end, N.copy(D).negate()); if (!i && !f.me) this.at('flesh', end, .5, 16); }
-      else if (W.axis >= 0 && show) { N.set(0, 0, 0).setComponent(W.axis, W.sign); const k = W.id < 0 ? this.world.under(end.x, end.z, end.y) : this.world.sideOf(W.id); this.fx.hole(end, N, k); this.fx.impact(end, N, k); if (i < 2) this.at('impact', end, .5, 26, k); }
+      else if (W.axis >= 0 && show) { N.set(0, 0, 0).setComponent(W.axis, W.sign); const k = W.id < 0 ? this.world.under(end.x, end.z, end.y) : this.world.sideOf(W.id); const n = N.clone(), q = w.dmg > 90 ? 1.7 : w.pellets ? .8 : 1; this.fx.land(t, () => { this.fx.hole(end, n, k, q); this.fx.impact(end, n, k); if (i < 2) this.at('impact', end, .5, 26, k); }); }
       if (!f.me && i < 2) this.whizz(mz, end);
     }
     for (const [e, h] of hits) this.damage(e, h.d * (f.me ? 1 : LEVELS[this.mode.practice ? 'easy' : this.level].dmg * (e.human ? 1 : .62)), f, e0 ? 'anvil' : f.weapon, h.head);

@@ -131,7 +131,7 @@ const WATER = `
       float shore=gPool*(1.-smoothstep(.0,.10,lvl));diffuseColor.rgb+=vec3(.05,.042,.032)*shore*.25;`;
 const RIPPLE = `
       vec2 rN=vec2(0.);if(gPool>.01){vec2 w=vW.xz;rN+=(vec2(vn(w*3.1+uTime*.35),vn(w*3.1+9.-uTime*.31))-.5)*.030;
-        if(uRain>.05)for(int k=0;k<3;k++){float kf=float(k);vec2 q=w*(1.9+kf*.83)+kf*17.3,id=floor(q),f=fract(q);float h=fract(sin(dot(id,vec2(12.99,78.23))+kf*3.1)*43758.5),tt=uTime*(.9+h*.4)+h*7.;float cy=floor(tt);tt-=cy;vec2 o=.25+.5*fract(sin(vec2(dot(id+cy,vec2(27.1,61.7)),dot(id+cy,vec2(113.5,17.3))))*43758.5);vec2 d=f-o;float l=length(d),e=exp(-pow((l-tt*.42)*26.,2.))*(1.-tt)*(1.-tt)*step(h,uRain*.95);rN+=d/(l+.001)*sin((l-tt*.42)*70.)*e*.55;}
+        if(uRain>.05)for(int k=0;k<3;k++){float kf=float(k);vec2 q=w*(1.9+kf*.83)+kf*17.3,id=floor(q),f=fract(q);float h=fract(sin(dot(id,vec2(12.99,78.23))+kf*3.1)*43758.5),tt=uTime*(.9+h*.4)+h*7.;float cy=floor(tt);tt-=cy;vec2 o=.25+.5*fract(sin(vec2(dot(id+cy,vec2(27.1,61.7)),dot(id+cy,vec2(113.5,17.3))))*43758.5);vec2 d=f-o;float l=length(d),rq=(l-tt*.42)*26.,e=exp(-rq*rq)*(1.-tt)*(1.-tt)*step(h,uRain*.95);rN+=d/(l+.001)*sin((l-tt*.42)*70.)*e*.55;}
       }
       vec2 px=vec2(1.2/512.,0.);vec2 gr=vec2(texture2D(uPud,pUv()+px).g-texture2D(uPud,pUv()-px).g,texture2D(uPud,pUv()+px.yx).g-texture2D(uPud,pUv()-px.yx).g);
       vec3 upN=normalize((viewMatrix*vec4(-gr.x*1.6*(1.-gPool)+rN.x,1.,-gr.y*1.6*(1.-gPool)+rN.y,0.)).xyz);normal=normalize(mix(normalize(normal+upN*.9-normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz)*.9),upN,gPool*.985));`;
@@ -150,7 +150,7 @@ export const weathered = (m, o = {}) => {
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal=normalize(mix(normal,normalize(vNormal)*(gl_FrontFacing?1.:-1.),clamp(pool*.92+snowK*.6,0.,1.)));');
     if (o.ground) { // earth: puddles take the place of the general wetness
       s.fragmentShader = 'uniform sampler2D uPud;uniform float uHalf,uTime,uRain;float gPool,gDamp;vec2 pUv();\n' + s.fragmentShader.replace('float wetK=uWet*out_;', WATER + '\nfloat wetK=uWet*out_*.26;').replace('float pool=wetK*wUp*smoothstep(.5,.64,nn);', 'float pool=0.;')
-        .replace('float snowK=', 'float snowK=0.*').replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>').replace('roughnessFactor=mix(roughnessFactor,.85,snowK);', 'roughnessFactor=mix(mix(max(roughnessFactor,.58),.44,gDamp*.7),.035,gPool);').replace('clamp(pool*.92+snowK*.6,0.,1.)));', '0.));' + RIPPLE).replace('#include <dithering_fragment>', '#include <dithering_fragment>\ngl_FragColor.a=1.-gPool*.9;');
+        .replace('float snowK=', 'float snowK=0.*').replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>').replace('roughnessFactor=mix(roughnessFactor,.85,snowK);', 'roughnessFactor=mix(mix(max(roughnessFactor,.58),.44,gDamp*.7),.035,gPool);').replace('clamp(pool*.92+snowK*.6,0.,1.)));', '0.));' + RIPPLE).replace('#include <dithering_fragment>', '#include <dithering_fragment>\ngl_FragColor=vec4(clamp(gl_FragColor.rgb,0.,60.),1.-gPool*.9);');
       s.fragmentShader = s.fragmentShader.replace('void main() {', 'vec2 pUv(){return (vW.xz+uHalf)/(2.*uHalf);}\nvoid main() {');
     }
     if (o.bare) s.fragmentShader = s.fragmentShader.replace('(.72+.45*dot(texture2D(map,vW.xz*.21).rgb,vec3(.333)))', '1.');
