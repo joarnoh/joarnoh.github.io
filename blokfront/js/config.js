@@ -8,8 +8,8 @@ export const WEAPONS = {
   // new weapons go at the end: the order is used when playing together
   anvil: { name: 'Anvil 100', kind: 'Light machine gun', dmg: 30, rpm: 740, mag: 100, spare: 200, reload: 5.4, auto: true, spread: .056, ads: .0065, recoil: [.0092, .0062], range: [26, 60, .72], zoom: 52, adsT: .34, move: .86, level: 1, sound: 'lmg', near: 15, belt: true },
   swallow: { name: 'Swallow 45', kind: 'Submachine gun', dmg: 29, rpm: 600, mag: 25, spare: 150, reload: 2.15, auto: true, spread: .028, ads: .0055, recoil: [.0084, .0036], range: [13, 32, .55], zoom: 56, adsT: .14, move: 1.04, level: 1, sound: 'ump', near: 8 },
-  valk: { name: 'Falcon 17', kind: 'Battle rifle', dmg: 41, rpm: 440, mag: 20, spare: 100, reload: 2.7, auto: true, spread: .040, ads: .0032, recoil: [.0160, .0058], range: [30, 65, .78], zoom: 46, adsT: .23, move: .93, level: 1, sound: 'rifle', near: 17 },
-  condor: { name: 'Condor 50', kind: 'Heavy sniper rifle', dmg: 125, rpm: 58, mag: 10, spare: 30, reload: 3.8, auto: false, spread: .12, ads: .0003, recoil: [.068, .014], range: [120, 150, 1], zoom: 17, adsT: .38, move: .8, level: 1, sound: 'sniper', scope: true, semi: true, near: 30 },
+  valk: { name: 'Falcon 17', kind: 'Battle rifle', dmg: 41, rpm: 440, mag: 20, spare: 100, reload: 2.7, auto: true, spread: .040, ads: .0032, recoil: [.0160, .0058], range: [30, 65, .78], zoom: 46, adsT: .23, move: .93, level: 1, sound: 'battle', near: 17 },
+  condor: { name: 'Condor 50', kind: 'Heavy sniper rifle', dmg: 125, rpm: 58, mag: 10, spare: 30, reload: 3.8, auto: false, spread: .12, ads: .0003, recoil: [.068, .014], range: [120, 150, 1], zoom: 17, adsT: .38, move: .8, level: 1, sound: 'heavy', scope: true, semi: true, near: 30 },
   tokyo: { name: 'Tokyo 9', kind: 'Submachine gun', dmg: 16, rpm: 1400, mag: 50, spare: 300, reload: 1.95, auto: true, spread: .036, ads: .0085, recoil: [.0040, .0030], range: [10, 26, .5], zoom: 57, adsT: .12, move: 1.07, level: 1, sound: 'buzz', near: 6 },
 };
 export const SIZE = { h: 1.98, low: 1.36, eye: .24, scale: 1.1 }; // standing, crouched, eyes below the top of the head, model scale

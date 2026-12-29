@@ -6,7 +6,9 @@ const BUF = {}, OFF = {}, last = {};
 export function unlock() {
   if (!ac) {
     const K = window.AudioContext || window.webkitAudioContext; if (!K) return;
-    ac = new K(); const c = ac.createDynamicsCompressor(); c.threshold.value = -5; c.knee.value = 5; c.ratio.value = 4; c.attack.value = .004; c.release.value = .09; c.connect(ac.destination);
+    ac = new K(); const c = ac.createDynamicsCompressor(); c.threshold.value = -5; c.knee.value = 5; c.ratio.value = 4; c.attack.value = .004; c.release.value = .09; // the very first edge of a shot is faster than the compressor: round it off instead of letting it break up
+    const soft = ac.createWaveShaper(), cv = new Float32Array(4097); for (let i = 0; i < 4097; i++) { const x = (i / 2048 - 1) * 2, a = Math.abs(x); cv[i] = Math.sign(x) * (a < .7 ? a : .7 + .29 * Math.tanh((a - .7) / .29)); }
+    soft.curve = cv; const half = ac.createGain(); half.gain.value = .5; c.connect(half); half.connect(soft); soft.connect(ac.destination);
     out = ac.createGain(); out.connect(c); amb = ac.createGain(); duck = ac.createGain(); amb.connect(duck); duck.connect(c); volume();
     room(); load(); if (ambOn) { const k = ambOn; ambOn = ''; ambient(k); }
   }
@@ -47,7 +49,7 @@ function clip(dst, t, file, at, { rate = 1, vol = 1, cut } = {}) {
 // one of the recorded variants of a small sound, never the same one twice in a row, never at exactly the same speed
 const fx = (d, t, k, { rate = 1, ...o } = {}) => { const v = SOUND.fx[k]; return clip(d, t, 'fx', v[pick('fx' + k, v.length)], { rate: rate * (.965 + Math.random() * .07), ...o }); };
 
-const FAR = { smg: ['far', 0], rifle: ['far', 2], shotgun: ['far', 4], sniper: ['far', 6], pistol: ['far', 8], lmg: ['far2', 0], ump: ['far2', 2], buzz: ['far', 0] }, LOUD = { smg: 1, rifle: .62, shotgun: 1.15, sniper: 1.2, pistol: .92, lmg: 1.08, ump: 1.04, buzz: .66 };
+const FAR = { smg: ['far', 0], rifle: ['far', 2], shotgun: ['far', 4], sniper: ['far', 6], pistol: ['far', 8], lmg: ['far2', 0], ump: ['far2', 2], battle: ['far2', 4], heavy: ['far2', 6], buzz: ['far2', 8] }, LOUD = { smg: .92, rifle: .96, battle: 1.08, shotgun: 1.14, sniper: 1.16, heavy: 1.28, pistol: .86, lmg: 1.02, ump: .88, buzz: .66 };
 const FX = {
   // own weapon: full recording; the echo of the previous round ducks under the next one, so automatic fire stays clear
   shot(d, t, k) { const f = 'shot-' + k; duck.gain.cancelScheduledValues(t); duck.gain.setTargetAtTime(.35, t, .008); duck.gain.setTargetAtTime(1, t + .16, .3); // rain and wind step back for your own shots
