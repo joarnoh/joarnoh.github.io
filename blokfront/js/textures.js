@@ -18,7 +18,7 @@ function normalFrom(h, k) {
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const dx = (at(x + 1, y) - at(x - 1, y)) * k, dy = (at(x, y - 1) - at(x, y + 1)) * k, l = Math.hypot(dx, dy, 128), o = ((n - 1 - y) * n + x) * 4; N[o] = 128 - dx / l * 127; N[o + 1] = 128 - dy / l * 127; N[o + 2] = 128 / l * 127 + 128; N[o + 3] = 255; }
   const t = new THREE.DataTexture(N, n, n); t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; return wrap(t);
 }
-function wrap(t) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; t.needsUpdate = true; return t; }
+function wrap(t) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = detail.sharp ? 12 : 6; t.needsUpdate = true; return t; }
 // teken op kleur- en hoogtecanvas tegelijk, ook over de rand zodat de tegel naadloos is
 function pair(n, fn) { const a = canvas(n), b = canvas(n), g = a.getContext('2d', { willReadFrequently: true }), h = b.getContext('2d', { willReadFrequently: true }); fn(g, h, n); return [a, b]; }
 function tint(g, n, N, lo, hi) { const im = g.getImageData(0, 0, n, n), d = im.data; for (let i = 0; i < n * n; i++) { const k = lo + (hi - lo) * N[i]; d[i * 4] *= k; d[i * 4 + 1] *= k; d[i * 4 + 2] *= k; } g.putImageData(im, 0, 0); }
@@ -38,17 +38,25 @@ function grainLines(g, h, n, x0, y0, w, H, hue, sat, L) { // houtnerf langs x
 }
 
 const MAKE = {
-  // OSB: duizenden geperste houtsnippers, twee platen van 1,22 bij 2,44 m per tegel
-  osb: [1024, 3.2, .86, (g, h, n) => {
-    g.fillStyle = '#a97c49'; g.fillRect(0, 0, n, n); h.fillStyle = G(80); h.fillRect(0, 0, n, n);
-    for (let i = 0; i < 7600; i++) {
-      const x = R() * n, y = R() * n, l = rr(16, 50) * (R() < .1 ? 1.5 : 1), w = rr(5, 15), a = (R() < .62 ? Math.PI / 2 : 0) + rr(-.75, .75), t = R(), col = t < .1 ? HSL(rr(24, 29), rr(38, 48), rr(30, 40)) : t < .3 ? HSL(rr(38, 42), rr(52, 64), rr(68, 76)) : HSL(rr(31, 37), rr(42, 58), rr(50, 65)), z = 60 + i / 7600 * 110 + rr(-22, 22), j = [rr(.6, 1), rr(.6, 1), rr(-.3, .3)];
-      each(x, y, 60, n, (X, Y) => { for (const [c, f] of [[g, col], [h, G(z)]]) { c.save(); c.translate(X, Y); c.rotate(a); c.fillStyle = f; c.beginPath(); c.moveTo(-l / 2, -w / 2 * j[0]); c.lineTo(l * .3, -w / 2); c.lineTo(l / 2, w * j[2]); c.lineTo(l * .36, w / 2 * j[1]); c.lineTo(-l * .45, w / 2); c.closePath(); c.fill(); if (c === g) { c.strokeStyle = 'rgba(70,40,14,.34)'; c.lineWidth = 1; c.stroke(); c.strokeStyle = 'rgba(92,56,22,.17)'; c.beginPath(); for (let q = -1; q < 2; q++) { c.moveTo(-l * .4, q * w * .24); c.lineTo(l * .38, q * w * .24 + 1); } c.stroke(); } c.restore(); } });
+  // OSB: long pressed strands in layers. Every strand has its own colour, grain, tilt and shine; two boards of 1.22 by 2.44 m per tile
+  osb: [1024, 2.6, 1, (g, h, n) => {
+    const q = n / 1024; g.fillStyle = '#8a5f33'; g.fillRect(0, 0, n, n); h.fillStyle = G(46); h.fillRect(0, 0, n, n); const N = 8200;
+    for (let i = 0; i < N; i++) {
+      const top = i / N, x = R() * n, y = R() * n, l = rr(26, 62) * q * (R() < .12 ? 1.35 : 1) * (R() < .2 ? .5 : 1), w = rr(6, 14) * q * (R() < .15 ? .45 : 1), a = (R() < .68 ? Math.PI / 2 : 0) + rr(-.62, .62) + (R() < .08 ? 1 : 0), t = R(), hue = rr(30, 38), sat = t < .10 ? rr(36, 46) : rr(40, 56), lum = t < .10 ? rr(31, 40) : t < .32 ? rr(66, 74) : rr(49, 63), z = 52 + top * 120 + rr(-24, 24), tilt = rr(-22, 22), j = [rr(.55, 1), rr(.55, 1), rr(-.32, .32), rr(-.5, .5)];
+      const shape = c => { c.beginPath(); c.moveTo(-l / 2, -w / 2 * j[0]); c.lineTo(l * .18, -w / 2); c.lineTo(l * .44, -w * .42); c.lineTo(l / 2, w * j[2]); c.lineTo(l * .40, w / 2 * j[1]); c.lineTo(-l * .1, w * .47); c.lineTo(-l * .45, w / 2); c.lineTo(-l * .5, w * j[3] * .5); c.closePath(); };
+      each(x, y, 60 * q, n, (X, Y) => {
+        g.save(); g.translate(X + 1.3 * q, Y + 1.6 * q); g.rotate(a); g.fillStyle = 'rgba(44,24,8,.34)'; shape(g); g.fill(); g.restore(); // a strand throws a thin shadow on the one below
+        g.save(); g.translate(X, Y); g.rotate(a); const e = g.createLinearGradient(-l / 2, 0, l / 2, 0); e.addColorStop(0, HSL(hue - 2, sat, lum - 6)); e.addColorStop(.35, HSL(hue, sat, lum + 2)); e.addColorStop(1, HSL(hue - 1, sat, lum - 3)); g.fillStyle = e; shape(g); g.fill(); g.clip();
+        for (let k = 0, m = Math.max(3, w / (1.5 * q)) | 0; k < m; k++) { const v = (k / m - .5) * w + rr(-.4, .4) * q; g.strokeStyle = R() < .5 ? `rgba(88,50,18,${rr(.10, .34)})` : `rgba(255,226,170,${rr(.05, .18)})`; g.lineWidth = rr(.5, 1.1) * q; g.beginPath(); g.moveTo(-l / 2, v); g.quadraticCurveTo(0, v + rr(-1.4, 1.4) * q, l / 2, v + rr(-1.2, 1.2) * q); g.stroke(); } g.restore();
+        h.save(); h.translate(X, Y); h.rotate(a); const f = h.createLinearGradient(-l / 2, -w / 2, l / 2, w / 2); f.addColorStop(0, G(z - tilt)); f.addColorStop(1, G(z + tilt)); h.fillStyle = f; shape(h); h.fill(); h.strokeStyle = G(z - 34); h.lineWidth = .9 * q; h.stroke(); if (i % 2) { h.strokeStyle = G(z - 13); h.lineWidth = .8 * q; for (const v of [-.22, .16]) { h.beginPath(); h.moveTo(-l * .42, v * w); h.lineTo(l * .4, v * w); h.stroke(); } } h.restore();
+      });
     }
-    tint(g, n, noise(n, 4), .84, 1.13);
-    for (const x of [0, n / 2]) { for (const c of [g, h]) { c.fillStyle = c === g ? 'rgba(38,22,9,.85)' : G(8); c.fillRect(x - 1.5, 0, 3, n); if (!x) c.fillRect(n - 1.5, 0, 2, n); } for (const s of [8, n / 2 - 9, n / 4]) for (let y = 30; y < n; y += s === n / 4 ? 126 : 63) { g.fillStyle = '#4a4b4e'; g.beginPath(); g.arc(x + s, y, 2.6, 0, 7); g.fill(); g.fillStyle = 'rgba(255,255,255,.45)'; g.fillRect(x + s - 1, y - 2, 1.5, 1.5); h.fillStyle = G(20); h.beginPath(); h.arc(x + s, y, 4, 0, 7); h.fill(); } }
-    for (const c of [g, h]) { c.fillStyle = c === g ? 'rgba(38,22,9,.8)' : G(8); c.fillRect(0, 0, n, 2); c.fillRect(0, n - 1.5, n, 1.5); }
-  }, 1 / 2.44],
+    tint(g, n, noise(n, 4), .82, 1.14); tint(g, n, noise(n, 16, 3), .92, 1.07);
+    for (const x of [0, n / 2]) { for (const [c, d] of [[g, 'rgba(30,17,7,.9)'], [h, G(0)]]) { c.fillStyle = d; c.fillRect(x - 1.6 * q, 0, 3.2 * q, n); if (!x) c.fillRect(n - 1.6 * q, 0, 1.6 * q, n); } const e = g.createLinearGradient(x - 7 * q, 0, x + 7 * q, 0); e.addColorStop(0, 'rgba(40,22,8,0)'); e.addColorStop(.5, 'rgba(40,22,8,.42)'); e.addColorStop(1, 'rgba(40,22,8,0)'); g.fillStyle = e; g.fillRect(x - 7 * q, 0, 14 * q, n);
+      // screws sunk a little into the board
+      for (const s of [8, 503, 256]) for (let y = 30; y < 1024; y += s === 256 ? 126 : 63) { const X = (x + s * q), Y = y * q; g.fillStyle = 'rgba(48,27,10,.55)'; g.beginPath(); g.arc(X, Y, 4.2 * q, 0, 7); g.fill(); g.fillStyle = '#5a5b5e'; g.beginPath(); g.arc(X, Y, 2.6 * q, 0, 7); g.fill(); g.strokeStyle = '#1d1e20'; g.lineWidth = .8 * q; g.beginPath(); g.moveTo(X - 1.5 * q, Y); g.lineTo(X + 1.5 * q, Y); g.moveTo(X, Y - 1.5 * q); g.lineTo(X, Y + 1.5 * q); g.stroke(); h.fillStyle = G(16); h.beginPath(); h.arc(X, Y, 4.2 * q, 0, 7); h.fill(); h.fillStyle = G(70); h.beginPath(); h.arc(X, Y, 2.4 * q, 0, 7); h.fill(); } }
+    for (const [c, d] of [[g, 'rgba(30,17,7,.85)'], [h, G(0)]]) { c.fillStyle = d; c.fillRect(0, 0, n, 2 * q); c.fillRect(0, n - 1.5 * q, n, 1.5 * q); }
+  }, 1 / 2.44, [.12, .78, 238, 138]],
   pine: [512, 1.5, .8, (g, h, n) => { for (let i = 0; i < 4; i++) { grainLines(g, h, n, 0, i * n / 4, n, n / 4, rr(33, 37), rr(42, 52), rr(62, 70)); g.fillStyle = 'rgba(60,34,12,.6)'; g.fillRect(0, i * n / 4, n, 1.5); h.fillStyle = G(60); h.fillRect(0, i * n / 4, n, 2); } tint(g, n, noise(n, 3), .86, 1.08); }, 1.6],
   plank: [512, 2.4, .86, (g, h, n) => { for (let i = 0; i < 4; i++) { grainLines(g, h, n, 0, i * n / 4, n, n / 4, rr(29, 35), rr(24, 34), rr(56, 70)); for (const c of [g, h]) { c.fillStyle = c === g ? 'rgba(18,11,6,.9)' : G(0); c.fillRect(0, i * n / 4, n, 4); } for (const x of [12, n / 2 + 8]) { g.fillStyle = '#3a3a3c'; g.beginPath(); g.arc(x, (i + .5) * n / 4, 3, 0, 7); g.fill(); h.fillStyle = G(30); h.beginPath(); h.arc(x, (i + .5) * n / 4, 4, 0, 7); h.fill(); } } tint(g, n, noise(n, 4), .72, 1.12); }, .8],
   ply: [512, 1, .82, (g, h, n) => { grainLines(g, h, n, 0, 0, n, n, 35, 44, 66); tint(g, n, noise(n, 3), .8, 1.1); for (const c of [g, h]) { c.fillStyle = c === g ? 'rgba(30,18,8,.8)' : G(0); c.fillRect(0, 0, n, 2); c.fillRect(0, 0, 2, n); } }, 1 / 1.6],
@@ -103,12 +111,14 @@ const MAKE = {
 MAKE.stud = MAKE.plain;
 export const scaleOf = k => MAKE[k] ? MAKE[k][4] : 1;
 const tex = {}, mats = {};
-function maps(k) { if (tex[k]) return tex[k]; const [n, str, rough, fn, , wet] = MAKE[k]; const [a, b] = pair(n, fn), map = wrap(new THREE.CanvasTexture(a)); map.colorSpace = THREE.SRGBColorSpace; let wetMap = null; if (wet) { const d = b.getContext('2d').getImageData(0, 0, n, n).data, W = new Uint8Array(n * n * 4); for (let i = 0; i < n * n; i++) { const v = Math.max(0, Math.min(1, (d[i * 4] / 255 - wet[0]) / (wet[1] - wet[0]))), o = ((n - 1 - (i / n | 0)) * n + i % n) * 4; W[o] = W[o + 2] = W[o + 3] = 255; W[o + 1] = 46 + v * 185; } wetMap = new THREE.DataTexture(W, n, n); wetMap.generateMipmaps = true; wetMap.minFilter = THREE.LinearMipmapLinearFilter; wetMap.magFilter = THREE.LinearFilter; wrap(wetMap); }
+// sharp: finer board texture, lamps: light of the lamps worked out for every dot on the screen; both only where the video card can carry it
+export const detail = { sharp: false, lamps: false };
+function maps(k) { if (tex[k]) return tex[k]; const [n0, str, rough, fn, , wet] = MAKE[k], n = k === 'osb' && detail.sharp ? 2048 : n0; const [a, b] = pair(n, fn), map = wrap(new THREE.CanvasTexture(a)); map.colorSpace = THREE.SRGBColorSpace; let wetMap = null; if (wet) { const d = b.getContext('2d').getImageData(0, 0, n, n).data, W = new Uint8Array(n * n * 4); for (let i = 0; i < n * n; i++) { const v = Math.max(0, Math.min(1, (d[i * 4] / 255 - wet[0]) / (wet[1] - wet[0]))), o = ((n - 1 - (i / n | 0)) * n + i % n) * 4; W[o] = W[o + 2] = W[o + 3] = 255; W[o + 1] = wet.length > 2 ? wet[2] + v * (wet[3] - wet[2]) : 46 + v * 185; } wetMap = new THREE.DataTexture(W, n, n); wetMap.generateMipmaps = true; wetMap.minFilter = THREE.LinearMipmapLinearFilter; wetMap.magFilter = THREE.LinearFilter; wrap(wetMap); }
   return tex[k] = { map, normalMap: normalFrom(b, str), rough, wetMap }; }
 export const flick = { value: 1 };
 // One set of rules for every surface, so ground, walls and objects run into each other: large stains, earth, sand or snow
 // creeping up from the ground, wetness and puddles from the rain, snow on everything that lies open to the sky.
-export const land = { uDust: { value: new THREE.Color('#8a7a66') }, uUp: { value: .8 }, uWet: { value: 0 }, uSnow: { value: 0 }, uFl: flick, uPud: { value: null }, uHalf: { value: 40 }, uTime: { value: 0 }, uRain: { value: 0 } };
+export const land = { uDust: { value: new THREE.Color('#8a7a66') }, uUp: { value: .8 }, uWet: { value: 0 }, uSnow: { value: 0 }, uFl: flick, uPud: { value: null }, uHalf: { value: 40 }, uTime: { value: 0 }, uRain: { value: 0 }, uLT: { value: null } };
 // the noise is a small picture: one lookup instead of a lot of arithmetic per pixel
 const stain = () => { if (stain.t) return stain.t; const n = 256, A = noise(n, 32, 3), px = new Uint8Array(n * n), lo = Math.min(...A), hi = Math.max(...A); for (let i = 0; i < n * n; i++) px[i] = (A[i] - lo) / (hi - lo) * 255; const t = stain.t = new THREE.DataTexture(px, n, n, THREE.RedFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.unpackAlignment = 1; t.needsUpdate = true; return t; };
 export const stainTex = () => stain();
@@ -144,10 +154,15 @@ export const weathered = (m, o = {}) => {
       s.fragmentShader = s.fragmentShader.replace('void main() {', 'vec2 pUv(){return (vW.xz+uHalf)/(2.*uHalf);}\nvoid main() {');
     }
     if (o.bare) s.fragmentShader = s.fragmentShader.replace('(.72+.45*dot(texture2D(map,vW.xz*.21).rgb,vec3(.333)))', '1.');
-    if (!inst) s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=vLamp*diffuseColor.rgb;');
-  }; m.customProgramCacheKey = () => 'we' + (o.ground ? 'g' : '') + (inst ? 1 : 0) + (o.key || '') + (o.mask ?? 'n'); return m;
+    if (o.lamps) { s.vertexShader = 'attribute vec4 lampI,lampV;varying vec4 vLI,vLV;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvLI=lampI;vLV=lampV;'); s.fragmentShader = 'varying vec4 vLI,vLV;uniform sampler2D uLT;uniform float uFl;\n' + s.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>' + LAMP); }
+    else if (!inst) s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=vLamp*diffuseColor.rgb;');
+  }; m.customProgramCacheKey = () => 'we' + (o.ground ? 'g' : '') + (o.lamps ? 'l' : '') + (inst ? 1 : 0) + (o.key || '') + (o.mask ?? 'n'); return m;
 };
-const lit = (m, k) => weathered(m, k === 'mud' ? { ground: 1 } : {});
+const LAMP = `
+      vec3 lampD=vec3(0.),lampS=vec3(0.);{vec3 Vv=normalize(vViewPosition),wV=normalize(cameraPosition-vW),wN=normalize((vec4(normal,0.)*viewMatrix).xyz);for(int k=0;k<4;k++){float vis=vLV[k];if(vis<.004)continue;float id=(floor(vLI[k]+.5)+.5)/64.;vec4 a=texture2D(uLT,vec2(id,.125)),b=texture2D(uLT,vec2(id,.375)),d=texture2D(uLT,vec2(id,.625));vec3 L=a.xyz-vW;float q=dot(L,L),l=sqrt(q);L/=l;
+        float t=q/(a.w*a.w),win=clamp(1.-t*t,0.,1.);win*=win;float cone=mix(1.,smoothstep(d.w-.35,d.w+.25,dot(-L,d.xyz)),step(-1.5,d.w));float e=vis*win/(.42+q*.46)*cone*(1.-b.w*(1.-uFl));float nl=dot(wN,L);vec3 c=b.rgb*e;lampD+=c*(max(nl,0.)*.86+.14*max(0.,nl*.5+.5));vec3 Hv=normalize(L+wV);float r=max(roughnessFactor,.08),p=2./(r*r*r*r)-1.6;lampS+=c*pow(max(dot(wN,Hv),0.),max(p,1.))*(p+2.)*.018*step(0.,nl);}}
+      totalEmissiveRadiance+=lampD*diffuseColor.rgb+min(lampS,vec3(3.))*.9;`;
+const lit = (m, k) => weathered(m, { ...(k === 'mud' ? { ground: 1 } : {}), ...(detail.lamps ? { lamps: 1 } : {}) });
 export function surface(k, low, plain) {
   if (plain) return raw(k, low); const key = 'L' + k + (low ? '-' : ''); return mats[key] || (mats[key] = k === 'glow' ? raw(k, low) : low ? weathered(raw(k, low).clone()) : lit(raw(k, low).clone(), k));
 }

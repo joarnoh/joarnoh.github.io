@@ -16,6 +16,7 @@ import { Net } from './net.js';
 import { Menu } from './menu.js';
 import * as inp from './input.js';
 import * as snd from './audio.js';
+import { detail } from './textures.js';
 import { getMap } from './maps.js';
 const $ = id => document.getElementById(id);
 
@@ -29,6 +30,9 @@ class App {
     this.scene = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(66, 1, .06, 220); this.cam.rotation.order = 'YXZ';
     this.vm = new ViewModel(this.gl); this.vm.fit = id => this.vm.theirs ? {} : { ...save.att[id], shape: save.ret.s, color: save.ret.c }; this.show = new Showcase(this.gl); this.show.icons(save.gunskin); this.net = new Net(this); this.hud = new Hud(); this.game = new Game(this); this.scale = 1; this.slowT = 0; this.fastT = 0; this.frame = 0; this.paused = false; this.t = 0;
     inp.init(this.canvas, () => this.game.state !== 'menu' && this.game.state !== 'over' && !this.paused && !this.game.shown, soft => this.togglePause(soft));
+    detail.lamps = !this.touch() && this.gl.capabilities.maxAttributes >= 12; detail.sharp = !this.touch() && this.gl.capabilities.maxTextureSize >= 8192 && (navigator.deviceMemory || 8) >= 4;
+    // nearest things first: what lies behind them then costs nothing any more
+    this.gl.setOpaqueSort((a, b) => a.groupOrder - b.groupOrder || a.renderOrder - b.renderOrder || (Math.abs(a.z - b.z) > 1.5 ? a.z - b.z : a.material.id - b.material.id || a.z - b.z));
     this.auto = this.touch() ? 'mid' : 'high'; // na init, anders is touch nog niet bekend
     this.menu = new Menu(this); this.size(); addEventListener('resize', () => this.size()); window.visualViewport?.addEventListener('resize', () => this.size());
     const un = () => snd.unlock(); for (const e of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) addEventListener(e, un, true);
@@ -64,14 +68,14 @@ class App {
   touch() { return inp.input.touch; }
   quality() { return save.set.quality === 'auto' ? this.auto : save.set.quality; }
   applyQuality() {
-    const q = this.quality(), touch = inp.input.touch, area = Math.sqrt(2.4e6 / Math.max(1, this.w * this.h)), // a phone screen is small and close to your eyes, so it needs many more dots per point than a monitor
-      dpr = touch ? Math.min(devicePixelRatio || 1, q === 'low' ? this.tiny ? 1.15 : 1.5 : Math.max(1.4, Math.min(q === 'high' ? 2.5 : 2.1, area * (q === 'high' ? 1.2 : 1)))) : Math.min(devicePixelRatio || 1, { low: 1, mid: 1.25, high: 2 }[q]) * (q === 'low' ? this.tiny ? .65 : .85 : 1);
+    const q = this.quality(), touch = inp.input.touch, area = Math.sqrt(2.1e6 / Math.max(1, this.w * this.h)), most = Math.sqrt({ low: 1.6e6, mid: 2.6e6, high: 4.1e6 }[q] / Math.max(1, this.w * this.h)), // a phone screen is small and close to your eyes, so it needs many more dots per point than a monitor
+      dpr = touch ? Math.min(devicePixelRatio || 1, q === 'low' ? this.tiny ? 1.15 : 1.5 : Math.max(1.4, Math.min(q === 'high' ? 2.5 : 2.1, area * (q === 'high' ? 1.2 : 1)))) : Math.min(devicePixelRatio || 1, { low: 1, mid: 1.25, high: 2 }[q], Math.max(save.set.quality === 'high' ? 1 : .8, most)) * (q === 'low' ? this.tiny ? .65 : .85 : 1);
     this.gl.setPixelRatio(dpr); this.gl.setSize(this.w, this.h, false);
-    this.game.world?.setLow(q === 'low'); this.fx = q !== 'low'; if (this.post) this.post.lite = !save.set.depth || !!this.noFx; if (this.fx) { this.post ||= new Post(this.gl); const b = this.gl.getDrawingBufferSize(new THREE.Vector2()); this.post.size(b.x, b.y, q === 'high' ? 4 : 2, q === 'high'); this.post.lite = !save.set.depth || !!this.noFx; } else this.post?.free();
+    this.game.world?.setLow(q === 'low'); this.fx = q !== 'low'; if (this.post) this.post.lite = !save.set.depth || !!this.noFx; if (this.fx) { this.post ||= new Post(this.gl); const b = this.gl.getDrawingBufferSize(new THREE.Vector2()); this.post.size(b.x, b.y, q === 'high' && dpr < 1.5 ? 4 : 2, q === 'high'); this.post.lite = !save.set.depth || !!this.noFx; } else this.post?.free();
     // zachte schaduwranden alleen op hoog; op telefoons staat de zonschaduw vast en krijgen poppetjes een vlekschaduw
     const live = this.live = q === 'high', type = live ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap; if (this.gl.shadowMap.type !== type) { this.gl.shadowMap.type = type; for (const sc of [this.scene, this.vm.scene, this.show.scene]) sc.traverse(o => { for (const m of [o.material].flat()) if (m) m.needsUpdate = true; }); }
     this.vm.sun.castShadow = live; this.game.setLive(live); this.game.fx.lite = q !== 'high'; this.game.world?.weather?.show(save.set.weather); this.bake = true;
-    const s = this.game.world?.sun, sz = { low: 1024, mid: 2048, high: touch ? 3072 : 4096 }[q]; if (s && s.shadow.mapSize.x !== sz) { s.shadow.mapSize.set(sz, sz); s.shadow.map?.dispose(); s.shadow.map = null; } this.gl.shadowMap.needsUpdate = true;
+    const s = this.game.world?.sun, sz = { low: 1024, mid: 2048, high: touch ? 2048 : 3072 }[q]; if (s && s.shadow.mapSize.x !== sz) { s.shadow.mapSize.set(sz, sz); s.shadow.map?.dispose(); s.shadow.map = null; } this.gl.shadowMap.needsUpdate = true;
   }
   applySettings(k) { snd.volume(); if (k === 'depth') { this.noFx = false; if (this.post) this.post.lite = !save.set.depth; } if (k === 'quality') { this.noFx = false; this.locked = this.tiny = false; this.was = null; this.top = 1; this.scale = 1; this.auto = inp.input.touch ? 'mid' : 'high'; this.applyQuality(); } if (k === 'weather') this.applyQuality(); if (k === 'cam') $('lens').hidden = !save.set.cam; if (k === 'cross') document.documentElement.style.setProperty('--cross', save.set.cross); $('fps').hidden = !save.set.fps; }
   vfov(f) { if (save.set.cam && this.fx) f += 3; const a = this.w / this.h; if (a >= 1.2) return f; const h = 2 * Math.atan(Math.tan(f * Math.PI / 360) * 1.2); return Math.min(92, 2 * Math.atan(Math.tan(Math.max(.46, h / 2 * (a < 1 ? .62 : .9))) / a) * 180 / Math.PI); }
@@ -99,7 +103,7 @@ class App {
   /* ---------- lus ---------- */
   loop(now) {
     requestAnimationFrame(this.loop); if (this.stop) return;
-    const raw = (now - this.last) / 1000; this.last = now; const dt = Math.min(.05, Math.max(.001, raw));
+    const raw = (now - this.last) / 1000; this.last = now; const T = this.steps ||= []; T.push(raw); if (T.length > 7) T.shift(); const mid = T.slice().sort((a, b) => a - b)[T.length >> 1], dt = Math.min(.05, Math.max(.001, Math.abs(raw - mid) < mid * .35 ? mid : raw)); // small hiccups of the timer are smoothed away
     this.step(dt); this.render(); this.tune(raw);
   }
   step(dt) {
@@ -117,11 +121,11 @@ class App {
   render(all) {
     if (!this.game.world || !this.doll && this.game.state === 'menu') return;
     if (!all && this.frame % 12 === 0) this.game.world.detail(this.cam.position); this.game.cull(this.cam, this.live);
-    const g = this.game, r = this.gl; this.frame++; const q = this.quality(); const still = this.still ||= new StillShadow(r); if (this.live) still.before(this.game.world, this.scene, this.bake); else still.off(this.scene); if (this.bake || this.live && !this.paused) { r.shadowMap.needsUpdate = true; this.bake = false; }
+    const g = this.game, r = this.gl; this.frame++; const q = this.quality(); const still = this.still ||= new StillShadow(r), draw = this.bake || this.live && !this.paused && (this.avg < .0125 || this.frame % 2 === 0); if (this.live) { if (draw) still.before(this.game.world, this.scene, this.bake); } else still.off(this.scene); if (draw) { r.shadowMap.needsUpdate = true; this.bake = false; }
     if (this.fx) { this.focus(); this.post.phone = inp.input.touch; this.post.scale = save.set.quality === 'auto' ? this.scale : 1; this.post.render(this.scene, this.cam, { focus: this.fd, dof: this.dof, time: this.t, lens: g.state !== 'menu' && save.set.cam ? 1 : 0, look: g.world.map.look || LOOK, sun: g.world.sunDir, glow: this.sunCol ||= new THREE.Color() }); } else { r.clear(); r.render(this.scene, this.cam); }
-    if (this.live) still.after(this.game.world);
+    if (this.live && draw) still.after(this.game.world);
     if (this.guns()) { { const id = this.menu.edit || save.weapon, a = save.att[id] || {}; this.show.set(id, save.gunskin, a.sight, a.laser); } this.show.spin(this.t, this.w, this.h, this.w > this.h * 1.05); r.clearDepth(); r.shadowMap.needsUpdate = true; r.render(this.show.scene, this.show.cam); }
-    if (g.state !== 'menu' && g.view !== 'down' && g.view !== 'spec') { r.clearDepth(); if (this.live) r.shadowMap.needsUpdate = true; r.render(this.vm.scene, this.vm.cam); }
+    if (g.state !== 'menu' && g.view !== 'down' && g.view !== 'spec' && !(g.view === 'me' && g.me?.mount)) { r.clearDepth(); if (this.live) r.shadowMap.needsUpdate = true; r.render(this.vm.scene, this.vm.cam); }
   }
   // waar scherp op gesteld wordt: wat er midden in beeld is
   focus() {
@@ -134,14 +138,14 @@ class App {
     if (save.set.quality !== 'auto' || !this.playing()) return;
     // Small steps, quickly down and slowly up, so you never see or feel the change. top = the sharpest setting that proved too heavy.
     if (this.locked) return; this.top ??= 1; const slow = this.avg > .0177; this.slowT = slow ? this.slowT + raw : Math.max(0, this.slowT - raw * 2); this.fastT = this.avg < .0171 ? this.fastT + raw : 0;
-    if (this.slowT > .55) {
+    if (this.slowT > (this.avg > .024 ? .3 : .55)) {
       this.slowT = 0; this.fastT = 0;
-      const touch = inp.input.touch, floor = touch ? .8 : .6; // phones first lose the extra effects and hardly any sharpness
+      const touch = inp.input.touch, floor = touch ? .72 : .6; // phones first lose the extra effects and hardly any sharpness
       if (this.fx && (this.scale > floor || this.was?.n === 2)) {
         // steps without any gain: sharpness is not the problem. Try one level lower, and if that does not help either, the screen or battery saver holds the speed down: keep it sharp
         if (!this.was) this.was = { avg: this.avg, n: 0 }; else if (++this.was.n === 3) { if (this.avg > this.was.avg * .95) { if (this.auto === 'high' || this.avg > .036 && this.auto === 'mid') { this.auto = this.auto === 'high' ? 'mid' : 'low'; this.was = null; this.applyQuality(); this.bake = true; } else { this.locked = true; if (touch) { this.noFx = false; this.post.lite = !save.set.depth; } } this.scale = 1; this.top = 1; return; } }
         if (touch && !this.noFx) { this.noFx = true; this.post.lite = true; return; }
-        this.top = this.scale; this.scale = Math.max(floor, this.scale - (this.avg > .024 ? .12 : .06)); return;
+        this.top = this.scale; this.scale = Math.max(floor, this.scale - (this.avg > .024 ? .14 : .06)); return;
       }
       if (this.fx && !this.noFx) { this.noFx = true; this.post.lite = true; return; }
       if (this.auto !== 'low' && (!touch || this.avg > .022)) { this.auto = this.auto === 'high' ? 'mid' : 'low'; this.scale = .85; this.top = 1; this.noFx = false; this.was = null; this.applyQuality(); this.bake = true; }

@@ -1,13 +1,15 @@
 // Wereld: opbouw van een map, botsingen, raycasts en het navigatienet voor bots.
 import * as THREE from '../lib/three.module.min.js';
 import { rgb } from './geom.js';
-import { surface, scaleOf, flick, freeTextures, land } from './textures.js';
+import { surface, scaleOf, flick, freeTextures, land, detail } from './textures.js';
 import { buildProps, wind } from './props.js';
 import { Weather } from './weather.js';
+import { buildGlow } from './glow.js';
 import * as snd from './audio.js';
 import { makeSky, makeSun } from './sky.js';
 
 const CH = 16, CELL = 4, STEP = .56;
+const BULB = [[0, 0, 0], [.13, .02, .03], [-.13, -.02, -.03], [.03, .03, .13], [-.03, -.03, -.13]], cone = (d, x, y, z) => { const k = -(x * d[0] + y * d[1] + z * d[2]), t = Math.max(0, Math.min(1, (k - d[3] + .35) / .6)); return t * t * (3 - 2 * t); };
 export const RADIUS = .36;
 
 export class World {
@@ -36,7 +38,8 @@ export class World {
   *buildProbes() {
     const H = this.half + 2, n = this.pn = H * 2 + 1, hs = this.ph = [.4, 1.9, 4.2, 6]; this.probe = new Float32Array(n * n * 4).fill(1); this.pH = H; const o = new THREE.Vector3(), d = new THREE.Vector3(), D = []; for (let i = 0; i < 16; i++) { const y = .1 + .88 * (i + .5) / 16, r = Math.sqrt(1 - y * y), a = i * 2.39996; D.push([Math.cos(a) * r + 1e-4, y, Math.sin(a) * r + 1e-4]); }
     for (let k = 0; k < 4; k++) for (let j = 0; j < n; j++) { for (let i = 0; i < n; i++) { o.set(i - H + .013, hs[k], j - H + .017); if (this.ray(o, d.set(.001, 1, .001), 30).t >= 29.9) continue; let s = 0, w = 0; for (const [x, y, z] of D) { const v = .4 + y; w += v; if (this.ray(o, d.set(x, y, z), 26).t >= 25.9) s += v; } this.probe[(k * n + j) * n + i] = Math.min(1, s / w * 1.5); } if (j % 8 === 0) yield .06 + .16 * (k * n + j) / (n * 4); }
-    this.lamps = (this.map.lamps || []).map(([x, y, z, c, i, r, f]) => { const q = rgb(c), C = this.C, L = []; for (let k = 0; k < this.n * 6; k += 6) if (C[k] < x + r && C[k + 3] > x - r && C[k + 2] < z + r && C[k + 5] > z - r) L.push(k); return { x, y, z, c: q, i, r, f: f || 0, L }; });
+    this.lamps = (this.map.lamps || []).map(([x, y, z, c, i, r, f, dir], id) => { const q = rgb(c), C = this.C, L = []; for (let k = 0; k < this.n * 6; k += 6) if (C[k] < x + r && C[k + 3] > x - r && C[k + 2] < z + r && C[k + 5] > z - r) L.push(k); return { id, x, y, z, c: q, i, r: r * 1.15, f: f || 0, L, dir }; });
+    { const px = new Float32Array(64 * 4 * 4); for (const l of this.lamps.slice(0, 64)) { px.set([l.x, l.y, l.z, l.r], l.id * 4); px.set([l.c[0] * l.i * 1.55, l.c[1] * l.i * 1.55, l.c[2] * l.i * 1.55, l.f], (64 + l.id) * 4); px.set(l.dir ? l.dir : [0, -1, 0, -2], (128 + l.id) * 4); } this.lampT = new THREE.DataTexture(px, 64, 4, THREE.RGBAFormat, THREE.FloatType); this.lampT.needsUpdate = true; land.uLT.value = this.lampT; }
   }
   open(x, y, z) {
     const n = this.pn, H = this.pH, u = Math.max(0, Math.min(n - 1.001, x + H)), v = Math.max(0, Math.min(n - 1.001, z + H)), hs = this.ph; let k = 0; while (k < 2 && y > hs[k + 1]) k++; const f = Math.max(0, Math.min(1, (y - hs[k]) / (hs[k + 1] - hs[k]))), i = u | 0, j = v | 0, a = u - i, b = v - j, P = this.probe, at = q => { const o = (q * n + j) * n + i; return (P[o] * (1 - a) + P[o + 1] * a) * (1 - b) + (P[o + n] * (1 - a) + P[o + n + 1] * a) * b; };
@@ -44,27 +47,34 @@ export class World {
   }
   // light of the lamps at a point: r, g, b and the share that flickers
   lamp(x, y, z, nx, ny, nz, out) {
-    let r = 0, g = 0, b = 0, fl = 0, all = 0; for (const l of this.lamps) { const dx = l.x - x, dy = l.y - y, dz = l.z - z, d2 = dx * dx + dy * dy + dz * dz; if (d2 > l.r * l.r) continue; const d = Math.sqrt(d2) || .01, face = nx === null ? .6 : (dx * nx + dy * ny + dz * nz) / d; if (face <= 0) continue; const C = this.C, ix = d / (dx || 1e-6), iy = d / (dy || 1e-6), iz = d / (dz || 1e-6); let hit = false; const X = x + (nx || 0) * .03, Y = y + (ny || 0) * .03, Q = z + (nz || 0) * .03; for (const k of l.L) { const a = (C[k] - X) * ix, e = (C[k + 3] - X) * ix, c = (C[k + 1] - Y) * iy, f = (C[k + 4] - Y) * iy, p = (C[k + 2] - Q) * iz, q = (C[k + 5] - Q) * iz, m = Math.max(Math.min(a, e), Math.min(c, f), Math.min(p, q)), M = Math.min(Math.max(a, e), Math.max(c, f), Math.max(p, q)); if (m <= M && M > 0 && m < d - .3) { hit = true; break; } } const w = l.i * (hit ? .07 : 1) * (.25 + .75 * face) * (1 - d / l.r) ** 1.7 / (1 + d2 * .055) * 1.45; r += l.c[0] * w; g += l.c[1] * w; b += l.c[2] * w; all += w; fl += w * l.f; }
+    let r = 0, g = 0, b = 0, fl = 0, all = 0; for (const l of this.lamps) { const dx = l.x - x, dy = l.y - y, dz = l.z - z, d2 = dx * dx + dy * dy + dz * dz; if (d2 > l.r * l.r) continue; const d = Math.sqrt(d2) || .01, face = nx === null ? .6 : (dx * nx + dy * ny + dz * nz) / d; if (face <= 0) continue; const C = this.C, ix = d / (dx || 1e-6), iy = d / (dy || 1e-6), iz = d / (dz || 1e-6); let hit = false; const X = x + (nx || 0) * .03, Y = y + (ny || 0) * .03, Q = z + (nz || 0) * .03; for (const k of l.L) { const a = (C[k] - X) * ix, e = (C[k + 3] - X) * ix, c = (C[k + 1] - Y) * iy, f = (C[k + 4] - Y) * iy, p = (C[k + 2] - Q) * iz, q = (C[k + 5] - Q) * iz, m = Math.max(Math.min(a, e), Math.min(c, f), Math.min(p, q)), M = Math.min(Math.max(a, e), Math.max(c, f), Math.max(p, q)); if (m <= M && M > 0 && m < d - .3) { hit = true; break; } } const w = l.i * (hit ? .07 : 1) * (.25 + .75 * face) * (1 - (d2 / (l.r * l.r)) ** 2) ** 2 / (.42 + d2 * .46) * 1.55 * (l.dir ? cone(l.dir, dx / d, dy / d, dz / d) : 1); r += l.c[0] * w; g += l.c[1] * w; b += l.c[2] * w; all += w; fl += w * l.f; }
     out[0] = r; out[1] = g; out[2] = b; out[3] = all ? fl / all : 0; return out;
   }
+  // how much of a lamp can be seen from a point: seven places on the lamp are tried, so edges of shadows are soft
+  seen(l, x, y, z, nx, ny, nz) {
+    const C = this.C, X = x + nx * .035, Y = y + ny * .035, Q = z + nz * .035; let n = 0; for (const [a, b, c] of BULB) { const dx = l.x + a - X, dy = l.y + b - Y, dz = l.z + c - Q, ix = 1 / (dx || 1e-6), iy = 1 / (dy || 1e-6), iz = 1 / (dz || 1e-6); let hit = false; for (const k of l.L) { const e = (C[k] - X) * ix, f = (C[k + 3] - X) * ix, g = (C[k + 1] - Y) * iy, h = (C[k + 4] - Y) * iy, p = (C[k + 2] - Q) * iz, q = (C[k + 5] - Q) * iz, m = Math.max(Math.min(e, f), Math.min(g, h), Math.min(p, q)), M = Math.min(Math.max(e, f), Math.max(g, h), Math.max(p, q)); if (m <= M && M > 0 && m < .93) { hit = true; break; } } if (!hit) n++; else if (!n && a === BULB[2][0]) return .05; }
+    return .05 + .95 * n / BULB.length;
+  }
+  // the four lamps that matter most for a piece of the map
+  best(b) { const R = []; for (const l of this.lamps) { const dx = Math.max(0, Math.abs(l.x - b.x) - b.w / 2), dy = Math.max(0, Math.abs(l.y - b.y - b.h / 2) - b.h / 2), dz = Math.max(0, Math.abs(l.z - b.z) - b.d / 2), q = dx * dx + dy * dy + dz * dz; if (q < l.r * l.r && l.id < 64) R.push([l.i / (.42 + q * .46), l, q]); } R.sort((p, q) => q[0] - p[0]); return R.slice(0, 4); }
   // tint for a loose object: sky light left over plus lamp light
-  lumAt(x, y, z) { const o = .46 + .54 * this.open(x, y, z), L = this.lamp(x, y, z, null, 0, 0, TMP); return [o + L[0] * 1.15, o + L[1] * 1.15, o + L[2] * 1.15]; }
+  lumAt(x, y, z) { const o = .46 + .54 * this.open(x, y, z), L = this.lamp(x, y, z, null, 0, 0, TMP); return [o + L[0] * 1.9, o + L[1] * 1.9, o + L[2] * 1.9]; }
 
   /* Vlakken worden fijner verdeeld bij de randen; per punt wordt berekend hoeveel omgevingslicht er kan komen. */
   *buildMeshes() {
     const B = {}, V3 = THREE.Vector3, q = new THREE.Quaternion(), P = new V3(), N = new V3(), C = new V3(), ax = { x: new V3(1, 0, 0), y: new V3(0, 1, 0), z: new V3(0, 0, 1) };
-    const cuts = (L, fine) => { if (fine) return Array.from({ length: Math.ceil(L / .5) + 1 }, (_, i, n = Math.ceil(L / .5)) => i / n * L); if (L < .5) return [0, L]; if (L < 1.4) return [0, L * .3, L * .7, L]; const o = [0, .18, .55], n = Math.max(1, Math.round((L - 1.1) / 1.3)); for (let i = 1; i < n; i++) o.push(.55 + (L - 1.1) * i / n); return [...o, L - .55, L - .18, L]; };
+    const cuts = (L, fine, near) => { if (near && L > 1.4) return Array.from({ length: Math.ceil(L / .8) + 1 }, (_, i, n = Math.ceil(L / .8)) => i / n * L); if (fine) return Array.from({ length: Math.ceil(L / .5) + 1 }, (_, i, n = Math.ceil(L / .5)) => i / n * L); if (L < .5) return [0, L]; if (L < 1.4) return [0, L * .3, L * .7, L]; const o = [0, .18, .55], n = Math.max(1, Math.round((L - 1.1) / 1.3)); for (let i = 1; i < n; i++) o.push(.55 + (L - 1.1) * i / n); return [...o, L - .55, L - .18, L]; };
     const F = [['x', 1], ['x', -1], ['y', 1], ['y', -1], ['z', 1], ['z', -1]];
     // long pieces are cut up so that each chunk of the map can be skipped when it is off screen
     const parts = []; for (const b of this.map.items) { if (b.hidden) continue; const h = Math.abs(Math.sin(b.x * 12.98 + b.z * 78.2 + b.y * 3.7) * 43758.5) % 1, nx = b.w > 90 || b.rot ? 1 : Math.ceil(b.w / (b.fine ? 11 : 15)), nz = b.w > 90 || b.rot ? 1 : Math.ceil(b.d / (b.fine ? 11 : 15)); for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) parts.push(nx * nz === 1 ? { ...b, hash: h } : { ...b, hash: h, w: b.w / nx, d: b.d / nz, x: b.x - b.w / 2 + b.w * (i + .5) / nx, z: b.z - b.d / 2 + b.d * (j + .5) / nz }); }
-    let count = 0; const glowing = this.lamps.length > 0, LV = [0, 0, 0, 0];
+    let count = 0; const glowing = this.lamps.length > 0, LV = [0, 0, 0, 0], fineL = detail.lamps && glowing;
     for (const b of parts) {
       if (++count % 40 === 0) yield .22 + .56 * count / parts.length;
       const cell = b.w > 90 ? '' : '|' + Math.floor((b.x + 60) / CH) + '|' + Math.floor((b.z + 60) / CH), k = b.tex || 'plain', cy = b.y + b.h / 2, onGround = b.y <= .02, big = b.w > 90, dim = { x: b.w, y: b.h, z: b.d }, col = rgb(b.c), hash = b.hash;
-      const long = b.w >= b.h && b.w >= b.d ? 'x' : b.h >= b.d ? 'y' : 'z', wood = k === 'pine'; if (b.rot) q.setFromAxisAngle(ax[b.rot[0]], b.rot[1]);
+      const long = b.w >= b.h && b.w >= b.d ? 'x' : b.h >= b.d ? 'y' : 'z', wood = k === 'pine'; if (b.rot) q.setFromAxisAngle(ax[b.rot[0]], b.rot[1]); const LB = fineL ? this.best(b) : [], near = LB.length && LB[0][2] < 16 && !b.fine, IDS = [0, 1, 2, 3].map(i => LB[i] ? LB[i][1].id : 0);
       for (const [a, sg] of F) {
-        if (a === 'y' && sg < 0 && onGround && !b.rot) continue; const tex = k === 'glow' ? k : a === 'y' && sg > 0 && b.top ? b.top : k === 'stud' ? 'plain' : a === 'y' && ['brick', 'facade', 'ribs', 'stucco', 'stone'].includes(k) ? (k === 'stucco' ? 'plaster' : k === 'stone' ? 'stone' : 'plain') : k, G = B[tex + cell] || (B[tex + cell] = { p: [], n: [], u: [], c: [], i: [], l: [], o: [] }), S = scaleOf(tex);
-        const u = a === 'x' ? 'z' : 'x', v = a === 'y' ? 'z' : 'y', cu = big ? [0, dim[u]] : cuts(dim[u], b.fine), cv = big ? [0, dim[v]] : cuts(dim[v], b.fine), base = G.p.length / 3, off = b.fine ? 0 : tex === 'osb' ? Math.round(hash * 9) * 1.22 : tex === 'pine' ? Math.round(hash * 40) * .15625 : 0;
+        if (a === 'y' && sg < 0 && onGround && !b.rot) continue; const tex = k === 'glow' ? k : a === 'y' && sg > 0 && b.top ? b.top : k === 'stud' ? 'plain' : a === 'y' && ['brick', 'facade', 'ribs', 'stucco', 'stone'].includes(k) ? (k === 'stucco' ? 'plaster' : k === 'stone' ? 'stone' : 'plain') : k, G = B[tex + cell] || (B[tex + cell] = { p: [], n: [], u: [], c: [], i: [], l: [], o: [], li: [], lv: [] }), S = scaleOf(tex);
+        const u = a === 'x' ? 'z' : 'x', v = a === 'y' ? 'z' : 'y', cu = big ? [0, dim[u]] : cuts(dim[u], b.fine, near), cv = big ? [0, dim[v]] : cuts(dim[v], b.fine, near), base = G.p.length / 3, off = b.fine ? 0 : tex === 'osb' ? Math.round(hash * 9) * 1.22 : tex === 'pine' ? Math.round(hash * 40) * .15625 : 0;
         for (const t of cv) for (const s of cu) {
           P.set(0, 0, 0); P[a] = sg * dim[a] / 2; P[u] = s - dim[u] / 2; P[v] = t - dim[v] / 2; N.set(0, 0, 0); N[a] = sg; let lu = P[u], lv = P[v]; if (b.rot) { P.applyQuaternion(q); N.applyQuaternion(q); } P.x += b.x; P.y += cy; P.z += b.z;
           if (b.rot) { lu += b.x; lv += cy; } else { lu = P[u]; lv = P[v]; } let U = lu, W = lv; if (wood) { if (long === v) { U = lv; W = lu; } W = (long === v ? s : t) + off; if (W - off > .3) W = off + (W - off) % .625; U += hash * 3; } else U += off;
@@ -72,15 +82,16 @@ export class World {
           const sk = tex === 'glow' || big ? 1 : this.open(P.x + N.x * .35, P.y + N.y * .2, P.z + N.z * .35), o = tex === 'glow' || big ? 1 : this.ambient(P, N) * (b.dim || 1) * (.37 + .63 * sk), m = .93 + .1 * Math.sin(P.x * .83 + P.y * 1.3 + 1) * Math.sin(P.z * .71 + P.y + 2), g = k === 'glow' ? 1 : (.3 + .7 * o) * m; let [r0, g0, b0] = col;
           if (tex === 'osb' && P.y < .62 && a !== 'y') { const w = (1 - P.y / .62) ** 1.6 * (.55 + .35 * Math.sin(P.x * 2.3 + P.z * 1.9)) * .9; r0 += (.1 - r0) * w; g0 += (.066 - g0) * w; b0 += (.042 - b0) * w; } if (b.grass) { const w = grassy(P.x, P.z, this.half); r0 += (b.grass[0] - r0) * w; g0 += (b.grass[1] - g0) * w; b0 += (b.grass[2] - b0) * w; }
           G.o.push(sk); G.c.push(r0 * g, g0 * g, b0 * g); if (glowing && tex !== 'glow') { this.lamp(P.x, P.y, P.z, N.x, N.y, N.z, LV); G.l.push(LV[0], LV[1], LV[2], LV[3]); }
+          if (fineL) { G.li.push(IDS[0], IDS[1], IDS[2], IDS[3]); for (let i = 0; i < 4; i++) { const e = LB[i]; if (!e || tex === 'glow') { G.lv.push(0); continue; } const l = e[1], D2 = (l.x - P.x) ** 2 + (l.y - P.y) ** 2 + (l.z - P.z) ** 2; G.lv.push(D2 > l.r * l.r || (l.x - P.x) * N.x + (l.y - P.y) * N.y + (l.z - P.z) * N.z < -.3 ? 0 : this.seen(l, P.x, P.y, P.z, N.x, N.y, N.z)); } }
         }
         const nu = cu.length, flip = (a === 'x' ? -1 : a === 'y' ? -1 : 1) * sg < 0;
         for (let t = 0; t < cv.length - 1; t++) for (let s = 0; s < nu - 1; s++) { const A = base + t * nu + s, D = A + nu; flip ? G.i.push(A, D, A + 1, A + 1, D, D + 1) : G.i.push(A, A + 1, D, A + 1, D + 1, D); }
       }
     }
-    for (const key in B) { const k = key.split('|')[0], G = B[key], g = new THREE.BufferGeometry(); for (const [n, d, w] of [['position', G.p, 3], ['normal', G.n, 3], ['uv', G.u, 2], ['color', G.c, 3], ['open', G.o, 1], ...(G.l.length ? [['lamp', G.l, 4]] : [])]) g.setAttribute(n, new THREE.Float32BufferAttribute(d, w)); g.setIndex(G.i); g.computeBoundingSphere(); const m = new THREE.Mesh(g, surface(k, this.low)); m.updateMatrix(); m.castShadow = m.receiveShadow = k !== 'glow'; m.matrixAutoUpdate = false; m.userData.tex = k; this.group.add(m); }
+    for (const key in B) { const k = key.split('|')[0], G = B[key], g = new THREE.BufferGeometry(); for (const [n, d, w] of [['position', G.p, 3], ['normal', G.n, 3], ['uv', G.u, 2], ['color', G.c, 3], ['open', G.o, 1], ...(G.l.length ? [['lamp', G.l, 4]] : []), ...(G.li.length ? [['lampI', G.li, 4], ['lampV', G.lv, 4]] : [])]) g.setAttribute(n, new THREE.Float32BufferAttribute(d, w)); g.setIndex(G.i); g.computeBoundingSphere(); const m = new THREE.Mesh(g, surface(k, this.low)); m.updateMatrix(); m.castShadow = m.receiveShadow = k !== 'glow'; m.matrixAutoUpdate = false; m.userData.tex = k; this.group.add(m); }
     const L = [...(this.map.props || [])]; if (this.map.terrain) this.buildTerrain(this.map.terrain, L);
     if (this.map.tufts) { const c = ['#c9c79a', '#a9b27a', '#d8cf9f', '#8f9c62']; for (let i = 0, n = 0; i < 9000 && n < this.map.tufts * (this.low ? .3 : 1); i++) { const x = (rnd() * 2 - 1) * (this.half - .3), z = (rnd() * 2 - 1) * (this.half - .3), w = grassy(x, z, this.half), near = !this.free(x, z, 0, .5, .45); if (rnd() > w * .8 + (near ? .3 : .015) || !this.free(x, z, 0, .5, .12)) continue; L.push({ t: 'tuft', x, y: 0, z, ry: rnd() * 6, s: .6 + rnd() * .8, sy: .7 + rnd() * .7, c: c[n++ % 4] }); } for (let i = 0; i < 260; i++) { const x = (rnd() * 2 - 1) * this.half * .98, z = (rnd() * 2 - 1) * this.half * .98; if (this.free(x, z, 0, .3, .1)) L.push({ t: 'rock', x, y: .01, z, ry: rnd() * 6, s: .03 + rnd() ** 4 * .13, c: '#b3a490' }); } }
-    yield .8; buildProps(L, this.group, this.low, this);
+    yield .8; buildProps(L, this.group, this.low, this); buildGlow(this);
   }
   // deel van de hemel dat vanaf dit punt zichtbaar is (0 tot 1)
   ambient(p, n) {
@@ -182,15 +193,22 @@ export class World {
   ray(o, d, max) {
     const C = this.C; let t = max, ax = -1, sg = 0, id = -1;
     const ix = 1 / (d.x || 1e-9), iy = 1 / (d.y || 1e-9), iz = 1 / (d.z || 1e-9);
-    for (let k = 0, e = this.n * 6; k < e; k += 6) {
-      let a = (C[k] - o.x) * ix, b = (C[k + 3] - o.x) * ix; const x0 = a < b ? a : b, x1 = a < b ? b : a;
-      if (x1 < 0 || x0 > t) continue;
-      a = (C[k + 2] - o.z) * iz; b = (C[k + 5] - o.z) * iz; const z0 = a < b ? a : b, z1 = a < b ? b : a;
-      if (z0 > x1 || x0 > z1) continue;
-      a = (C[k + 1] - o.y) * iy; b = (C[k + 4] - o.y) * iy; const y0 = a < b ? a : b, y1 = a < b ? b : a;
-      const n = Math.max(x0, y0, z0), f = Math.min(x1, y1, z1);
-      if (n > f || f < 0 || n > t || n < 0) continue;
-      t = n; id = k / 6; ax = n === x0 ? 0 : n === y0 ? 1 : 2; sg = ax === 0 ? -Math.sign(d.x) : ax === 1 ? -Math.sign(d.y) : -Math.sign(d.z);
+    // walk through the squares of the ground plan in order and stop behind the first thing that is hit
+    const G = this.G, S = this.mark ||= new Uint32Array(this.n), run = this.run = (this.run || 0) + 1; let cx = this.ci(o.x), cz = this.ci(o.z); const sx = d.x < 0 ? -1 : 1, sz = d.z < 0 ? -1 : 1, tx = CELL * Math.abs(ix), tz = CELL * Math.abs(iz); let nx = ((cx + (sx > 0 ? 1 : 0)) * CELL - this.off - o.x) * ix, nz = ((cz + (sz > 0 ? 1 : 0)) * CELL - this.off - o.z) * iz;
+    for (;;) {
+      const L = this.cells[cz * G + cx];
+      for (let q = 0; q < L.length; q++) {
+        const i = L[q]; if (S[i] === run) continue; S[i] = run; const k = i * 6;
+        let a = (C[k] - o.x) * ix, b = (C[k + 3] - o.x) * ix; const x0 = a < b ? a : b, x1 = a < b ? b : a;
+        if (x1 < 0 || x0 > t) continue;
+        a = (C[k + 2] - o.z) * iz; b = (C[k + 5] - o.z) * iz; const z0 = a < b ? a : b, z1 = a < b ? b : a;
+        if (z0 > x1 || x0 > z1) continue;
+        a = (C[k + 1] - o.y) * iy; b = (C[k + 4] - o.y) * iy; const y0 = a < b ? a : b, y1 = a < b ? b : a;
+        const n = Math.max(x0, y0, z0), f = Math.min(x1, y1, z1);
+        if (n > f || f < 0 || n > t || n < 0) continue;
+        t = n; id = i; ax = n === x0 ? 0 : n === y0 ? 1 : 2; sg = ax === 0 ? -Math.sign(d.x) : ax === 1 ? -Math.sign(d.y) : -Math.sign(d.z);
+      }
+      const m = nx < nz ? nx : nz; if (m > t) break; if (nx < nz) { cx += sx; nx += tx; if (cx < 0 || cx >= G) break; } else { cz += sz; nz += tz; if (cz < 0 || cz >= G) break; }
     }
     if (d.y < 0) { const g = -o.y * iy; if (g >= 0 && g < t) { t = g; ax = 1; sg = 1; id = -1; } }
     return { t, axis: ax, sign: sg, id };
@@ -230,7 +248,7 @@ export class World {
   detail(cam) { for (const o of this.group.children) { const R = o.userData.range, L = o.userData.lod; if (!R && !L) continue; const d = o.userData.mid.distanceTo(cam); o.visible = (!R || d < R) && (!L || (d > L[0]) === !!L[1]); } }
   setLow(low) { if (this.low === low) return; this.low = low; this.group.traverse(o => { if (o.userData.tex) o.material = surface(o.userData.tex, low); }); this.hemi.intensity = this.map.light.hemi * (low ? 1 : .16); }
 
-  dispose() { this.group.traverse(o => { if (o.userData.keep && o.isInstancedMesh) { const g = o.geometry; g.index = null; for (const k of Object.keys(g.attributes)) if (k !== 'iOpen' && k !== 'iLum') g.deleteAttribute(k); g.dispose(); } if (o.geometry && !o.userData.keep && !o.isSprite) o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); }); this.dome.dispose(); this.sunS.material.map.dispose(); this.sunS.material.dispose(); this.dust.material.dispose(); this.weather?.dispose(); this.pud?.dispose(); this.sun.shadow.map?.dispose(); freeTextures(); }
+  dispose() { this.group.traverse(o => { if (o.userData.keep && o.isInstancedMesh) { const g = o.geometry; g.index = null; for (const k of Object.keys(g.attributes)) if (k !== 'iOpen' && k !== 'iLum') g.deleteAttribute(k); g.dispose(); } if (o.geometry && !o.userData.keep && !o.isSprite) o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); }); this.dome.dispose(); this.sunS.material.map.dispose(); this.sunS.material.dispose(); this.dust.material.dispose(); this.weather?.dispose(); this.pud?.dispose(); this.lampT?.dispose(); this.sun.shadow.map?.dispose(); freeTextures(); }
 
   /* ---------- navigatie ---------- */
   buildNav() {

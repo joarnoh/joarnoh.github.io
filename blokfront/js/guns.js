@@ -256,9 +256,9 @@ const SH = { uAO: { value: null }, uLo: { value: new THREE.Vector3() }, uIn: { v
 export const wetGun = v => { SH.uDrop.value += (v - SH.uDrop.value) * .03; };
 let blank = null; const empty = () => blank ||= (() => { const t = new THREE.Data3DTexture(new Uint8Array(8), 2, 2, 2); t.format = THREE.RedFormat; t.needsUpdate = true; return t; })();
 const speck = () => { if (SH.uN.value) return SH.uN.value; const n = 128, d = new Uint8Array(n * n * 4); let r = 77; const q = () => (r = r * 16807 % 2147483647) / 2147483647, L = [4, 9, 21, 47].map(c => { const g = Float32Array.from({ length: c * c }, q); return (x, y) => { const a = x / n * c, b = y / n * c, i = a | 0, j = b | 0, u = a - i, v = b - j, s = u * u * (3 - 2 * u), t = v * v * (3 - 2 * v), G = (i, j) => g[(j % c) * c + i % c]; return (G(i, j) * (1 - s) + G(i + 1, j) * s) * (1 - t) + (G(i, j + 1) * (1 - s) + G(i + 1, j + 1) * s) * t; }; }); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const o = (y * n + x) * 4; d[o] = 255 * (L[0](x, y) * .5 + L[1](x, y) * .3 + L[2](x, y) * .2); d[o + 1] = 255 * (L[2](x, y) * .45 + L[3](x, y) * .35 + q() * .2); d[o + 2] = 255 * L[1](x, y); d[o + 3] = 255; } const t = new THREE.DataTexture(d, n, n); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return SH.uN.value = t; };
-function worn(m, kind) { // kind 0 painted metal, 1 plastic, 2 bare steel, 3 dark parts, 4 leather and cloth
+function worn(m, kind, U = SH) { // kind 0 painted metal, 1 plastic, 2 bare steel, 3 dark parts, 4 leather and cloth
   m.onBeforeCompile = p => {
-    Object.assign(p.uniforms, SH); if (!SH.uAO.value) SH.uAO.value = empty(); speck(); const own = kind < 4;
+    speck(); if (U !== SH) U.uN.value = SH.uN.value; if (!U.uAO.value) U.uAO.value = empty(); Object.assign(p.uniforms, U); const own = kind < 4;
     p.vertexShader = p.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 gP,gN;${own ? 'attribute float worn;varying float gW;' : 'uniform mat4 uG;'}`).replace('#include <project_vertex>', `#include <project_vertex>\n${own ? 'gP=position;gN=normal;gW=worn;' : 'vec4 gq=uG*modelMatrix*vec4(transformed,1.);gP=gq.xyz;gN=mat3(uG)*mat3(modelMatrix)*objectNormal;'}`);
     p.fragmentShader = p.fragmentShader.replace('#include <common>', `#include <common>\nprecision highp sampler3D;uniform sampler3D uAO;uniform sampler2D uN;uniform vec3 uLo,uIn;uniform float uK,uDrop;varying vec3 gP,gN;${own ? 'varying float gW;' : ''}float gA;
       float gO(vec3 n,float d,float l){vec3 q=(gP+n*d-uLo)*uIn;if(any(lessThan(q,vec3(0.)))||any(greaterThan(q,vec3(1.))))return 0.;return textureLod(uAO,q,l).r;}`)
@@ -276,8 +276,8 @@ function worn(m, kind) { // kind 0 painted metal, 1 plastic, 2 bare steel, 3 dar
   }; m.customProgramCacheKey = () => 'worn' + kind; return m;
 }
 // fills a coarse block of cells with everything the surface passes through
-function volume(list) {
-  const box = new THREE.Box3(); for (const g of list) { g.computeBoundingBox(); box.union(g.boundingBox); } box.expandByScalar(.02); const c = .0040, sz = box.getSize(new THREE.Vector3()), N = [sz.x, sz.y, sz.z].map(v => Math.max(4, Math.ceil(v / c))), d = new Uint8Array(N[0] * N[1] * N[2]), lo = box.min;
+function volume(list, c = .0040) {
+  const box = new THREE.Box3(); for (const g of list) { g.computeBoundingBox(); box.union(g.boundingBox); } box.expandByScalar(.02); const sz = box.getSize(new THREE.Vector3()), N = [sz.x, sz.y, sz.z].map(v => Math.max(4, Math.ceil(v / c))), d = new Uint8Array(N[0] * N[1] * N[2]), lo = box.min;
   for (const g of list) { const P = g.attributes.position.array, I = g.index?.array, n = I ? I.length : P.length / 3; for (let t = 0; t < n; t += 3) { const [a, b, e] = [0, 1, 2].map(k => (I ? I[t + k] : t + k) * 3), ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], vx = P[e] - P[a], vy = P[e + 1] - P[a + 1], vz = P[e + 2] - P[a + 2], m = Math.max(1, Math.ceil(Math.max(Math.hypot(ux, uy, uz), Math.hypot(vx, vy, vz)) / (c * .8))); for (let i = 0; i <= m; i++) for (let j = 0; j <= m - i; j++) { const u = i / m, w = j / m, x = (P[a] + ux * u + vx * w - lo.x) / c | 0, y = (P[a + 1] + uy * u + vy * w - lo.y) / c | 0, z = (P[a + 2] + uz * u + vz * w - lo.z) / c | 0; d[(z * N[1] + y) * N[0] + x] = 255; } } }
   const t = new THREE.Data3DTexture(d, ...N); t.format = THREE.RedFormat; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.unpackAlignment = 1; t.needsUpdate = true; return { t, lo: lo.clone(), inv: new THREE.Vector3(1 / (N[0] * c), 1 / (N[1] * c), 1 / (N[2] * c)) };
 }
@@ -285,6 +285,13 @@ export function shade(G, at) { SH.uK.value = G ? 1 : 0; if (!G) return; SH.uAO.v
 export function gunMats() {
   if (mats) return mats; const [normalMap, roughnessMap] = grain(), m = (roughness, metalness, k, o = {}) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness, metalness, normalMap, roughnessMap, normalScale: new THREE.Vector2(k, k), ...o });
   return mats = [worn(m(.62, .35, .30), 0), worn(m(.80, .0, .62), 1), worn(m(.36, .95, .20), 2), worn(m(.74, .15, .40), 3), new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: .04, metalness: .6, clearcoat: 1, clearcoatRoughness: .02 })];
+}
+// the same worn metal for things that stand in the world, with their own contact shadow
+export function fixedMats(geo, cell) {
+  const [normalMap, roughnessMap] = grain(), v = geo ? volume([geo], cell) : null, U = { uAO: { value: v?.t || null }, uLo: { value: v ? v.lo : new THREE.Vector3() }, uIn: { value: v ? v.inv : new THREE.Vector3(1, 1, 1) }, uG: { value: new THREE.Matrix4() }, uK: { value: v ? 1 : 0 }, uN: { value: null }, uDrop: { value: 0 } };
+  const m = (roughness, metalness, k) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness, metalness, normalMap, roughnessMap, normalScale: new THREE.Vector2(k, k), envMapIntensity: 1.7 });
+  const L = [worn(m(.56, .55, .34), 0, U), worn(m(.80, 0, .62), 1, U), worn(m(.32, .96, .22), 2, U), worn(m(.62, .45, .40), 3, U)];
+  return L;
 }
 export const cloth = () => cloth.m || (cloth.m = [worn(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .95, metalness: 0, normalMap: weave(), normalScale: new THREE.Vector2(.7, .7) }), 4), worn(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .82, metalness: 0, normalMap: gunMats()[1].normalMap, normalScale: new THREE.Vector2(.75, .75) }), 4)]);
 function weave() { const n = 128, N = new Uint8Array(n * n * 4), h = (x, y) => { const a = x & 7, b = y & 7, o = ((x >> 3) + (y >> 3)) & 1; return o ? Math.sin(a / 8 * Math.PI) : Math.sin(b / 8 * Math.PI) * .8; }; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const dx = h(x + 1, y) - h(x - 1 & 127, y), dy = h(x, y + 1) - h(x, y - 1 & 127), l = Math.hypot(dx, dy, 1.2); N.set([128 - dx / l * 127, 128 - dy / l * 127, 128 + 1.2 / l * 127, 255], (y * n + x) * 4); } const t = new THREE.DataTexture(N, n, n); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(2.4, 2.4); t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t; }
