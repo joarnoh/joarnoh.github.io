@@ -71,7 +71,7 @@ const FX = {
   holster(d, t) { kit(d, t, 'cloth', { vol: .5 }); kit(d, t + .05, 'holster', { vol: .55, rate: .92 }); }, swap(d, t) { kit(d, t, 'holster', { vol: .9 }); kit(d, t + .16, 'dry', { vol: .35, rate: .8 }); },
   step(d, t, k, o) { const s = Math.max(0, SURFACES.indexOf(k)), i = pick('st' + s, 8); clip(d, t, 'steps', SOUND.steps[s * 8 + i], { rate: (.93 + Math.random() * .12) * (o?.run ? 1.03 : .97) }); },
   jump(d, t) { kit(d, t, 'cloth', { vol: .8, rate: 1.2 }); hiss(d, t, .1, 500, 1, .16, 'bandpass', 1100); },
-  land(d, t, k) { const s = Math.max(0, SURFACES.indexOf(k)) * 8; clip(d, t, 'steps', SOUND.steps[s + 2], { rate: .8, vol: 1.3 }); clip(d, t + .035, 'steps', SOUND.steps[s + 5], { rate: .86, vol: 1 }); tone(d, t, .14, 95, 42, .7); kit(d, t + .02, 'cloth', { vol: .5 }); },
+  land(d, t, k) { const s = Math.max(0, SURFACES.indexOf(k)) * 8; clip(d, t, 'steps', SOUND.steps[s + 2], { rate: .84, vol: .8 }); clip(d, t + .035, 'steps', SOUND.steps[s + 5], { rate: .88, vol: .6 }); kit(d, t + .02, 'cloth', { vol: .5 }); },
   slide(d, t, k) { hiss(d, t, .75, k === 'metal' ? 2600 : 1500, .7, .34, 'bandpass', 380, .04); hiss(d, t, .6, 420, .6, .4, 'lowpass', 120, .03); kit(d, t, 'cloth', { vol: .7 }); },
   hit(d, t) { hiss(d, t, .022, 3400, 2.2, .5); tone(d, t, .028, 1250, 900, .1, 'triangle'); },
   head(d, t) { hiss(d, t, .02, 5200, 2, .55); tone(d, t, .12, 2650, 2600, .1); tone(d, t, .09, 3980, 3900, .05); },

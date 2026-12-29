@@ -7,7 +7,8 @@ Serve this folder with any static web server and open `index.html`, for example 
 
 ## What is in it
 - **Modes:** Team deathmatch, Free for all, Elimination (rounds with one life), Control (hold the centre) and Practice.
-- **Maps:** Timber Yard (rain), Crosstown (sunset with showers), Outpost Zero (snow) and Dustfall (blowing sand).
+- **Maps:** four shoot houses of OSB and timber on wet earth: Timber Yard (rain), The Maze (low sun), High Deck (morning fog, two storeys) and Night Shift (floodlights, rain).
+- **Falls:** `js/fall.js` simulates a falling body. How it reacts to a wound in the leg, arm, chest, belly, head or back was trained with `tools/train.mjs` (about 330,000 falls).
 - **Equipment:** seven weapons with their own sights, lasers and reticle (including the belt-fed Anvil 100 and the compact Swallow 45), frag grenades and one of flashbang, smoke, field injector or armour plate.
 - **Play together:** rooms with an invite code, inside the Claude version of the game.
 - **Controls:** mouse and keyboard, or touch with a button layout you can move and resize.

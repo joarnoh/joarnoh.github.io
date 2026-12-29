@@ -3,7 +3,7 @@ import * as THREE from '../lib/three.module.min.js';
 import { canvasTex } from './geom.js';
 import { OUTFITS, WEAPONS } from './config.js';
 import { gearGeo, gearMat } from './gear.js';
-import { gunGeo, gunMats, cloth, allMats, environment, reticle, shade } from './guns.js';
+import { gunGeo, gunMats, cloth, allMats, environment, reticle, shade, wetGun } from './guns.js';
 import { Hand, OPEN, grasp, solidOf, lerpPose } from './hands.js';
 import { grips, MOVES, knob, lift } from './grips.js';
 
@@ -102,7 +102,7 @@ const fit = this.fit?.(id) || {}, G = this.G = gunGeo(id, skin, fit.sight, fit.l
 
   // s: {ads, sprint, slide, crouch, speed, ground, dx, dy, reload(0..1 of -1), lit}
   update(s, dt) {
-    if (!this.def) return;
+    if (!this.def) return; wetGun(s.rain ? s.rain * (s.lit2 ?? 1) : 0);
     const w = this.w, busy = s.reload >= 0;
     this.ads = clamp(this.ads + (s.ads ? dt : -dt) / w.adsT); const A = ease(this.ads);
     this.spr = damp(this.spr, s.sprint ? 1 : 0, 11, dt); this.sld = damp(this.sld, s.slide ? 1 : 0, 12, dt);
@@ -152,7 +152,7 @@ const fit = this.fit?.(id) || {}, G = this.G = gunGeo(id, skin, fit.sight, fit.l
     this.glow.intensity = fk * this.flS * 2.4; if (this.glow.intensity) this.glow.position.set(...this.def.muzzle).applyQuaternion(this.g.quaternion).add(this.g.position);
     for (const m of this.smoke) if (m.visible) { m.t += dt; const k = m.t / m.l; if (k >= 1) { m.visible = false; continue; } m.position.addScaledVector(m.v, dt); m.v.multiplyScalar(1 - dt * 3); m.v.y += dt * .1; m.scale.setScalar(.035 + k * .13); m.material.opacity = .24 * (1 - k) ** 1.5; }
     const vis = this.def.holo ? clamp((this.ads - .55) * 2.4) : 0; this.ret.visible = vis > 0 && !busy; this.ret.material.opacity = vis; this.ret.position.set(0, 0, -.3);
-    this.lit = damp(this.lit, s.lit ? 1 : .22, 7, dt); const dull = this.dull || 1; this.sun.intensity = 3.4 * this.lit * dull; this.hemi.intensity = .35 + .35 * this.lit; this.fill.intensity = .5 + this.lit; for (const m of allMats()) m.envMapIntensity = (.5 + .6 * this.lit) * (dull < 1 ? .72 : 1);
+    this.lit = damp(this.lit, s.lit ? 1 : .22, 7, dt); const dull = this.dull || 1; this.sun.intensity = 3.4 * this.lit * dull; this.hemi.intensity = (.35 + .35 * this.lit) * (dull < .3 ? .55 : 1); this.fill.intensity = (.5 + this.lit) * (dull < .3 ? .45 : 1); for (const m of allMats()) m.envMapIntensity = (.5 + .6 * this.lit) * (dull < .3 ? .30 : dull < 1 ? .72 : 1);
     this.hide = !!this.def.zoom && this.ads > .82; this.g.visible = !this.hide; this.g.updateMatrixWorld(true); shade(this.G, this.g.matrixWorld);
     for (const c of this.shells) if (c.visible) { c.t += dt; c.v.y -= 5.6 * dt; c.position.addScaledVector(c.v, dt); c.rotation.x += c.w.x * dt; c.rotation.y += c.w.y * dt; c.rotation.z += c.w.z * dt; if (c.t > .8) c.visible = false; }
   }

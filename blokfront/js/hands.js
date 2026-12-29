@@ -23,7 +23,7 @@ function chain(i, a, out) { // points of one finger or the thumb in hand space
 
 /* ---- the mesh, made once ---- */
 let base = null;
-export function handGeo(fine = true) {
+export function handGeo(fine = .0020) {
   if (base) return base; const rest = F.map((d, i) => chain(i, [0, .10, .06, .04], [])), th = chain(4, [0, 0, 0, .04, .04], []), A = v => [v.x, v.y, v.z], R = rest.map(c => c.map(A)), T = th.map(A);
   const pads = [[[-.012, -.001, -.004], R[0][0], .0135, .0118], [[-.003, .001, -.004], R[1][0], .0135, .0122], [[.006, 0, -.004], R[2][0], .0135, .0118], [[.013, -.002, -.004], R[3][0], .013, .0108], [[.020, -.0085, -.014], [.0275, -.0075, -.058], .013, .0118], [[-.013, -.008, -.012], T[1], .0135, .0128], [[-.022, -.004, -.060], [.018, -.005, -.056], .0115, .0110]], wr = [[0, 0, .012], [0, 0, -.006], .0215, .0205];
   const digit = (x, y, z, P, r) => { let d = 9; for (let k = 0; k < 3; k++) d = Math.min(d, cap(x, y, z, P[k], P[k + 1], r[k], r[k + 1])); return d; };
@@ -48,7 +48,7 @@ export function handGeo(fine = true) {
     if (m === 0 && y < -.0105 && z < 0) m = 1; return [h, m];
   };
   const f = (x, y, z) => { const d = f0(x, y, z); if (d > .006 || d < -.006) return d; return d - relief(x, y, z)[0] + Math.sin(x * 390 + y * 210) * Math.sin(z * 330 - y * 260) * .00022; };
-  const mask = [], g = skin(f, [-.104, -.052, -.202], [.046, .034, .040], fine ? .0020 : .0026, (p, ao) => { const m = relief(...p)[1]; mask.push(m, ao); return [1, 1, 1]; });
+  const mask = [], g = skin(f, [-.104, -.052, -.202], [.046, .034, .040], fine, (p, ao) => { const m = relief(...p)[1]; mask.push(m, ao); return [1, 1, 1]; });
   // which bones move a point
   const P = g.attributes.position, si = [], sw = []; for (let v = 0; v < P.count; v++) {
     const x = P.getX(v), y = P.getY(v), z = P.getZ(v), [, i] = near(x, y, z), D = i < 4 ? F[i] : TH, c = i < 4 ? R[i] : T, a = c[0], b = c[1], ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], l = Math.hypot(ux, uy, uz), s0 = ((x - a[0]) * ux + (y - a[1]) * uy + (z - a[2]) * uz) / l, o = 1 + i * 3; // distance past the knuckle
@@ -71,6 +71,13 @@ function sleeve(col, band) { // from the wrist (origin) backwards along +z
   return sleeves[key] = g;
 }
 
+// the same hand with fewer points, bent once and for all around a grip: for the operators in the field
+export function bakedHand(side, col) {
+  const keep = base; base = null; const B = handGeo(.0066); base = keep; const h = new Hand('right'), s = side === 'left' ? -1 : 1, box = solidOf([[0, 0, .0, .0155, .06, .021, 0, .007]], 1), g = grasp('right', [.011, 0, .017], [-.75, 0, -.66], [.66, 0, -.75], box, { th: [1.1, -.05], thMax: [.9, .9, .8] }); h.set(g.a);
+  const inv = [], M = new THREE.Matrix4(); { const r = new Hand('right'); r.bones[0].updateMatrixWorld(true); for (const b of r.bones) inv.push(b.matrixWorld.clone().invert()); } h.bones[0].updateMatrixWorld(true); const mats = h.bones.map((b, i) => M.clone().multiplyMatrices(b.matrixWorld, inv[i])), P = B.g.attributes.position, N = B.g.attributes.normal, si = B.g.attributes.skinIndex, sw = B.g.attributes.skinWeight, n = P.count, p = new Float32Array(n * 3), q = new Float32Array(n * 3), c = new Float32Array(n * 3), v = V(), a = V(), d = V(), C = [rgb(col), rgb('#2a2826'), rgb('#17181a')];
+  for (let i = 0; i < n; i++) { a.set(0, 0, 0); d.set(0, 0, 0); for (let k = 0; k < 4; k++) { const w = sw.array[i * 4 + k]; if (!w) continue; const m = mats[si.array[i * 4 + k]]; v.fromBufferAttribute(P, i).applyMatrix4(m); a.addScaledVector(v, w); v.fromBufferAttribute(N, i).transformDirection(m); d.addScaledVector(v, w); } d.normalize(); p.set([a.x * s, a.y, a.z], i * 3); q.set([d.x * s, d.y, d.z], i * 3); const k = C[B.mask[i * 2]], o = B.mask[i * 2 + 1]; c.set([k[0] * o, k[1] * o, k[2] * o], i * 3); }
+  const g2 = new THREE.BufferGeometry(); g2.setAttribute('position', new THREE.BufferAttribute(p, 3)); g2.setAttribute('normal', new THREE.BufferAttribute(q, 3)); g2.setAttribute('color', new THREE.BufferAttribute(c, 3)); const ix = [...B.g.index.array]; if (s < 0) for (let i = 0; i < ix.length; i += 3) [ix[i + 1], ix[i + 2]] = [ix[i + 2], ix[i + 1]]; g2.setIndex(ix); return g2;
+}
 export class Hand {
   constructor(side) {
     this.s = side === 'left' ? -1 : 1; this.root = new THREE.Group(); this.root.scale.x = this.s; const B = this.bones = [new THREE.Bone()]; this.pose = [...OPEN];

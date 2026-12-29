@@ -32,7 +32,7 @@ export class Brain {
       const es = this.g.fighters.filter(o => o.alive && o.team !== this.f.team);
       if (es.length) { const o = es[Math.random() * es.length | 0]; to = V.set(o.p.x + rnd(-9, 9), o.p.y, o.p.z + rnd(-9, 9)).clone(); }
     }
-    if (!to) to = n.good[Math.random() * n.good.length | 0];
+    if (!to) { const hi = n.high ||= n.good.filter(i => n.Y[i] > 2); to = hi.length && Math.random() < .3 ? hi[Math.random() * hi.length | 0] : n.good[Math.random() * n.good.length | 0]; }
     this.path = w.path(this.f.p, to); this.pi = this.tries ? 0 : 1; this.goalT = 14;
   }
 

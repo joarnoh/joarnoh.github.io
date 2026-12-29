@@ -79,6 +79,7 @@ function canvasTex(draw, size = 256) {
 const mats = {};
 export function material(kind) {
   if (mats[kind]) return mats[kind];
+  if (kind === 'gun') return mats[kind] = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .46, metalness: .42 });
   if (kind === 'model') return mats[kind] = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .82, metalness: 0 });
 }
 export { canvasTex };

@@ -15,8 +15,23 @@ export class World {
   // builds everything in small portions and reports how far it is (0 to 1)
   static *steps(map, gl, low, sky) {
     const w = new World(map, low); yield .02; for (const k of new Set(map.items.filter(b => !b.hidden).map(b => b.tex))) { if (k !== 'glow') surface(k, low); yield .06; }
-    yield* w.buildProbes(); yield* w.buildMeshes(); w.buildLight(); yield .86; w.buildSky(gl, sky); yield .92; w.buildNav(); yield .98; w.weather = new Weather(w); w.group.add(w.weather.group); return w;
+    w.buildWater(); yield* w.buildProbes(); yield* w.buildMeshes(); w.buildLight(); yield .86; w.buildSky(gl, sky); yield .92; w.buildNav(); yield .98; w.weather = new Weather(w); w.group.add(w.weather.group); return w;
   }
+  /* Puddles: low ground fills with water, less so under a roof; wheel tracks run across the yard and hold water too. */
+  buildWater() {
+    const [amount, seed] = this.map.water || [0, 1], n = 512, H = this.half + 6, W = this.water = new Float32Array(n * n), px = new Uint8Array(n * n * 4), roof = new Uint8Array(n * n); this.wH = H; const at = v => Math.max(0, Math.min(n - 1, Math.round((v + H) / (2 * H) * n)));
+    for (const b of this.map.items) { if (b.y < 2 || b.rot || b.w < 2.4 || b.d < 2.4) continue; for (let j = at(b.z - b.d / 2 + .3); j < at(b.z + b.d / 2 - .3); j++) for (let i = at(b.x - b.w / 2 + .3); i < at(b.x + b.w / 2 - .3); i++) roof[j * n + i] = 1; }
+    const hash = (i, j) => { const s = Math.sin(i * 127.1 + j * 311.7 + seed * 7.3) * 43758.5453; return s - Math.floor(s); }, vn = (x, y) => { const i = Math.floor(x), j = Math.floor(y); let u = x - i, v = y - j; u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v); return (hash(i, j) * (1 - u) + hash(i + 1, j) * u) * (1 - v) + (hash(i, j + 1) * (1 - u) + hash(i + 1, j + 1) * u) * v; };
+    const tracks = [[0, 1, 5.5, .11, 0], [1, 1, 4.5, .13, 2], [0, -1, 6, .09, 4]];
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+      const x = i / n * 2 * H - H, z = j / n * 2 * H - H, f = vn(x * .16, z * .16) * .52 + vn(x * .37 + 9, z * .37) * .29 + vn(x * .9, z * .9 + 5) * .19; let low = (f - (1 - amount)) * 5.2, rut = 0, ridge = 0;
+      for (const [ax, sg, A, w, o] of tracks) { const l = ax ? x : z, q = ax ? z : x, c = sg * (this.half * .42) + Math.sin(l * w + o + seed) * A; for (const e of [-.78, .78]) { const d = Math.abs(q - c - e + (vn(l * .8, e * 9) - .5) * .16); rut = Math.max(rut, Math.max(0, 1 - d / .24)); ridge = Math.max(ridge, Math.max(0, 1 - Math.abs(d - .30) / .13)); } }
+      low = Math.max(0, Math.min(1, low)); low = Math.max(low, rut * (.10 + .75 * Math.max(0, vn(x * .22 + 3, z * .22 + 8) - .30))); if (roof[j * n + i]) low *= .0; W[j * n + i] = low; const hgt = Math.max(0, Math.min(1, .5 - rut * .34 + ridge * .20 - low * .25 + (vn(x * 2.2, z * 2.2) - .5) * .22)); px.set([low * 255, hgt * 255, roof[j * n + i] * 255, 255], (j * n + i) * 4);
+    }
+    const t = this.pud = new THREE.DataTexture(px, n, n); t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true;
+  }
+  // depth of the water at a place, 0 to 1
+  depth(x, z) { const n = 512, H = this.wH, i = Math.round((x + H) / (2 * H) * n), j = Math.round((z + H) / (2 * H) * n); return i < 0 || j < 0 || i >= n || j >= n ? 0 : this.water[j * n + i]; }
   /* How open a spot is to the sky, on a coarse grid; makes rooms darker the deeper you go in. */
   *buildProbes() {
     const H = this.half + 2, n = this.pn = H * 2 + 1, hs = this.ph = [.4, 1.9, 4.2, 6]; this.probe = new Float32Array(n * n * 4).fill(1); this.pH = H; const o = new THREE.Vector3(), d = new THREE.Vector3(), D = []; for (let i = 0; i < 16; i++) { const y = .1 + .88 * (i + .5) / 16, r = Math.sqrt(1 - y * y), a = i * 2.39996; D.push([Math.cos(a) * r + 1e-4, y, Math.sin(a) * r + 1e-4]); }
@@ -101,7 +116,7 @@ export class World {
   under(x, z, y) {
     if (!this.tops) { const G = this.G; this.tops = Array.from({ length: G * G }, () => []); for (const b of this.map.items) { if (b.rot || b.w < .3 && b.d < .3) continue; for (let i = this.ci(b.x - b.w / 2); i <= this.ci(b.x + b.w / 2); i++) for (let j = this.ci(b.z - b.d / 2); j <= this.ci(b.z + b.d / 2); j++) this.tops[j * G + i].push(b); } }
     let best = null, t = -9; for (const b of this.tops[this.ci(z) * this.G + this.ci(x)]) { const h = b.y + b.h; if (h > y + .12 || h < y - .3 || h < t || Math.abs(x - b.x) > b.w / 2 || Math.abs(z - b.z) > b.d / 2) continue; if (h > t || !b.hidden) { best = b; t = h; } }
-    return best ? sound(best, true, this.map) : SND[this.map.step] || 'concrete';
+    const k = best ? sound(best, true, this.map) : SND[this.map.step] || 'concrete'; return k === 'mud' && this.depth(x, z) > .24 ? 'water' : k;
   }
   sideOf(i) { return i < 0 ? 'concrete' : sound(this.solids[i], false, this.map); }
   roofed(p) { return this.ray(p, UPW, 7).t < 6.9 ? 1 : 0; }
@@ -186,7 +201,7 @@ export class World {
   }
 
   buildLight() {
-    const M = this.map; land.uDust.value.set(M.dust || '#8a7a66'); land.uUp.value = M.creep || .7; land.uSnow.value = M.weather === 'snow' ? 1 : 0; land.uWet.value = M.weather === 'rain' ? .7 : M.wet || 0;
+    const M = this.map; land.uPud.value = this.pud; land.uHalf.value = this.wH; land.uDust.value.set(M.dust || '#8a7a66'); land.uUp.value = M.creep || .7; land.uSnow.value = M.weather === 'snow' ? 1 : 0; land.uWet.value = M.weather === 'rain' ? .7 : M.wet || 0;
     const L = this.map.light, H = this.half;
     this.hemi = new THREE.HemisphereLight(L.sky, L.ground, L.hemi * (this.low ? 1 : .16));
     const s = this.sun = new THREE.DirectionalLight(L.sun, L.power);
@@ -202,7 +217,7 @@ export class World {
     const p = new Float32Array(1500).map((_, i) => i % 3 === 1 ? rnd() * 5 + .2 : (rnd() * 2 - 1) * this.half), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); this.dust = new THREE.Points(g, new THREE.PointsMaterial({ color: '#fff1d0', size: .018, transparent: true, opacity: .5, depthWrite: false })); this.dust.frustumCulled = false; if (!this.low && !this.map.weather) this.group.add(this.dust);
   }
   tick(dt, cam) {
-    this.time = (this.time || 0) + dt; this.sky(dt, cam); const F = Math.sin(this.time * 23) * Math.sin(this.time * 7.3) * Math.sin(this.time * 3.1); flick.value = F > .32 ? .12 : 1; this.weather?.update(dt, cam, this.rain, this.gust); this.sunS.position.copy(cam).addScaledVector(this.sunDir, 170); const seen = this.ray(cam, this.sunDir, 90).t >= 89 ? 1 : 0; this.sunS.material.opacity += (seen - this.sunS.material.opacity) * Math.min(1, dt * 9);
+    this.time = (this.time || 0) + dt; land.uTime.value = this.time % 600; this.sky(dt, cam); land.uRain.value = this.weather?.group.visible === false ? 0 : this.rain || 0; const F = Math.sin(this.time * 23) * Math.sin(this.time * 7.3) * Math.sin(this.time * 3.1); flick.value = F > .32 ? .12 : 1; this.weather?.update(dt, cam, this.rain, this.gust); this.sunS.position.copy(cam).addScaledVector(this.sunDir, 170); const seen = this.ray(cam, this.sunDir, 90).t >= 89 ? 1 : 0; this.sunS.material.opacity += (seen - this.sunS.material.opacity) * Math.min(1, dt * 9);
     const p = this.dust.geometry.attributes.position; if (!this.low && (this.odd = !this.odd)) { dt *= 2; for (let i = 0; i < p.count; i++) { p.array[i * 3] += Math.sin(this.time * .4 + i) * dt * .12 + dt * .05; p.array[i * 3 + 1] += Math.cos(this.time * .3 + i * 2) * dt * .05; if (p.array[i * 3] > this.half) p.array[i * 3] = -this.half; } p.needsUpdate = true; }
   }
   // weather in motion: gusts and showers swell and fade, and drive trees, rain, wet ground and sound together
@@ -215,7 +230,7 @@ export class World {
   detail(cam) { for (const o of this.group.children) { const R = o.userData.range, L = o.userData.lod; if (!R && !L) continue; const d = o.userData.mid.distanceTo(cam); o.visible = (!R || d < R) && (!L || (d > L[0]) === !!L[1]); } }
   setLow(low) { if (this.low === low) return; this.low = low; this.group.traverse(o => { if (o.userData.tex) o.material = surface(o.userData.tex, low); }); this.hemi.intensity = this.map.light.hemi * (low ? 1 : .16); }
 
-  dispose() { this.group.traverse(o => { if (o.userData.keep && o.isInstancedMesh) { const g = o.geometry; g.index = null; for (const k of Object.keys(g.attributes)) if (k !== 'iOpen' && k !== 'iLum') g.deleteAttribute(k); g.dispose(); } if (o.geometry && !o.userData.keep && !o.isSprite) o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); }); this.dome.dispose(); this.sunS.material.map.dispose(); this.sunS.material.dispose(); this.dust.material.dispose(); this.weather?.dispose(); this.sun.shadow.map?.dispose(); freeTextures(); }
+  dispose() { this.group.traverse(o => { if (o.userData.keep && o.isInstancedMesh) { const g = o.geometry; g.index = null; for (const k of Object.keys(g.attributes)) if (k !== 'iOpen' && k !== 'iLum') g.deleteAttribute(k); g.dispose(); } if (o.geometry && !o.userData.keep && !o.isSprite) o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); }); this.dome.dispose(); this.sunS.material.map.dispose(); this.sunS.material.dispose(); this.dust.material.dispose(); this.weather?.dispose(); this.pud?.dispose(); this.sun.shadow.map?.dispose(); freeTextures(); }
 
   /* ---------- navigatie ---------- */
   buildNav() {

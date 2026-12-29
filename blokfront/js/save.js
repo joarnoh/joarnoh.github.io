@@ -18,7 +18,7 @@ function load() {
   if (d.name === 'Speler') d.name = 'Player';
   if (!OUTFITS[d.outfit]) d.outfit = 'rekruut'; if (!GUNSKINS[d.gunskin]) d.gunskin = 'staal';
   if (!WEAPONS[d.weapon] || WEAPONS[d.weapon].side || WEAPONS[d.weapon].level > d.level) d.weapon = 'wesp';
-  if (!MODES[d.last.mode]) d.last.mode = 'tdm'; if (!LEVELS[d.last.bots]) d.last.bots = 'normal'; if (!['arena', 'city', 'base', 'desert'].includes(d.last.map)) d.last.map = 'arena';
+  if (!MODES[d.last.mode]) d.last.mode = 'tdm'; if (!LEVELS[d.last.bots]) d.last.bots = 'normal'; if (!['arena', 'maze', 'tower', 'night'].includes(d.last.map)) d.last.map = 'arena';
   return d;
 }
 export const save = load();

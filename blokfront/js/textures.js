@@ -108,10 +108,23 @@ function maps(k) { if (tex[k]) return tex[k]; const [n, str, rough, fn, , wet] =
 export const flick = { value: 1 };
 // One set of rules for every surface, so ground, walls and objects run into each other: large stains, earth, sand or snow
 // creeping up from the ground, wetness and puddles from the rain, snow on everything that lies open to the sky.
-export const land = { uDust: { value: new THREE.Color('#8a7a66') }, uUp: { value: .8 }, uWet: { value: 0 }, uSnow: { value: 0 }, uFl: flick };
+export const land = { uDust: { value: new THREE.Color('#8a7a66') }, uUp: { value: .8 }, uWet: { value: 0 }, uSnow: { value: 0 }, uFl: flick, uPud: { value: null }, uHalf: { value: 40 }, uTime: { value: 0 }, uRain: { value: 0 } };
 // the noise is a small picture: one lookup instead of a lot of arithmetic per pixel
 const stain = () => { if (stain.t) return stain.t; const n = 256, A = noise(n, 32, 3), px = new Uint8Array(n * n), lo = Math.min(...A), hi = Math.max(...A); for (let i = 0; i < n * n; i++) px[i] = (A[i] - lo) / (hi - lo) * 255; const t = stain.t = new THREE.DataTexture(px, n, n, THREE.RedFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.unpackAlignment = 1; t.needsUpdate = true; return t; };
+export const stainTex = () => stain();
 const NOISE = 'uniform sampler2D uN;float vn(vec2 p){return clamp((texture2D(uN,p*.03125).r-.5)*1.25+.5,0.,1.);}';
+// water on the earth: how deep it stands comes from a small map of the whole yard, the exact shore from the relief of the mud itself
+const WATER = `
+      vec2 pU=(vW.xz+uHalf)/(2.*uHalf);vec4 pd=texture2D(uPud,pU);float hg=clamp((texture2D(roughnessMap,vRoughnessMapUv).g-.18)*1.38,0.,1.);float lvl=pd.r*1.55-.10-hg*.50-(n2-.5)*.10;
+      gPool=smoothstep(.0,.035,lvl)*wUp;float deep=clamp(lvl*1.5,0.,1.),damp=smoothstep(-.42,.0,lvl)*wUp;gDamp=damp;
+      diffuseColor.rgb*=1.-damp*.40;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.060,.046,.033)*(.55+.45*wao),gPool*(.45+.5*deep));
+      float shore=gPool*(1.-smoothstep(.0,.10,lvl));diffuseColor.rgb+=vec3(.05,.042,.032)*shore*.25;`;
+const RIPPLE = `
+      vec2 rN=vec2(0.);if(gPool>.01){vec2 w=vW.xz;rN+=(vec2(vn(w*3.1+uTime*.35),vn(w*3.1+9.-uTime*.31))-.5)*.030;
+        if(uRain>.05)for(int k=0;k<3;k++){float kf=float(k);vec2 q=w*(1.9+kf*.83)+kf*17.3,id=floor(q),f=fract(q);float h=fract(sin(dot(id,vec2(12.99,78.23))+kf*3.1)*43758.5),tt=uTime*(.9+h*.4)+h*7.;float cy=floor(tt);tt-=cy;vec2 o=.25+.5*fract(sin(vec2(dot(id+cy,vec2(27.1,61.7)),dot(id+cy,vec2(113.5,17.3))))*43758.5);vec2 d=f-o;float l=length(d),e=exp(-pow((l-tt*.42)*26.,2.))*(1.-tt)*(1.-tt)*step(h,uRain*.95);rN+=d/(l+.001)*sin((l-tt*.42)*70.)*e*.55;}
+      }
+      vec2 px=vec2(1.2/512.,0.);vec2 gr=vec2(texture2D(uPud,pUv()+px).g-texture2D(uPud,pUv()-px).g,texture2D(uPud,pUv()+px.yx).g-texture2D(uPud,pUv()-px.yx).g);
+      vec3 upN=normalize((viewMatrix*vec4(-gr.x*1.6*(1.-gPool)+rN.x,1.,-gr.y*1.6*(1.-gPool)+rN.y,0.)).xyz);normal=normalize(mix(normalize(normal+upN*.9-normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz)*.9),upN,gPool*.985));`;
 export const weathered = (m, o = {}) => {
   const old = m.onBeforeCompile, inst = !!o.inst; m.onBeforeCompile = (s, r) => {
     old?.call(m, s, r); Object.assign(s.uniforms, land); s.uniforms.uN = { value: stain() }; s.vertexShader = (inst ? 'attribute float iOpen;attribute vec3 iLum;' : 'attribute vec4 lamp;attribute float open;uniform float uFl;varying vec3 vLamp;') + 'varying vec3 vW;varying vec3 vWN;varying float vO;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n' + (inst ? 'mat4 wm=modelMatrix*instanceMatrix;vW=(wm*vec4(position,1.)).xyz;vWN=normalize(mat3(wm)*normal);vO=iOpen;' : 'vLamp=lamp.rgb*(1.-lamp.a*(1.-uFl));vW=(modelMatrix*vec4(position,1.)).xyz;vWN=normal;vO=open;'));
@@ -125,13 +138,18 @@ export const weathered = (m, o = {}) => {
       float snowK=uSnow*wUp*out_*smoothstep(.12,.42,nn+vWN.y-.9);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.74,.79,.86)*max(wao,.55)*(.72+.45*dot(texture2D(map,vW.xz*.21).rgb,vec3(.333))),snowK*.9);`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,mix(.42,.07,pool),wetK*(wUp*.8+wSide*.35));roughnessFactor=mix(roughnessFactor,.85,snowK);')
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal=normalize(mix(normal,normalize(vNormal)*(gl_FrontFacing?1.:-1.),clamp(pool*.92+snowK*.6,0.,1.)));');
+    if (o.ground) { // earth: puddles take the place of the general wetness
+      s.fragmentShader = 'uniform sampler2D uPud;uniform float uHalf,uTime,uRain;float gPool,gDamp;vec2 pUv();\n' + s.fragmentShader.replace('float wetK=uWet*out_;', WATER + '\nfloat wetK=uWet*out_*.26;').replace('float pool=wetK*wUp*smoothstep(.5,.64,nn);', 'float pool=0.;')
+        .replace('float snowK=', 'float snowK=0.*').replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>').replace('roughnessFactor=mix(roughnessFactor,.85,snowK);', 'roughnessFactor=mix(mix(max(roughnessFactor,.58),.44,gDamp*.7),.035,gPool);').replace('clamp(pool*.92+snowK*.6,0.,1.)));', '0.));' + RIPPLE).replace('#include <dithering_fragment>', '#include <dithering_fragment>\ngl_FragColor.a=1.-gPool*.9;');
+      s.fragmentShader = s.fragmentShader.replace('void main() {', 'vec2 pUv(){return (vW.xz+uHalf)/(2.*uHalf);}\nvoid main() {');
+    }
     if (o.bare) s.fragmentShader = s.fragmentShader.replace('(.72+.45*dot(texture2D(map,vW.xz*.21).rgb,vec3(.333)))', '1.');
     if (!inst) s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=vLamp*diffuseColor.rgb;');
-  }; m.customProgramCacheKey = () => 'we' + (inst ? 1 : 0) + (o.key || '') + (o.mask ?? 'n'); return m;
+  }; m.customProgramCacheKey = () => 'we' + (o.ground ? 'g' : '') + (inst ? 1 : 0) + (o.key || '') + (o.mask ?? 'n'); return m;
 };
-const lit = m => weathered(m);
+const lit = (m, k) => weathered(m, k === 'mud' ? { ground: 1 } : {});
 export function surface(k, low, plain) {
-  if (plain) return raw(k, low); const key = 'L' + k + (low ? '-' : ''); return mats[key] || (mats[key] = k === 'glow' ? raw(k, low) : lit(raw(k, low).clone()));
+  if (plain) return raw(k, low); const key = 'L' + k + (low ? '-' : ''); return mats[key] || (mats[key] = k === 'glow' ? raw(k, low) : low ? weathered(raw(k, low).clone()) : lit(raw(k, low).clone(), k));
 }
 function raw(k, low) {
   const key = k + (low ? '-' : ''); if (mats[key]) return mats[key];

@@ -252,14 +252,15 @@ function grain() { // fijne korrel met krasjes: hoogtekaart naar normaalkaart, p
   return [N, R].map(d => { const t = new THREE.DataTexture(d, n, n); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true; return t; });
 }
 // Contact shadow, wear and dust are worked out per pixel: a small 3D picture of the weapon tells how enclosed every point is.
-const SH = { uAO: { value: null }, uLo: { value: new THREE.Vector3() }, uIn: { value: new THREE.Vector3(1, 1, 1) }, uG: { value: new THREE.Matrix4() }, uK: { value: 0 }, uN: { value: null } };
+const SH = { uAO: { value: null }, uLo: { value: new THREE.Vector3() }, uIn: { value: new THREE.Vector3(1, 1, 1) }, uG: { value: new THREE.Matrix4() }, uK: { value: 0 }, uN: { value: null }, uDrop: { value: 0 } };
+export const wetGun = v => { SH.uDrop.value += (v - SH.uDrop.value) * .03; };
 let blank = null; const empty = () => blank ||= (() => { const t = new THREE.Data3DTexture(new Uint8Array(8), 2, 2, 2); t.format = THREE.RedFormat; t.needsUpdate = true; return t; })();
 const speck = () => { if (SH.uN.value) return SH.uN.value; const n = 128, d = new Uint8Array(n * n * 4); let r = 77; const q = () => (r = r * 16807 % 2147483647) / 2147483647, L = [4, 9, 21, 47].map(c => { const g = Float32Array.from({ length: c * c }, q); return (x, y) => { const a = x / n * c, b = y / n * c, i = a | 0, j = b | 0, u = a - i, v = b - j, s = u * u * (3 - 2 * u), t = v * v * (3 - 2 * v), G = (i, j) => g[(j % c) * c + i % c]; return (G(i, j) * (1 - s) + G(i + 1, j) * s) * (1 - t) + (G(i, j + 1) * (1 - s) + G(i + 1, j + 1) * s) * t; }; }); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const o = (y * n + x) * 4; d[o] = 255 * (L[0](x, y) * .5 + L[1](x, y) * .3 + L[2](x, y) * .2); d[o + 1] = 255 * (L[2](x, y) * .45 + L[3](x, y) * .35 + q() * .2); d[o + 2] = 255 * L[1](x, y); d[o + 3] = 255; } const t = new THREE.DataTexture(d, n, n); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return SH.uN.value = t; };
 function worn(m, kind) { // kind 0 painted metal, 1 plastic, 2 bare steel, 3 dark parts, 4 leather and cloth
   m.onBeforeCompile = p => {
     Object.assign(p.uniforms, SH); if (!SH.uAO.value) SH.uAO.value = empty(); speck(); const own = kind < 4;
     p.vertexShader = p.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 gP,gN;${own ? 'attribute float worn;varying float gW;' : 'uniform mat4 uG;'}`).replace('#include <project_vertex>', `#include <project_vertex>\n${own ? 'gP=position;gN=normal;gW=worn;' : 'vec4 gq=uG*modelMatrix*vec4(transformed,1.);gP=gq.xyz;gN=mat3(uG)*mat3(modelMatrix)*objectNormal;'}`);
-    p.fragmentShader = p.fragmentShader.replace('#include <common>', `#include <common>\nprecision highp sampler3D;uniform sampler3D uAO;uniform sampler2D uN;uniform vec3 uLo,uIn;uniform float uK;varying vec3 gP,gN;${own ? 'varying float gW;' : ''}float gA;
+    p.fragmentShader = p.fragmentShader.replace('#include <common>', `#include <common>\nprecision highp sampler3D;uniform sampler3D uAO;uniform sampler2D uN;uniform vec3 uLo,uIn;uniform float uK,uDrop;varying vec3 gP,gN;${own ? 'varying float gW;' : ''}float gA;
       float gO(vec3 n,float d,float l){vec3 q=(gP+n*d-uLo)*uIn;if(any(lessThan(q,vec3(0.)))||any(greaterThan(q,vec3(1.))))return 0.;return textureLod(uAO,q,l).r;}`)
     .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
       vec3 gn=normalize(gN);gA=1.;if(uK>0.){float o=gO(gn,.0075,.6)*.9+gO(gn,.016,1.6)*1.0+gO(gn,.032,2.6)*.9;gA=clamp(1.18-o*${own ? '1.15' : '1.55'},.12,1.);}
@@ -267,7 +268,9 @@ function worn(m, kind) { // kind 0 painted metal, 1 plastic, 2 bare steel, 3 dar
       float ed=${kind === 0 ? 'smoothstep(.62,.98,gW*1.15+(g2.g-.5)*1.3+(g1.r-.5)*.9)*step(.02,gW)' : kind === 3 ? '.55*smoothstep(.62,1.,gW*1.1+(g2.g-.5)*1.3+(g1.r-.5)*.9)*step(.02,gW)' : kind === 1 ? '.32*smoothstep(.35,.9,gW*1.2+(g2.g-.5)*.9)*step(.02,gW)' : '0.'};
       ${kind === 0 || kind === 3 ? 'float sc=smoothstep(.80,.86,g2.g*.55+g1.b*.52)*.16;ed=max(ed,sc);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.40,.39,.38),ed);roughnessFactor=mix(roughnessFactor,.34+g2.g*.2,ed);' : kind === 1 ? 'diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*1.7+.02,ed);' : ''}
       roughnessFactor=clamp(roughnessFactor*(.80+g1.r*.42),.08,1.);diffuseColor.rgb*=.86+g1.r*.28;
-      float du=clamp((.95-gA)*1.3,0.,1.)*(.35+g1.b*.8)*.34+max(gn.y,0.)*smoothstep(.45,.8,g1.r)*.07;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.115,.098,.076),du);roughnessFactor=mix(roughnessFactor,.95,du);` : ''}`)
+      float du=clamp((.95-gA)*1.3,0.,1.)*(.35+g1.b*.8)*.34+max(gn.y,0.)*smoothstep(.45,.8,g1.r)*.07;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.115,.098,.076),du*(1.-uDrop*.7));roughnessFactor=mix(roughnessFactor,.95,du*(1.-uDrop*.8));
+      if(uDrop>.02){float dr=0.;for(int k=0;k<2;k++){vec2 q=gu*(k==0?230.:120.)+float(k)*7.3,id=floor(q);float h=fract(sin(dot(id,vec2(12.99,78.23)))*43758.5),h2=fract(h*57.3);vec2 f=fract(q)-.5-(vec2(h,h2)-.5)*.5;dr=max(dr,step(h2,uDrop*.55)*(1.-smoothstep(.10+.16*h,.16+.18*h,length(f*vec2(1.,.8)))));}
+        float up=.35+.65*smoothstep(-.3,.5,gn.y);dr*=up;roughnessFactor=mix(roughnessFactor*(1.-uDrop*.28*up),.06,dr);diffuseColor.rgb*=1.-uDrop*.18*up+dr*.35;}` : ''}`)
     .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>\n${kind === 0 || kind === 3 ? 'metalnessFactor=mix(metalnessFactor*(1.-du),.95,ed*.9);' : ''}`)
     .replace('#include <aomap_fragment>', `reflectedLight.indirectDiffuse*=gA;reflectedLight.indirectSpecular*=gA*gA;reflectedLight.directDiffuse*=mix(1.,gA,.62);reflectedLight.directSpecular*=mix(1.,gA,.8);`);
   }; m.customProgramCacheKey = () => 'worn' + kind; return m;
@@ -318,7 +321,7 @@ function print(id, d) {
 const low = {};
 export function worldGun(id, sk) { // lichte versie voor bots
   const key = id + sk; if (!low[key]) { const d = make(id, sk), s = new Solid(true); d.body(s); d.mag(s); d.bolt(s); d.cover?.(s); const k = SIGHTS_FOR[id][0]; if (k !== 'iron') SIGHTS[k](s, d.rail[0] + LIFT[k], d.rail[1], (GUNSKINS[sk] || GUNSKINS.staal).a); low[key] = s.build(KINDS).scale(d.S, d.S, d.S); low[key].clearGroups(); }
-  const m = new THREE.Mesh(low[key], material('model')); m.castShadow = true; return m;
+  const m = new THREE.Mesh(low[key], material('gun')); m.castShadow = true; return m;
 }
 // where the hands go, in weapon space
 export function holdOf(id) { const d = make(id, 'staal'), S = d.S; return { x: d.lh[0] * S, y: d.lh[1] * S, z: d.lh[2] * S, my: d.magAt[1] * S, mz: d.magAt[2] * S, side: !!d.pistol, mz0: -d.muzzle[2] * S + .05 }; }
