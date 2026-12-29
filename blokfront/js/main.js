@@ -18,7 +18,7 @@ import * as snd from './audio.js';
 import { getMap } from './maps.js';
 const $ = id => document.getElementById(id);
 
-const TIPS = ['Sprint, then crouch to slide behind cover.', 'Footsteps change with the ground. Listen before you turn a corner.', 'Smoke blocks the view of enemies too.', 'Aiming down the sight makes every shot more accurate.', 'Reload behind cover, never in a doorway.', 'A flashbang blinds you as well if you look at it.', 'Shots sound dull when there is a wall in between.', 'Dropped ammo packs also refill your equipment.'];
+const TIPS = ['Peek around a corner to see more and show less of yourself.', 'Sprint, then crouch to slide behind cover.', 'Footsteps change with the ground. Listen before you turn a corner.', 'Smoke blocks the view of enemies too.', 'Aiming down the sight makes every shot more accurate.', 'Reload behind cover, never in a doorway.', 'A flashbang blinds you as well if you look at it.', 'Shots sound dull when there is a wall in between.', 'Dropped ammo packs also refill your equipment.'];
 const LOOK = { gain: [1, 1, 1], lift: [0, 0, 0], sat: 1, con: 1, ex: 1 };
 class App {
   constructor() {
@@ -61,7 +61,8 @@ class App {
   touch() { return inp.input.touch; }
   quality() { return save.set.quality === 'auto' ? this.auto : save.set.quality; }
   applyQuality() {
-    const q = this.quality(), touch = inp.input.touch, dpr = Math.min(devicePixelRatio || 1, { low: 1, mid: touch ? 1.5 : 1.25, high: 2 }[q]) * (q === 'low' ? this.tiny ? .65 : .85 : 1);
+    const q = this.quality(), touch = inp.input.touch, area = Math.sqrt(2.4e6 / Math.max(1, this.w * this.h)), // a phone screen is small and close to your eyes, so it needs many more dots per point than a monitor
+      dpr = touch ? Math.min(devicePixelRatio || 1, q === 'low' ? this.tiny ? 1.15 : 1.5 : Math.max(1.4, Math.min(q === 'high' ? 2.5 : 2.1, area * (q === 'high' ? 1.2 : 1)))) : Math.min(devicePixelRatio || 1, { low: 1, mid: 1.25, high: 2 }[q]) * (q === 'low' ? this.tiny ? .65 : .85 : 1);
     this.gl.setPixelRatio(dpr); this.gl.setSize(this.w, this.h, false);
     this.game.world?.setLow(q === 'low'); this.fx = q !== 'low'; if (this.post) this.post.lite = !save.set.depth || !!this.noFx; if (this.fx) { this.post ||= new Post(this.gl); const b = this.gl.getDrawingBufferSize(new THREE.Vector2()); this.post.size(b.x, b.y, q === 'high' ? 4 : 2, q === 'high'); this.post.lite = !save.set.depth || !!this.noFx; } else this.post?.free();
     // zachte schaduwranden alleen op hoog; op telefoons staat de zonschaduw vast en krijgen poppetjes een vlekschaduw
@@ -114,7 +115,7 @@ class App {
     if (!this.game.world || !this.doll && this.game.state === 'menu') return;
     if (!all && this.frame % 12 === 0) this.game.world.detail(this.cam.position); this.game.cull(this.cam, this.live);
     const g = this.game, r = this.gl; this.frame++; const q = this.quality(); const still = this.still ||= new StillShadow(r); if (this.live) still.before(this.game.world, this.scene, this.bake); else still.off(this.scene); if (this.bake || this.live && !this.paused) { r.shadowMap.needsUpdate = true; this.bake = false; }
-    if (this.fx) { this.focus(); this.post.scale = save.set.quality === 'auto' ? this.scale : 1; this.post.render(this.scene, this.cam, { focus: this.fd, dof: this.dof, time: this.t, lens: g.state !== 'menu' && save.set.cam ? 1 : 0, look: g.world.map.look || LOOK, sun: g.world.sunDir, glow: this.sunCol ||= new THREE.Color() }); } else { r.clear(); r.render(this.scene, this.cam); }
+    if (this.fx) { this.focus(); this.post.phone = inp.input.touch; this.post.scale = save.set.quality === 'auto' ? this.scale : 1; this.post.render(this.scene, this.cam, { focus: this.fd, dof: this.dof, time: this.t, lens: g.state !== 'menu' && save.set.cam ? 1 : 0, look: g.world.map.look || LOOK, sun: g.world.sunDir, glow: this.sunCol ||= new THREE.Color() }); } else { r.clear(); r.render(this.scene, this.cam); }
     if (this.live) still.after(this.game.world);
     if (this.guns()) { this.show.set(save.weapon, save.gunskin); this.show.spin(this.t, this.w, this.h, this.w > this.h * 1.05); r.clearDepth(); r.shadowMap.needsUpdate = true; r.render(this.show.scene, this.show.cam); }
     if (g.state !== 'menu' && g.view !== 'down' && g.view !== 'spec') { r.clearDepth(); if (this.live) r.shadowMap.needsUpdate = true; r.render(this.vm.scene, this.vm.cam); }
@@ -132,14 +133,16 @@ class App {
     if (this.locked) return; this.top ??= 1; const slow = this.avg > .0177; this.slowT = slow ? this.slowT + raw : Math.max(0, this.slowT - raw * 2); this.fastT = this.avg < .0171 ? this.fastT + raw : 0;
     if (this.slowT > .55) {
       this.slowT = 0; this.fastT = 0;
-      if (this.fx && (this.scale > .6 || this.was?.n === 2)) {
+      const touch = inp.input.touch, floor = touch ? .8 : .6; // phones first lose the extra effects and hardly any sharpness
+      if (this.fx && (this.scale > floor || this.was?.n === 2)) {
         // steps without any gain: sharpness is not the problem. Try one level lower, and if that does not help either, the screen or battery saver holds the speed down: keep it sharp
-        if (!this.was) this.was = { avg: this.avg, n: 0 }; else if (++this.was.n === 3) { if (this.avg > this.was.avg * .95) { if (this.auto === 'high' || this.avg > .036 && this.auto === 'mid') { this.auto = this.auto === 'high' ? 'mid' : 'low'; this.was = null; this.applyQuality(); this.bake = true; } else this.locked = true; this.scale = 1; this.top = 1; return; } }
-        this.top = this.scale; this.scale = Math.max(.6, this.scale - (this.avg > .024 ? .12 : .06)); return;
+        if (!this.was) this.was = { avg: this.avg, n: 0 }; else if (++this.was.n === 3) { if (this.avg > this.was.avg * .95) { if (this.auto === 'high' || this.avg > .036 && this.auto === 'mid') { this.auto = this.auto === 'high' ? 'mid' : 'low'; this.was = null; this.applyQuality(); this.bake = true; } else { this.locked = true; if (touch) { this.noFx = false; this.post.lite = !save.set.depth; } } this.scale = 1; this.top = 1; return; } }
+        if (touch && !this.noFx) { this.noFx = true; this.post.lite = true; return; }
+        this.top = this.scale; this.scale = Math.max(floor, this.scale - (this.avg > .024 ? .12 : .06)); return;
       }
       if (this.fx && !this.noFx) { this.noFx = true; this.post.lite = true; return; }
-      if (this.auto !== 'low') { this.auto = this.auto === 'high' ? 'mid' : 'low'; this.scale = .85; this.top = 1; this.noFx = false; this.was = null; this.applyQuality(); this.bake = true; }
-      else if (!this.tiny && this.avg > .021) { this.tiny = true; this.applyQuality(); }
+      if (this.auto !== 'low' && (!touch || this.avg > .022)) { this.auto = this.auto === 'high' ? 'mid' : 'low'; this.scale = .85; this.top = 1; this.noFx = false; this.was = null; this.applyQuality(); this.bake = true; }
+      else if (this.auto === 'low' && !this.tiny && this.avg > .021) { this.tiny = true; this.applyQuality(); }
     } else if (this.fastT > 7 && this.fx && this.scale < Math.min(1, this.top - .05)) { this.fastT = 4; this.scale = Math.min(1, this.scale + .03); }
   }
 }

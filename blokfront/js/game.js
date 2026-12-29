@@ -18,14 +18,14 @@ const RUN = 6.1, WALK = 4, LOW = 2, AIM = 2.6; // metres per second
 
 class Fighter {
   constructor(o) {
-    Object.assign(this, { p: V(), v: V(), want: { x: 0, z: 0 }, yaw: 0, pitch: 0, h: H, ground: true, hp: 100, alive: false, kills: 0, deaths: 0, score: 0, assists: 0, cool: 0, rl: -1, bloom: 0, spotted: 0, safe: 0, stepD: 0, hurtT: 9, by: new Map(), stepY: 0, slide: 0, slideCd: 0, use: null, tac: 'flash', tacN: 0, armor: 0, blind: 0, gait: 0 }, o);
+    Object.assign(this, { p: V(), v: V(), want: { x: 0, z: 0 }, yaw: 0, pitch: 0, h: H, ground: true, hp: 100, alive: false, kills: 0, deaths: 0, score: 0, assists: 0, cool: 0, rl: -1, bloom: 0, spotted: 0, safe: 0, stepD: 0, hurtT: 9, by: new Map(), stepY: 0, slide: 0, slideCd: 0, use: null, tac: 'flash', tacN: 0, armor: 0, blind: 0, gait: 0, pk: 0, pkTo: 0, pkL: 0, ox: 0, oz: 0 }, o);
     this.arm(this.primary);
   }
   arm(id) { this.weapon = id; const w = WEAPONS[id]; this.bag = this.bag || {}; if (!this.bag[id]) this.bag[id] = { ammo: w.mag, spare: w.spare }; }
   get ammo() { return this.bag[this.weapon].ammo; } set ammo(v) { this.bag[this.weapon].ammo = v; }
   get spare() { return this.bag[this.weapon].spare; } set spare(v) { this.bag[this.weapon].spare = v; }
   eyeH() { return this.h - EYE; }
-  eye(o) { return o.set(this.p.x, this.p.y + this.eyeH(), this.p.z); }
+  eye(o) { return o.set(this.p.x + this.ox, this.p.y + this.eyeH() - Math.abs(this.pk) * .05, this.p.z + this.oz); }
   dir(o) { const c = Math.cos(this.pitch); return o.set(-Math.sin(this.yaw) * c, Math.sin(this.pitch), -Math.cos(this.yaw) * c); }
 }
 
@@ -89,7 +89,7 @@ export class Game {
       if (s > bs) { bs = s; best = p; }
     }
     f.p.copy(best); f.v.set(0, 0, 0); f.yaw = Math.atan2(best.x, best.z); if (this.mode.teams) f.yaw = best.z > 0 ? 0 : Math.PI; f.pitch = 0;
-    Object.assign(f, { hp: 100, alive: true, h: H, crouch: false, slide: 0, rl: -1, cool: .2, bloom: 0, safe: 1.6, ground: true, nades: 2, hurtT: 9, bag: {}, stepY: 0, use: null, tacN: GEAR[f.tac].n, armor: 0, blind: 0 }); f.by.clear();
+    Object.assign(f, { hp: 100, alive: true, h: H, crouch: false, slide: 0, rl: -1, cool: .2, bloom: 0, safe: 1.6, ground: true, nades: 2, hurtT: 9, bag: {}, stepY: 0, use: null, tacN: GEAR[f.tac].n, armor: 0, blind: 0, pk: 0, pkTo: 0, pkL: 0, ox: 0, oz: 0 }); f.by.clear();
     f.arm(f.primary); if (f.me) f.arm('klik'), f.arm(f.primary);
     f.char.heal(); f.char.setGun(f.weapon); f.char.root.visible = !f.me; f.brain?.reset();
     if (f.me) { this.view = 'me'; this.vm.gun(f.weapon, f.skin, true); this.white = 0; this.eyeY = H - EYE; dropAds(); this.hud.alive(this); this.ads = 0; }
@@ -105,12 +105,12 @@ export class Game {
     const frozen = this.state === 'count';
     poll();
     for (const f of this.fighters) {
-      if (!f.own) { if (!f.gone) { this.net.move(f, dt); const s = Math.hypot(f.v.x, f.v.z); if (f.alive && f.ground && s > .5 && s < 12 && !f.slide) this.stride(f, s * dt / (s > 5 ? 1.82 : f.crouch ? 1.02 : 1.38), f.crouch); f.spotted -= dt; } continue; }
+      if (!f.own) { if (!f.gone) { this.net.move(f, dt); this.peek(f, dt); const s = Math.hypot(f.v.x, f.v.z); if (f.alive && f.ground && s > .5 && s < 12 && !f.slide) this.stride(f, s * dt / (s > 5 ? 1.82 : f.crouch ? 1.02 : 1.38), f.crouch); f.spotted -= dt; } continue; }
       if (!f.alive) { if (!f.me && !this.mode.rounds && this.state === 'play' && (f.dead += dt) > 4.2) this.spawn(f); continue; }
       f.cool -= dt; f.safe -= frozen ? 0 : dt; f.spotted -= dt; f.hurtT += dt; f.slideCd -= dt; f.blind = Math.max(0, f.blind - dt * .36); f.bloom = Math.max(0, f.bloom - dt * 4.5);
       if (f.hurtT > 4.5 && f.hp < 100) f.hp = Math.min(100, f.hp + dt * 28);
       if (f.me) this.control(f, dt, frozen); else if (!frozen && this.state !== 'end') f.brain.update(dt); else { f.want.x = f.want.z = 0; f.trigger = false; }
-      this.motion(f, dt);
+      this.motion(f, dt); this.peek(f, dt);
       if (f.rl >= 0) { f.rl += dt; if (f.rl >= WEAPONS[f.weapon].reload) { const w = WEAPONS[f.weapon], n = Math.min(w.mag - f.ammo, f.spare); f.ammo += n; if (f.me && !this.mode.practice) f.spare -= n; f.rl = -1; } else if (f.me) this.reloadSounds(f); }
       if (f.use) this.useTick(f, dt);
       if (f.trigger && !frozen) this.fire(f);
@@ -184,12 +184,18 @@ export class Game {
     }
     const s = Math.sin(f.yaw), c = Math.cos(f.yaw), l = Math.max(1, Math.hypot(input.x, input.z));
     f.want.x = (input.x * c + input.z * s) / l; f.want.z = (-input.x * s + input.z * c) / l;
-    f.jump = input.jump; f.ads = input.ads && f.rl < 0 && !f.use; const sp = input.sprint && input.z < -.35;
+    f.pkTo = input.lean; if (Math.abs(f.pk) > .2) { f.want.x *= .6; f.want.z *= .6; } f.jump = input.jump; f.ads = input.ads && f.rl < 0 && !f.use; const sp = input.sprint && input.z < -.35;
     if (sp && !this.wasSp && f.crouch && !f.slide) f.crouch = false; this.wasSp = sp;
     f.sprint = sp && !f.crouch && !f.ads && !input.fire;
     let fire = input.fire; if (S.autofire && input.touch && !fire && this.aimed && this.aimed.team !== f.team && f.rl < 0) fire = true;
     const semi = !w.auto && this.held && !(S.autofire && input.touch); this.held = fire; f.trigger = fire && !semi;
     if (fire && f.ammo <= 0 && f.rl < 0 && f.cool <= 0) { if (f.spare > 0) this.reload(f); else if (!semi) { snd.play('dry'); f.cool = .3; } }
+  }
+  // peek: the upper body moves sideways past a corner, never into a wall
+  peek(f, dt) {
+    const to = f.sprinting || f.slide > 0 || !f.ground ? 0 : f.pkTo; f.pk += (to - f.pk) * (1 - Math.exp(-dt * 12)); if (Math.abs(f.pk) < .004 && !to) { f.pk = f.ox = f.oz = 0; f.pkL = 0; return; }
+    const k = Math.sign(f.pk) || 1, x = Math.cos(f.yaw) * k, z = -Math.sin(f.yaw) * k; A.set(f.p.x, f.p.y + f.eyeH() - .04, f.p.z); const room = clamp(this.world.ray(A, D.set(x, 0, z), .75).t - .2, 0, .5); f.pkL = room < f.pkL ? room : f.pkL + (room - f.pkL) * Math.min(1, dt * 14);
+    const m = Math.abs(f.pk) * f.pkL; f.ox = x * m; f.oz = z * m;
   }
   slide(f) { f.slide = .78; f.slideCd = 1.15; const l = Math.hypot(f.v.x, f.v.z) || 1; f.sx = f.v.x / l; f.sz = f.v.z / l; f.crouch = true; snd.play('slide', .8, 0, this.world.under(f.p.x, f.p.z, f.p.y)); }
   assist(f) { // zachte hulp bij touch: dichtstbijzijnde zichtbare vijand vlak bij het richtpunt
@@ -227,7 +233,7 @@ export class Game {
   trace(o, d, max, self) {
     let hit = null, t = max; const ix = 1 / (d.x || 1e-9), iy = 1 / (d.y || 1e-9), iz = 1 / (d.z || 1e-9);
     const slab = (x, y0, y1, z, r) => { const a = (x - r - o.x) * ix, b = (x + r - o.x) * ix, c = (y0 - o.y) * iy, e = (y1 - o.y) * iy, f = (z - r - o.z) * iz, g = (z + r - o.z) * iz, n = Math.max(0, Math.min(a, b), Math.min(c, e), Math.min(f, g)), m = Math.min(t, Math.max(a, b), Math.max(c, e), Math.max(f, g)); return n <= m ? n : -1; };
-    for (const e of this.fighters) { if (e === self || !e.alive) continue; const h = e.h, n = e.p.y + h * .785; let q = slab(e.p.x, n, e.p.y + h + .04, e.p.z, .25); if (q >= 0) { t = q; hit = { f: e, head: true, t }; } q = slab(e.p.x, e.p.y, n, e.p.z, .4); if (q >= 0) { t = q; hit = { f: e, head: false, t }; } }
+    for (const e of this.fighters) { if (e === self || !e.alive) continue; const h = e.h, n = e.p.y + h * .785; let q = slab(e.p.x + e.ox, n, e.p.y + h + .04, e.p.z + e.oz, .25); if (q >= 0) { t = q; hit = { f: e, head: true, t }; } if (e.pk) { q = slab(e.p.x + e.ox * .6, e.p.y + h * .45, n, e.p.z + e.oz * .6, .36); if (q >= 0) { t = q; hit = { f: e, head: false, t }; } } q = slab(e.p.x, e.p.y, e.pk ? e.p.y + h * .5 : n, e.p.z, .4); if (q >= 0) { t = q; hit = { f: e, head: false, t }; } }
     return hit;
   }
 
@@ -304,7 +310,7 @@ export class Game {
   /* ---------- killcam ---------- */
   record(dt) {
     this.rt -= dt; if (this.rt > 0) return; this.rt = 1 / HZ; const s = this.ring[this.ri = (this.ri + 1) % RING]; s.t = this.time;
-    this.fighters.forEach((f, i) => s.d.set([f.p.x, f.p.y + f.stepY * -1, f.p.z, f.yaw, f.pitch, Math.hypot(f.v.x, f.v.z), f.h, (f.alive ? 1 : 0) | (f.crouch ? 2 : 0) | (f.slide > 0 ? 4 : 0) | (f.ground ? 8 : 0) | (f.rl >= 0 ? 16 : 0) | (f.ads ? 32 : 0) | (f.sprinting ? 64 : 0) | (f.use ? 256 : 0), Object.keys(WEAPONS).indexOf(f.weapon)], i * 9));
+    this.fighters.forEach((f, i) => s.d.set([f.p.x, f.p.y + f.stepY * -1, f.p.z, f.yaw, f.pitch, Math.hypot(f.v.x, f.v.z), f.h, (f.alive ? 1 : 0) | (f.crouch ? 2 : 0) | (f.slide > 0 ? 4 : 0) | (f.ground ? 8 : 0) | (f.rl >= 0 ? 16 : 0) | (f.ads ? 32 : 0) | (f.sprinting ? 64 : 0) | (f.use ? 256 : 0) | (f.pk < -.3 ? 512 : 0) | (f.pk > .3 ? 1024 : 0), Object.keys(WEAPONS).indexOf(f.weapon)], i * 9));
   }
   sample(t) { let a = null, b = null; for (let k = 0; k < RING; k++) { const s = this.ring[(this.ri - k + RING) % RING]; if (s.t < 0) break; if (s.t <= t) { a = s; break; } b = s; } a ??= b; b ??= a; return a && { a, b, k: a === b ? 0 : clamp((t - a.t) / (b.t - a.t), 0, 1) }; }
   deadTick(dt) {
@@ -327,11 +333,11 @@ export class Game {
     if (this.view === 'cam') {
       const s = this.sample(this.kt); if (!s) return; const { a, b, k } = s, ids = Object.keys(WEAPONS), L = (i, o) => a.d[i * 9 + o] + (b.d[i * 9 + o] - a.d[i * 9 + o]) * k;
       this.fighters.forEach((f, i) => { const fl = a.d[i * 9 + 7], yaw = a.d[i * 9 + 3] + wrap(b.d[i * 9 + 3] - a.d[i * 9 + 3]) * k; const vis = !!(fl & 1); f.char.root.visible = vis && f !== this.killer;
-        if (f === this.killer) { cam.position.set(L(i, 0), L(i, 1) + L(i, 6) - EYE, L(i, 2)); cam.rotation.set(L(i, 4), yaw, 0); const sp = L(i, 5), gid = ids[a.d[i * 9 + 8]]; this.kads = clamp((this.kads || 0) + (fl & 32 ? dt : -dt) * 5, 0, 1); fov = base + (Math.max(34, WEAPONS[gid].zoom) - base) * this.kads; this.vm.update({ ads: !!(fl & 32) && !WEAPONS[gid].scope, sprint: !!(fl & 64), slide: false, speed: sp, ground: !!(fl & 8), dx: 0, dy: 0, reload: fl & 16 ? .4 : -1, lit: true }, dt); }
-        else { f.char.setGun(ids[a.d[i * 9 + 8]]); f.char.pose({ p: A.set(L(i, 0), L(i, 1), L(i, 2)), yaw, pitch: L(i, 4), speed: L(i, 5), crouch: fl & 2, slide: fl & 4, ground: fl & 8, reload: fl & 16 }, dt); } });
+        if (f === this.killer) { this.kpk = (this.kpk || 0) + ((fl & 1024 ? 1 : fl & 512 ? -1 : 0) - (this.kpk || 0)) * Math.min(1, dt * 12); cam.position.set(L(i, 0) + Math.cos(yaw) * this.kpk * .45, L(i, 1) + L(i, 6) - EYE, L(i, 2) - Math.sin(yaw) * this.kpk * .45); cam.rotation.set(L(i, 4), yaw, -this.kpk * .16); const sp = L(i, 5), gid = ids[a.d[i * 9 + 8]]; this.kads = clamp((this.kads || 0) + (fl & 32 ? dt : -dt) * 5, 0, 1); fov = base + (Math.max(34, WEAPONS[gid].zoom) - base) * this.kads; this.vm.update({ ads: !!(fl & 32) && !WEAPONS[gid].scope, sprint: !!(fl & 64), slide: false, speed: sp, ground: !!(fl & 8), dx: 0, dy: 0, reload: fl & 16 ? .4 : -1, lit: true }, dt); }
+        else { f.char.setGun(ids[a.d[i * 9 + 8]]); f.char.pose({ p: A.set(L(i, 0), L(i, 1), L(i, 2)), yaw, pitch: L(i, 4), speed: L(i, 5), crouch: fl & 2, slide: fl & 4, ground: fl & 8, reload: fl & 16, pk: fl & 1024 ? 1 : fl & 512 ? -1 : 0 }, dt); } });
       this.scoped = false; this.setFov(fov); return;
     }
-    for (const f of this.fighters) { if (f.me) continue; const c = f.char; if (c.dead) { if (!c.tickBreak(dt)) c.root.visible = false; } else if (f.alive) c.pose({ p: A.set(f.p.x, f.p.y - f.stepY, f.p.z), yaw: f.yaw, pitch: f.pitch, speed: Math.hypot(f.v.x, f.v.z), crouch: f.crouch, slide: f.slide > 0, ground: f.ground, reload: f.rl >= 0 || !!f.use }, dt); }
+    for (const f of this.fighters) { if (f.me) continue; const c = f.char; if (c.dead) { if (!c.tickBreak(dt)) c.root.visible = false; } else if (f.alive) c.pose({ p: A.set(f.p.x, f.p.y - f.stepY, f.p.z), yaw: f.yaw, pitch: f.pitch, speed: Math.hypot(f.v.x, f.v.z), crouch: f.crouch, slide: f.slide > 0, ground: f.ground, reload: f.rl >= 0 || !!f.use, pk: f.pk * f.pkL * 2 }, dt); }
     if (this.view === 'spec') { const m = this.mate; this.scoped = false; this.setFov(base); if (!m) { cam.rotation.set(-.35, cam.rotation.y + dt * .06, 0); return; } this.sy = this.sy === undefined ? m.yaw : this.sy + wrap(m.yaw - this.sy) * Math.min(1, dt * 7); this.spx = (this.spx || 0) + (m.pitch * .6 - (this.spx || 0)) * Math.min(1, dt * 6); A.set(m.p.x, m.p.y - m.stepY + m.h - .12, m.p.z); D.set(Math.sin(this.sy) * .93 + Math.cos(this.sy) * .3, .2, Math.cos(this.sy) * .93 - Math.sin(this.sy) * .3).normalize(); cam.position.copy(A).addScaledVector(D, Math.max(.35, Math.min(2.7, this.world.ray(A, D, 3).t - .25))); cam.rotation.set(this.spx - .1, this.sy, 0); return; }
     if (this.view === 'down') { const k = Math.min(1, this.deadT * 2.4), e = k * k; cam.position.set(me.p.x, me.p.y - me.stepY + this.eyeY * (1 - e) + .3 * e, me.p.z); cam.rotation.set(me.pitch * (1 - e) + .1 * e, me.yaw, .9 * e); this.scoped = false; this.setFov(base); return; }
     // eigen ogen
@@ -339,7 +345,7 @@ export class Game {
     if (this.rec > 0) { const r = Math.min(this.rec, dt * (.05 + this.rec * 5) * (me.trigger ? .25 : 1)); this.rec -= r; me.pitch -= r * .75; }
     this.eyeY += (me.eyeH() - this.eyeY) * Math.min(1, dt * 18); const sp = Math.hypot(me.v.x, me.v.z), bt = me.gait * Math.PI, bob = me.ground && !me.slide ? Math.min(1, sp / RUN) * (1 - e * .8) : 0;
     const bc = S.cam ? 1 : 0, str = (me.v.x * Math.cos(me.yaw) - me.v.z * Math.sin(me.yaw)) / RUN, side = (me.slide > 0 ? .07 : 0) - bc * str * .035; this.lean += (side - this.lean) * Math.min(1, dt * 10); const sh = this.shake, j = () => (Math.random() - .5) * sh;
-    cam.position.set(me.p.x, me.p.y - me.stepY + this.eyeY - this.land + Math.abs(Math.cos(bt)) * (.026 + bc * .016) * bob, me.p.z); cam.rotation.set(clamp(me.pitch + j() + bc * Math.cos(bt * 2) * .0026 * bob * (1 - e), -1.55, 1.55), me.yaw + j() + bc * Math.sin(bt) * .0034 * bob * (1 - e), this.lean + j() + Math.sin(bt) * (.004 + bc * .006) * bob);
+    cam.position.set(me.p.x + me.ox, me.p.y - me.stepY + this.eyeY - this.land + Math.abs(Math.cos(bt)) * (.026 + bc * .016) * bob - Math.abs(me.pk) * .05, me.p.z + me.oz); cam.rotation.set(clamp(me.pitch + j() + bc * Math.cos(bt * 2) * .0026 * bob * (1 - e), -1.55, 1.55), me.yaw + j() + bc * Math.sin(bt) * .0034 * bob * (1 - e), this.lean - me.pk * .16 + j() + Math.sin(bt) * (.004 + bc * .006) * bob);
     const spFov = me.sprinting || me.slide > 0 ? 5 : 0; this.sf = (this.sf || 0) + (spFov - (this.sf || 0)) * Math.min(1, dt * 8);
     fov = base + this.sf + ((w.scope ? w.zoom : base * w.zoom / 70) - base) * e; this.setFov(fov);
     this.lt = (this.lt || 0) - dt; if (this.lt <= 0) { this.lt = .14; me.eye(A); this.lit = this.world.ray(A, this.world.sunDir, 80).t >= 79; me.dir(D); const W = this.world.ray(A, D, 90), h = this.trace(A, D, W.t, me); this.aimed = h && !this.hazy(A, h.f.p) ? h.f : null; snd.inside(this.world.roofed(A)); if (me.hp < 30 && me.alive && (this.hb = (this.hb || 0) + 1) % 6 === 0) snd.play('heart', .5 * (1 - me.hp / 40)); if (this.aimed) this.aimed.spotted = Math.max(this.aimed.spotted, .4); }

@@ -18,7 +18,7 @@ export class Brain {
       if (off > (this.target === o || this.alert > 0 ? 2.6 : 1.05) && d > 3) continue;
       const s = d - (o === this.target ? 6 : 0); if (s > bs) continue;
       if (g.hazy(eye, V.set(o.p.x, o.p.y + o.h * .7, o.p.z))) continue;
-      if (g.world.sees(eye, V.set(o.p.x, o.p.y + o.h * .62, o.p.z)) || g.world.sees(eye, V.set(o.p.x, o.p.y + o.h * .92, o.p.z))) { best = o; bs = s; }
+      if (g.world.sees(eye, V.set(o.p.x, o.p.y + o.h * .62, o.p.z)) || g.world.sees(eye, V.set(o.p.x + o.ox, o.p.y + o.h * .92, o.p.z + o.oz))) { best = o; bs = s; }
     }
     if (best !== this.target) { if (best) { this.seen = 0; this.burst = 0; this.wait = 0; this.ex = rnd(-1, 1) * .16; this.ey = rnd(-1, 1) * .08; } else if (this.target) { this.last = this.target.p.clone(); this.lastT = 7; this.path = []; } this.target = best; }
     if (best) best.spotted = Math.max(best.spotted, .3);
@@ -46,7 +46,7 @@ export class Brain {
       this.seen += dt; f.eye(E); const d = Math.hypot(t.p.x - E.x, t.p.z - E.z);
       this.eT -= dt; if (this.eT <= 0) { this.eT = rnd(.18, .42); const e = L.err * this.skill * (1 + (t.v.length() > 4.8 ? .5 : 0)) * Math.max(.35, 1.5 - this.seen * .4); this.tx = rnd(-e, e); this.ty = rnd(-e, e) * .6; }
       this.ex += ((this.tx || 0) - this.ex) * Math.min(1, dt * 6); this.ey += ((this.ty || 0) - this.ey) * Math.min(1, dt * 6);
-      yaw = Math.atan2(-(t.p.x - E.x), -(t.p.z - E.z)) + this.ex; pitch = Math.atan2(t.p.y + t.h * .66 - E.y, d) + this.ey;
+      yaw = Math.atan2(-(t.p.x + t.ox * .7 - E.x), -(t.p.z + t.oz * .7 - E.z)) + this.ex; pitch = Math.atan2(t.p.y + t.h * .66 - E.y, d) + this.ey;
       const off = Math.abs(wrap(yaw - f.yaw));
       this.wait -= dt;
       if (this.seen > L.react * this.skill && off < .14 && this.wait <= 0 && d < (w.pellets ? 17 : 75) && !g.friendInLine(f)) { f.trigger = true; if (this.burst <= 0) this.burst = w.auto ? rnd(...L.burst) | 0 : 1; }

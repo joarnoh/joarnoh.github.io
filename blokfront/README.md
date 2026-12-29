@@ -15,7 +15,8 @@ Serve this folder with any static web server and open `index.html`, for example 
 | Key | Action | Key | Action |
 |---|---|---|---|
 | WASD | Move | R | Reload |
-| Shift | Sprint | Q, 1, 2 | Switch weapon |
+| Shift | Sprint | X, 1, 2, wheel | Switch weapon |
+| Q, E | Hold to peek left, right | | |
 | C | Crouch, slide while sprinting | G | Frag grenade |
 | Space | Jump | F | Use equipment |
 | Left, right click | Fire, aim | Tab | Scoreboard |

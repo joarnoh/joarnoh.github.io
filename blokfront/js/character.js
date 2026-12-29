@@ -90,21 +90,21 @@ export class Character {
   pose(s, dt) {
     if (this.dead) return; const r = this.root, dx = s.p.x - this.lp.x, dz = s.p.z - this.lp.z, moved = len(dx, dz); this.lp.copy(s.p); r.position.copy(s.p); r.rotation.set(0, s.yaw, 0); if (this.hid) return;
     if (moved > .002 && moved < 1 && !this.first) { const c = Math.cos(s.yaw), n = Math.sin(s.yaw), k = 1 - Math.exp(-14 * dt); this.mx += ((dx * c - dz * n) / moved - this.mx) * k; this.mz += ((dx * n + dz * c) / moved - this.mz) * k; } this.first = false;
-    const v = Math.min(9, s.speed / SIZE.scale); this.sp = damp(this.sp, v, 11, dt); this.c = damp(this.c, s.crouch ? 1 : 0, 12, dt); this.sl = damp(this.sl, s.slide ? 1 : 0, 13, dt); this.air = damp(this.air, s.ground ? 0 : 1, 12, dt); this.kick = damp(this.kick, 0, 15, dt); this.rl = damp(this.rl, s.reload ? 1 : 0, 9, dt); this.run = damp(this.run, v > 4.5 ? 1 : 0, 9, dt); this.age = (this.age || 0) + dt;
+    const v = Math.min(9, s.speed / SIZE.scale); this.sp = damp(this.sp, v, 11, dt); this.c = damp(this.c, s.crouch ? 1 : 0, 12, dt); this.sl = damp(this.sl, s.slide ? 1 : 0, 13, dt); this.air = damp(this.air, s.ground ? 0 : 1, 12, dt); const pk = this.pk = damp(this.pk || 0, s.pk || 0, 14, dt), HX = pk * .17; this.kick = damp(this.kick, 0, 15, dt); this.rl = damp(this.rl, s.reload ? 1 : 0, 9, dt); this.run = damp(this.run, v > 4.5 ? 1 : 0, 9, dt); this.age = (this.age || 0) + dt;
     const go = Math.min(1, this.sp / 1.2), A = (.16 + .062 * this.sp) * go, w = Math.PI * this.sp / (2 * Math.max(.16, A)); this.phase += Math.min(16, w) * dt; const ph = this.phase, sl = this.sl, c = this.c, run = this.run, br = Math.sin(this.age * 1.7) * .006;
     const hip = mix(mix(.9, .56, c), .34, sl) - Math.abs(Math.cos(ph)) * .035 * go * (1 - sl) + this.air * .03, lean = c * .3 + run * .3 + go * .06 - sl * .62, sway = Math.sin(ph) * .05 * go * (1 - sl), HZ = c * .07 + sl * .1;
-    const B = this.bones; B[0].position.set(0, hip, HZ); B[0].rotation.set(-lean * .4 , sway * 1.6, Math.sin(ph) * .03 * go);
-    EU.set(-lean, -sway * 2.2 - .28 * (1 - run), 0); q1.setFromEuler(EU); const T = t(0, hip + .06, HZ); B[1].position.copy(T); B[1].quaternion.copy(q1); const at = (x, y, z, o) => o.set(x, y, z).applyQuaternion(q1).add(T);
-    at(0, .53 + br, -.005, B[2].position); B[2].rotation.order = 'YXZ'; B[2].rotation.set(s.pitch * .75 - .04, 0, 0);
+    const B = this.bones; B[0].position.set(HX, hip, HZ); B[0].rotation.set(-lean * .4 , sway * 1.6, Math.sin(ph) * .03 * go - pk * .16);
+    EU.set(-lean, -sway * 2.2 - .28 * (1 - run), -pk * .5); q1.setFromEuler(EU); const T = t(HX, hip + .06, HZ); B[1].position.copy(T); B[1].quaternion.copy(q1); const at = (x, y, z, o) => o.set(x, y, z).applyQuaternion(q1).add(T);
+    at(0, .53 + br, -.005, B[2].position); B[2].rotation.order = 'YXZ'; B[2].rotation.set(s.pitch * .75 - .04, 0, -pk * .22);
     // weapon in the shoulder, lowered while sprinting
-    const g = this.gun, H = this.hold, pit = s.pitch * (1 - run * .7) - run * .55 - this.rl * .35, yw = run * .62; at(.105 - (H.side ? .1 : 0) - run * .06, .36 - run * .13, 0, g.position); g.rotation.set(pit, yw, this.rl * -.4); const reach = H.side ? .47 : .27; q1.setFromEuler(g.rotation); g.position.add(t4.set(0, .0, -reach + this.kick * .045).applyQuaternion(q1));
+    const g = this.gun, H = this.hold, pit = s.pitch * (1 - run * .7) - run * .55 - this.rl * .35, yw = run * .62; at(.105 - (H.side ? .1 : 0) - run * .06, .36 - run * .13, 0, g.position); g.rotation.set(pit, yw, this.rl * -.4 - pk * .3); const reach = H.side ? .47 : .27; q1.setFromEuler(g.rotation); g.position.add(t4.set(0, .0, -reach + this.kick * .045).applyQuaternion(q1));
     const RH = t5.set(.0, -.045, .012).applyQuaternion(q1).add(g.position), dip = this.rl * (.5 + .5 * Math.sin(this.age * 5.2)), LH = t6.set(H.x + (H.side ? -.03 : -.012), mix(H.y - .035, H.my - .1 - dip * .22, this.rl), mix(H.z, H.mz + .02 + dip * .1, this.rl)).applyQuaternion(q1).add(g.position);
     q1.copy(B[1].quaternion); this.ik(4, 6, at(.2, .405, .005, t7), RH, UA, FA, P1.set(.75, -.8, .35)); this.ik(3, 5, at(-.2, .405, .005, t7), LH, UA, FA, P1.set(-.8, -.75, .1));
     // feet: planted while on the ground, lifted while swinging forward
     for (const e of [-1, 1]) {
       const u = (((ph + (e > 0 ? Math.PI : 0)) / (Math.PI * 2)) % 1 + 1) % 1, st = u < .5 ? 1 - u * 4 : -1 + (u - .5) * 4, up = u < .5 ? 0 : Math.sin((u - .5) * 6.283) * (.09 + .11 * run) * go, wide = .115 + c * .03;
       const F = t5.set(e * wide + this.mx * st * A, .43 * 0 + up + .012, this.mz * st * A + (1 - go) * (e * .1 + c * e * .16) + .02); if (sl > .01) F.lerp(t6.set(e * .13, e > 0 ? .1 : .03, e > 0 ? -.62 : -.36), sl); if (this.air > .01) F.lerp(t6.set(e * .13, .16 + (e > 0 ? .1 : 0), e * -.12), this.air * (1 - sl));
-      const J = t7.set(e * .098, hip - .05, HZ); this.ik(e > 0 ? 8 : 7, e > 0 ? 10 : 9, J, F, TH, SH, P1.set(e * .18, 0, -1), BACK);
+      const J = t7.set(e * .098 + HX, hip - .05, HZ); this.ik(e > 0 ? 8 : 7, e > 0 ? 10 : 9, J, F, TH, SH, P1.set(e * .18, 0, -1), BACK);
     }
   }
   // knocked over: falls away from the shot and stays down for a moment
