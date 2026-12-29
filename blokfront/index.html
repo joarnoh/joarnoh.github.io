@@ -22,7 +22,7 @@
     <h1>Breachyard</h1>
     <nav role="tablist">
       <button type="button" role="tab" data-tab="play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.500l12 7.500-12 7.500z"/></svg><span>Play</span></button>
-      <button type="button" role="tab" data-tab="team"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8.500" r="3.500"/><path d="M2.500 19.500c.6-3.700 3-5.500 6.500-5.500s5.900 1.800 6.500 5.500M15.500 5.300a3.500 3.500 0 0 1 0 6.400M18 14.600c2 .8 3.100 2.400 3.500 4.900"/></svg><span>Friends</span></button>
+      <button type="button" role="tab" data-tab="team"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8.500" r="3.500"/><path d="M2.500 19.500c.6-3.700 3-5.500 6.500-5.500s5.900 1.800 6.500 5.500M15.500 5.300a3.500 3.500 0 0 1 0 6.400M18 14.600c2 .8 3.100 2.400 3.500 4.900"/></svg><span>Friends</span><i id="frDot" hidden></i></button>
       <button type="button" role="tab" data-tab="guns"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.500 9h11V7h3v2h5v3.500h-8l-1.500 3H8.500l-1.800 4H3.500L5 12.500H2.500z"/></svg><span>Armory</span></button>
       <button type="button" role="tab" data-tab="skins"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13V11a7 7 0 0 1 14 0v2M4 13h16l-1.500 4h-3l-1.500-2h-4l-1.500 2h-3z"/></svg><span>Operators</span></button>
       <button type="button" role="tab" data-tab="set"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg><span>Settings</span></button>
@@ -40,6 +40,13 @@
   </div>
   <div id="body">
     <div data-panel="team" hidden>
+      <div id="account" hidden><h2 id="acHead">Account</h2>
+        <div id="acIn"><p>Keep your level and skins on every device, add friends and see who is online.</p><div id="acM" class="segs" role="group" aria-label="Account"><button type="button" class="seg" data-v="new">New account</button><button type="button" class="seg" data-v="in">Sign in</button></div>
+          <form id="acF"><input id="acN" type="text" name="username" maxlength="14" autocomplete="username" autocapitalize="words" spellcheck="false" placeholder="Player name" aria-label="Player name"><div class="join"><input id="acW" type="password" name="password" maxlength="100" autocomplete="new-password" placeholder="Password" aria-label="Password"><button id="acShow" type="button">Show</button></div><p id="acU"></p><button id="acG" class="wide">Create account</button></form></div>
+        <div id="acOn" hidden><div class="acTop"><b id="acWho"></b><button id="acO" type="button" class="plain">Manage</button></div>
+          <div id="acTools" hidden><form id="pwF" class="join"><input id="pwN" type="password" maxlength="100" autocomplete="new-password" placeholder="New password" aria-label="New password"><button>Save</button></form><div class="two"><button id="acOut" type="button" class="plain">Sign out</button><button id="acDel" type="button" class="plain">Delete account</button></div></div>
+          <h2>Friends</h2><div id="frL"></div><form id="frF" class="join"><input id="frN" type="text" maxlength="14" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="Add by name" aria-label="Name of your friend"><button>Add</button></form></div>
+        <p id="acMsg" role="status"></p></div>
       <div id="noRoom"><h2>Play with friends</h2><p id="friendsHow">Open a room and pass on the code. Everyone with the code joins the same match, with or without bots.</p>
         <div id="friendsRoom"><button id="mk" class="wide" type="button">Open a room</button><h2>Got a code?</h2>
         <div class="join"><input id="joinC" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCDE" aria-label="Invite code"><button id="joinB" type="button">Join</button></div></div></div>
@@ -54,6 +61,7 @@
     <div data-panel="set" hidden><div id="settings"></div><h3>Your record</h3><div id="statsBox" class="nums"></div>
       <h3 class="pc">Keys</h3><dl class="pc"><dt>WASD</dt><dd>Move</dd><dt>Shift</dt><dd>Sprint</dd><dt>C</dt><dd>Crouch, slide while sprinting</dd><dt>Space</dt><dd>Jump</dd><dt>Left click</dt><dd>Fire</dd><dt>Right click</dt><dd>Aim</dd><dt>R</dt><dd>Reload</dd><dt>Q, E</dt><dd>Hold to peek left or right</dd><dt>X, 1, 2, wheel</dt><dd>Switch weapon</dd><dt>G</dt><dd>Frag grenade</dd><dt>F</dt><dd>Use equipment</dd><dt>Tab</dt><dd>Scoreboard</dd><dt>Esc, P</dt><dd>Pause</dd></dl></div>
   </div>
+  <div id="inv" role="alert" hidden><b id="invT"></b><button id="invY" type="button" class="go">Join</button><button id="invN" type="button">Not now</button></div>
   <button id="play" type="button"><b>Play</b><small id="playD"></small></button>
 </section>
 

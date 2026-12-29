@@ -4,7 +4,8 @@ import { MAP_IDS, getMap } from './maps.js';
 import { edit, apply } from './layout.js';
 import { save, store, buy, reset } from './save.js';
 import { el, table, icon } from './hud.js';
-import { codeOf, PUBLIC } from './net.js';
+import { codeOf, PUBLIC, SERVER } from './net.js';
+import { Account } from './account.js';
 import * as snd from './audio.js';
 import { SIGHTS_FOR, sightOf, SHAPES, drawReticle } from './guns.js';
 const $ = id => document.getElementById(id), nl = n => n.toLocaleString('en-US');
@@ -21,16 +22,16 @@ export class Menu {
     $('scoreBox').onclick = () => { const g = app.game; if (g.me) app.hud.board(g, !app.hud.sbOpen); }; $('board').onclick = () => app.hud.board(app.game, false);
     const n = $('name'); n.value = save.name; n.oninput = () => { save.name = n.value.trim().slice(0, 14) || 'Player'; store(); app.net.hello(); };
     const f = $('full'); f.hidden = !(document.fullscreenEnabled || document.webkitFullscreenEnabled); f.onclick = () => app.fullscreen(!(document.fullscreenElement || document.webkitFullscreenElement));
-    if (PUBLIC) { $('friendsHow').textContent = 'Rooms with a code only work in the Claude version of Breachyard, not on this website. Open the game in Claude, go to Friends and open a room there.'; $('friendsRoom').hidden = true; } this.team(); this.open('play'); this.top();
+    this.team(); this.account = new Account(app); this.open('play'); this.top();
   }
   /* ---- samen spelen ---- */
   team() {
-    const net = this.app.net, go = async (fn, b) => { snd.play('ui'); const t = b.textContent; b.disabled = true; b.textContent = 'Connecting'; this.say(''); try { await fn(); snd.play('buy'); this.room(); } catch (e) { snd.play('no'); this.room(); this.say(e.message === 'geen kamer' ? 'No open room with that code. Check the code and make sure your friend has the game open.' : e.message === 'geen toegang' ? 'Playing together works in the Claude version, when you are signed in and invited to this game.' : 'Could not connect. Please try again.'); } b.disabled = false; b.textContent = t; };
-    $('mk').onclick = () => go(() => net.create(), $('mk')); $('joinB').onclick = () => { const c = codeOf($('joinC').value); if (c.length < 5) { snd.play('no'); this.say('A code has five characters.'); return; } go(() => net.enter(c, false), $('joinB')); };
+    const net = this.app.net, go = async (fn, b) => { snd.play('ui'); const t = b.textContent; b.disabled = true; b.textContent = 'Connecting'; this.say(''); try { await fn(); snd.play('buy'); this.room(); this.account?.poll(true); } catch (e) { snd.play('no'); this.room(); this.say(e.message === 'vol' ? 'That room is full. Ten players fit in.' : e.message === 'geen kamer' ? 'No open room with that code. Check the code and make sure your friend has the game open.' : e.message === 'geen toegang' ? 'Playing together works in the Claude version, when you are signed in and invited to this game.' : 'Could not connect. Please try again.'); } b.disabled = false; b.textContent = t; };
+    this.join = c => { this.open('team'); $('joinC').value = c; $('joinB').click(); }; $('mk').onclick = () => go(() => net.create(), $('mk')); $('joinB').onclick = () => { const c = codeOf($('joinC').value); if (c.length < 5) { snd.play('no'); this.say('A code has five characters.'); return; } go(() => net.enter(c, false), $('joinB')); };
     $('joinC').oninput = () => { $('joinC').value = codeOf($('joinC').value); }; $('joinC').onkeydown = e => { if (e.key === 'Enter') $('joinB').click(); };
-    $('copy').onclick = () => { const b = $('copy'), ok = () => { b.textContent = 'Copied'; setTimeout(() => { b.textContent = 'Copy code'; }, 1600); }; snd.play('ui'); try { navigator.clipboard.writeText(net.code).then(ok, () => this.say('Copying is blocked here. Type the code instead.')); } catch { this.say('Copying is blocked here. Type the code instead.'); } };
-    $('leave').onclick = () => { snd.play('ui'); net.leave(); this.room(); }; $('fill').onchange = () => { net.fill = $('fill').checked; };
-    const h = /^#k-([a-z0-9]{5})$/i.exec(location.hash); if (h) { $('joinC').value = h[1].toUpperCase(); setTimeout(() => this.open('team'), 0); } this.room();
+    $('copy').onclick = () => { const b = $('copy'), ok = () => { b.textContent = 'Copied'; setTimeout(() => { b.textContent = SERVER ? 'Share link' : 'Copy code'; }, 1600); }; snd.play('ui'); const url = `${location.origin}${location.pathname}#k-${net.code}`; if (SERVER && navigator.share && this.app.touch()) { navigator.share({ text: `Play Breachyard with me. Code: ${net.code}`, url }).catch(() => {}); return; } try { navigator.clipboard.writeText(SERVER ? url : net.code).then(ok, () => this.say('Copying is blocked here. Type the code instead.')); } catch { this.say('Copying is blocked here. Type the code instead.'); } };
+    $('leave').onclick = () => { snd.play('ui'); net.leave(); this.room(); this.account?.poll(true); }; $('fill').onchange = () => { net.fill = $('fill').checked; };
+    const h = /^#k-([a-z0-9]{5})$/i.exec(location.hash); if (SERVER) $('copy').textContent = 'Share link'; if (h) { $('joinC').value = h[1].toUpperCase(); setTimeout(() => { if (!SERVER) { this.open('team'); return; } history.replaceState(null, '', location.pathname + location.search); this.join(h[1].toUpperCase()); }, 0); } this.room();
   }
   say(t) { $('teamMsg').textContent = t; }
   room(msg) {

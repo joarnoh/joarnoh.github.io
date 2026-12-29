@@ -52,7 +52,8 @@ export class ViewModel {
   // now = straight away (spawn); otherwise the old weapon is put away first
   gun(id, skin, now) {
     if (!now && this.def && this.id !== id) { this.next = [id, skin]; return; } this.next = null; this.rack = now ? 1 : 0;
-const fit = this.fit?.(id) || {}, G = this.G = gunGeo(id, skin, fit.sight, fit.laser); this.id = id; this.def = G.def; this.w = WEAPONS[id]; this.grip = grips(id, G.def.S); this.mv = MOVES[id];
+const fit = this.fit?.(id) || {}, G = this.G = gunGeo(id, skin, fit.sight, fit.laser); this.id = id; this.def = G.def; this.w = WEAPONS[id]; this.ba = !!this.w.scope && !this.w.semi; // worked by hand after every shot
+  this.grip = grips(id, G.def.S); this.mv = MOVES[id];
     this.body.geometry = G.body; this.mag.geometry = G.mag; this.bolt.geometry = G.bolt; this.cover.visible = !!G.cover; if (G.cover) this.cover.geometry = G.cover; for (const m of [this.cover, this.mag, this.bolt]) { m.position.set(0, 0, 0); m.rotation.set(0, 0, 0); m.quaternion.identity(); }
     const on = { g: this.g, bolt: this.bolt, cover: this.cover }; this.optic.visible = !!G.optic; if (G.optic) this.optic.geometry = G.optic; on[this.def.sightOn].add(this.optic); this.beam.visible = !!G.beam; if (G.beam) this.beam.geometry = G.beam; this.laser = G.beam ? fit.laser : null; if (this.laser) this.ray.material.color.set(BEAM[this.laser]); this.text.removeFromParent(); this.text = G.text; on[G.text.userData.on].add(G.text);
     this.flash.position.set(...this.def.muzzle); this.flash.position.z -= .012; on[this.def.sightOn].add(this.glass); reticle(fit.shape, fit.color);
@@ -60,8 +61,8 @@ const fit = this.fit?.(id) || {}, G = this.G = gunGeo(id, skin, fit.sight, fit.l
   }
   resize(aspect) { this.aspect = aspect; this.cam.aspect = aspect; this.cam.fov = aspect < 1 ? THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(.36) / Math.max(.5, aspect))) : 50; this.cam.updateProjectionMatrix(); this.side = clamp(aspect * .95, .5, 1); }
   fire() {
-    const w = this.w, k = w.recoil[0] * 90; this.kv += 1.1 + k * .75; this.rv += .5 + k * .9; this.roll = (Math.random() - .5) * .08; this.flT = this.fl = w.pellets || w.scope ? .085 : .055; this.flS = 1.45 * (this.id === 'kestrel' ? .55 : w.pellets ? 1.5 : w.scope ? 1.3 : P1(this.id)) * (.8 + Math.random() * .45); this.flash.rotation.z = Math.random() * 6; this.cyc = 1; this.puffs(w.pellets || w.scope ? 3 : 1);
-    if (!w.scope && !w.pellets) this.eject(); else this.late = w.scope ? .5 : .32;
+    const w = this.w, k = w.recoil[0] * 90; this.kv += 1.1 + k * .75; this.rv += .5 + k * .9; this.roll = (Math.random() - .5) * .08; this.flT = this.fl = w.pellets || w.scope ? .085 : .055; this.flS = 1.45 * (this.id === 'kestrel' || this.id === 'valk' ? .55 : w.pellets ? 1.5 : w.scope ? 1.3 : P1(this.id)) * (.8 + Math.random() * .45); this.flash.rotation.z = Math.random() * 6; this.cyc = 1; this.puffs(w.pellets || w.scope ? 3 : 1);
+    if (!this.ba && !w.pellets) this.eject(); else this.late = this.ba ? .5 : .32;
   }
   puffs(n) { this.g.updateMatrixWorld(); for (let i = 0; i < n; i++) { const m = this.smoke[this.sm++ % 12]; m.position.set(...this.def.muzzle).applyMatrix4(this.g.matrixWorld); m.v.set((Math.random() - .5) * .12, .05 + Math.random() * .08, -.35 - Math.random() * .4).applyQuaternion(this.g.quaternion); m.t = 0; m.l = .35 + Math.random() * .35; m.material.rotation = Math.random() * 6; m.visible = true; } }
   // position between two moments of a list [time, ...numbers]
@@ -84,7 +85,7 @@ const fit = this.fit?.(id) || {}, G = this.G = gunGeo(id, skin, fit.sight, fit.l
     const back = v > .70 ? ease((v - .70) / .30) : 0, far = [-.166 * back, -.394 * back, .218 * back], H = i === n - 1 && v > .70 ? [[0, 'M', 'mag', O3, .5], [1, 'L', 0, O3, 0]] : null, t0 = clamp(r / .07);
     if (r < .07) this.reach(this.hL, [[0, 'L', 0, O3, 0], [1, 'M', 'mag', O3, .2]], t0, this.poseL); else if (H) this.reach(this.hL, H, (v - .70) / .30, this.poseL); else if (r < .79) this.reach(this.hL, [[0, 'M', 'mag', far, v > .66 && v < .95 ? .45 : 0], [1, 'M', 'mag', far, 0]], v > .66 && v < .95 ? 0 : 1, this.poseL); else this.still(this.hL, 'L', this.poseL, .1);
   }
-  eject() { const s = this.shells[this.si++ % 10]; this.g.updateMatrixWorld(); s.position.set(...this.def.eject).applyMatrix4(this.g.matrixWorld); s.quaternion.copy(this.g.quaternion); s.scale.setScalar(this.id === 'donder' ? 1.9 : this.id === 'naald' ? 1.5 : this.id === 'klik' ? .95 : 1.15); s.v.set(.85 + Math.random() * .5, 1 + Math.random() * .45, .1 + Math.random() * .25); s.w.set(9, 14 * Math.random(), 11); s.visible = true; s.t = 0; }
+  eject() { const s = this.shells[this.si++ % 10]; this.g.updateMatrixWorld(); s.position.set(...this.def.eject).applyMatrix4(this.g.matrixWorld); s.quaternion.copy(this.g.quaternion); s.scale.setScalar(this.id === 'donder' || this.id === 'condor' ? 1.9 : this.id === 'naald' ? 1.5 : this.id === 'klik' ? .95 : 1.15); s.v.set(.85 + Math.random() * .5, 1 + Math.random() * .45, .1 + Math.random() * .25); s.w.set(9, 14 * Math.random(), 11); s.visible = true; s.t = 0; }
   landed(v) { this.lv -= Math.min(2.2, v * .16); }
   // free left hand in front of the camera: grenade, injector or plate. returns how far the weapon is out of the way
   useItem(u, dt) {
@@ -123,7 +124,7 @@ const fit = this.fit?.(id) || {}, G = this.G = gunGeo(id, skin, fit.sight, fit.l
     const N = this.useItem(s.use, dt); y -= N * .2; rz -= N * .3; x += N * .075; rx -= N * .34; ry += N * .2;
     // reload: the weapon rolls towards the free hand so the magazine well stays in view
     let bolt = 0, H = null;
-    if (this.rack > 0 && this.eq >= 1 && !busy) { this.rack -= dt / .5; const r = clamp(1 - this.rack); if (!P && !this.def.pump && !w.scope) { bolt = r > .35 ? span(r, .35, .6) * (1 - span(r, .66, .76)) : 0; } }
+    if (this.rack > 0 && this.eq >= 1 && !busy) { this.rack -= dt / .5; const r = clamp(1 - this.rack); if (!P && !this.def.pump && !this.ba) { bolt = r > .35 ? span(r, .35, .6) * (1 - span(r, .66, .76)) : 0; } }
     if (busy) {
       const r = s.reload, tilt = span(r, 0, .13) * (1 - span(r, .84, 1)), jolt = (t, w) => r > t && r < t + w ? Math.sin((r - t) / w * Math.PI) : 0;
       rx += tilt * (P ? .42 : .34); rz -= tilt * (P ? .42 : .52); ry -= tilt * (P ? .05 : .12); y += tilt * (P ? .150 : .112); x -= tilt * (P ? .03 : .055); z -= tilt * .03;
@@ -132,19 +133,19 @@ const fit = this.fit?.(id) || {}, G = this.G = gunGeo(id, skin, fit.sight, fit.l
     }
     if (!busy && s.empty && (this.mv?.lock || P)) bolt = 1; // the last round leaves the action open
     if (this.late > 0) { this.late -= dt; if (this.late <= 0) this.eject(); }
-    this.cyc = Math.max(0, (this.cyc || 0) - dt / (w.scope ? 1.02 : w.pellets ? .46 : .07)); const ct = 1 - this.cyc, bt = w.scope && this.cyc > 0 && !busy ? (ct - .24) / .54 : busy && w.scope ? (s.reload - .80) / .135 : 0, cy = this.cyc > 0 ? Math.sin(Math.min(1, ct * 1.15) * Math.PI) : 0; if (w.scope) bolt = busy ? bolt : knob(bt); else bolt = Math.max(bolt, w.pellets ? (this.cyc < .8 ? cy : 0) : cy);
-    if (w.scope && this.cyc > 0) { rz += cy * .09; rx += cy * .03; y -= cy * .01; }
+    this.cyc = Math.max(0, (this.cyc || 0) - dt / (this.ba ? 1.02 : w.pellets ? .46 : .07)); const ct = 1 - this.cyc, bt = this.ba && this.cyc > 0 && !busy ? (ct - .24) / .54 : busy && this.ba ? (s.reload - .80) / .135 : 0, cy = this.cyc > 0 ? Math.sin(Math.min(1, ct * 1.15) * Math.PI) : 0; if (this.ba) bolt = busy ? bolt : knob(bt); else bolt = Math.max(bolt, w.pellets ? (this.cyc < .8 ? cy : 0) : cy);
+    if (this.ba && this.cyc > 0) { rz += cy * .09; rx += cy * .03; y -= cy * .01; }
     const kz = Math.max(-.02, this.kick) * L(1, .55, A), kr = this.rise * L(1, .28, A);
     this.g.position.set(x + bx + this.swX * .35 * calm, y + by + this.land * .16 + this.swY * .3 * calm + kr * .012, z + kz * .85);
     this.g.rotation.set(rx + kr * .62 + this.swY * L(.8, .2, A) + this.land * .3, ry + this.swX * L(1, .25, A), rz + this.roll * L(1, .4, A) - this.swX * .6 * calm);
-    const bz = bolt * (this.def.pump ? .085 : P ? .034 : w.scope ? .075 : .05); if (w.scope) { const a = lift(bt) * .95, by = .045 * this.def.S; this.bolt.rotation.set(0, 0, a); this.bolt.position.set(Math.sin(a) * by, by - Math.cos(a) * by, bz); } else this.bolt.position.set(0, 0, bz); this.bolt.quaternion.setFromEuler(this.bolt.rotation);
+    const bz = bolt * (this.def.pump ? .085 : P ? .034 : w.scope ? .075 : .05); if (this.ba) { const a = lift(bt) * .95, by = .045 * this.def.S; this.bolt.rotation.set(0, 0, a); this.bolt.position.set(Math.sin(a) * by, by - Math.cos(a) * by, bz); } else this.bolt.position.set(0, 0, bz); this.bolt.quaternion.setFromEuler(this.bolt.rotation);
     if (this.def.hinge) { // the cover turns around the pin at its front; while firing it shivers a little
       if (!busy) this.open = damp(this.open || 0, 0, 14, dt); const an = -(this.open || 0) * 1.25 - cy * .012, [, hy, hz] = this.def.hinge, co = Math.cos(an), si = Math.sin(an); this.cover.rotation.x = an; this.cover.position.set(0, hy - (hy * co - hz * si), hz - (hy * si + hz * co)); this.cover.quaternion.setFromEuler(this.cover.rotation);
     }
     // magazine and hands
     if (busy && H) { const T = this.track(H.mag, s.reload, this.tr ||= []); this.seat(this.mag, this.def.magAt, ...T); this.mag.visible = true; } else if (!this.def.pump) { this.mag.position.set(0, w.belt ? cy * .0035 : 0, 0); this.mag.quaternion.identity(); this.mag.visible = true; } else if (!busy) this.mag.visible = false;
     if (busy && H) this.reach(this.hL, H.hand, s.reload, this.poseL); else if (busy) this.shells4(s.reload); else { this.still(this.hL, 'L', this.poseL, dt); if (N > .02) { this.hL.root.position.y -= N * .5; this.hL.root.position.x -= N * .12; } }
-    if (busy && H?.right) this.reach(this.hR, H.right, s.reload, this.poseR); else if (w.scope && this.cyc > 0) this.reach(this.hR, RIGHT, ct, this.poseR); else { this.still(this.hR, busy || S > .4 ? 'Rx' : 'R', this.poseR, dt); if (this.fl > 0 || this.cyc > .3) { this.poseR[2] += .10; this.hR.set(this.poseR); } }
+    if (busy && H?.right) this.reach(this.hR, H.right, s.reload, this.poseR); else if (this.ba && this.cyc > 0) this.reach(this.hR, RIGHT, ct, this.poseR); else { this.still(this.hR, busy || S > .4 ? 'Rx' : 'R', this.poseR, dt); if (this.fl > 0 || this.cyc > .3) { this.poseR[2] += .10; this.hR.set(this.poseR); } }
     this.forearm(this.hR, EL.right, this.g); A1.copy(this.hL.root.position).applyQuaternion(this.g.quaternion).add(this.g.position); this.forearm(this.hL, ELB.copy(EL.left).lerp(EL.high, ease(clamp((A1.y + .17) / .17))), this.g);
     // where the laser points compared with the middle of the screen
     this.devX = this.g.rotation.x; this.devY = this.g.rotation.y - L(.03, 0, A);

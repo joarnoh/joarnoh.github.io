@@ -6,7 +6,8 @@ import { save } from './save.js';
 const W = Object.keys(WEAPONS), K = Object.keys(USE), ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', MAX = 10, DELAY = 125, R2 = v => Math.round(v * 100) / 100;
 const has = (o, k, d) => typeof k === 'string' && Object.hasOwn(o, k) ? k : d, num = (v, a = -1e4, b = 1e4) => { v = +v; return v >= a && v <= b ? v : 0; };
 const clean = s => String(s ?? '').replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2060-\u2069]/g, '').trim().slice(0, 14) || 'Player';
-const LOCAL = ['localhost', '127.0.0.1'].includes(location.hostname); export const PUBLIC = location.hostname.endsWith('.github.io'); // the open website has no room service
+const LOCAL = ['localhost', '127.0.0.1'].includes(location.hostname); export const PUBLIC = location.hostname.endsWith('.github.io'); // the open website has its own server for rooms and accounts
+const HOME = 'https://breachyard.jh-studio.workers.dev'; export const SERVER = PUBLIC ? HOME : LOCAL ? new URLSearchParams(location.search).get('srv') || '' : '';
 export const codeOf = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5);
 
 // verbinding: de live kamer van Claude, of (alleen lokaal testen) tabbladen onderling
@@ -17,17 +18,36 @@ async function connect(code) {
     const room = await wait(window.claude.use('room'), 15000); if (!room) throw new Error('geen toegang');
     const r = await wait(room.join('bf-' + code.toLowerCase()), 14000); return { set: p => r.presence(p).catch(() => {}), peers: f => r.onPeers(c => f(c.peers, c.updated, c.joined), () => f(null)), leave: () => r.leave().catch(() => {}) };
   }
-  if (!LOCAL) throw new Error('geen toegang');
+  if (SERVER) return socket(code, wait); if (!LOCAL) throw new Error('geen toegang');
   const bc = new BroadcastChannel('bf-' + code), id = Math.random().toString(36).slice(2, 10), all = new Map([[id, { peer: id, sameTab: true, presence: {} }]]); let cb = () => {}, mine = {};
   bc.onmessage = ({ data: d }) => { if (d.bye) all.delete(d.id); else { const n = !all.has(d.id), p = { peer: d.id, sameTab: false, presence: d.p }; all.set(d.id, p); if (n) bc.postMessage({ id, p: mine }); cb([...all.values()], [p], n ? [p] : []); return; } cb([...all.values()], [], []); };
   return { set: p => { mine = { ...mine }; for (const k in p) if (p[k] === null) delete mine[k]; else mine[k] = p[k]; all.get(id).presence = mine; bc.postMessage({ id, p: mine }); cb([...all.values()], [], []); }, peers: f => { cb = f; setTimeout(() => f([...all.values()], [], []), 0); }, leave: () => { bc.postMessage({ id, bye: 1 }); bc.close(); } };
+}
+
+// The website: one line to the room on our own server. A short break is mended without anyone noticing.
+async function socket(code, wait) {
+  let key; try { key = sessionStorage.byKey ||= [...crypto.getRandomValues(new Uint8Array(12))].map(x => x.toString(16).padStart(2, '0')).join(''); } catch { key = [...crypto.getRandomValues(new Uint8Array(12))].map(x => x.toString(16).padStart(2, '0')).join(''); }
+  const all = new Map(), mine = {}, sent = {}; let ws, me = null, cb = null, over = false, tries = 0, beat, seen = 0; const list = () => [...all.values()], url = `${SERVER.replace(/^http/, 'ws')}/r/${code}?s=${key}`;
+  const dead = why => { if (over) return; over = true; clearInterval(beat); cb?.(null); };
+  const open = () => new Promise((ok, no) => {
+    const w = ws = new WebSocket(url); seen = performance.now(); w.onmessage = ({ data }) => {
+      seen = performance.now(); if (data === 'o' || w !== ws || over) return; let d; try { d = JSON.parse(data); } catch { return; }
+      if (d.you) { me = d.you; tries = 0; const old = new Set(all.keys()); all.clear(); for (const [i, p] of d.all) all.set(i, { peer: i, sameTab: i === me, presence: i === me ? mine : p }); if (Object.keys(mine).length) w.send(JSON.stringify({ p: mine })); ok(); cb?.(list(), list().filter(p => old.has(p.peer)), list().filter(p => !old.has(p.peer))); return; }
+      if (d.bye) { all.delete(d.id); cb?.(list(), [], []); return; } if (!d.p || d.id === me) return; let p = all.get(d.id); const fresh = !p; if (fresh) all.set(d.id, p = { peer: d.id, sameTab: false, presence: {} }); for (const k in d.p) if (d.p[k] === null) delete p.presence[k]; else p.presence[k] = d.p[k]; cb?.(list(), [p], fresh ? [p] : []);
+    };
+    w.onclose = e => { if (w !== ws || over) return; if (e.code === 4004) { no(new Error('geen kamer')); dead(); } else if (e.code === 4003) { no(new Error('vol')); dead(); } else if (e.code >= 4000 || !me || ++tries > 6) { no(new Error('net')); dead(); } else setTimeout(() => { if (!over) open().catch(() => {}); }, Math.min(3000, 250 * 2 ** (tries - 1))); };
+  });
+  await wait(open(), 12000).catch(e => { over = true; try { ws.close(); } catch { /* not open */ } throw e; });
+  beat = setInterval(() => { if (ws.readyState !== 1) return; ws.send('p'); if (performance.now() - seen > 25000) ws.close(4999); }, 8000);
+  const put = p => { const o = {}; for (const k in p) { if (p[k] === null) delete mine[k]; else mine[k] = p[k]; const t = JSON.stringify(p[k]); if (sent[k] !== t || k === 'T' || k === 's') { sent[k] = t; o[k] = p[k]; } } if (Object.keys(o).length && ws.readyState === 1 && ws.bufferedAmount < 60000) ws.send(JSON.stringify({ p: o })); else for (const k in o) delete sent[k]; };
+  return { gap: .066, delay: 165, set: p => { put(p); const u = all.get(me); if (u) u.presence = mine; cb?.(list(), [], []); return Promise.resolve(); }, peers: f => { cb = f; setTimeout(() => { if (!over) f(list(), [], list()); }, 0); }, leave: () => { over = true; clearInterval(beat); try { ws.close(1000); } catch { /* closed */ } } };
 }
 
 const BUSY = { k: 'frag', t: 0 };
 export class Net {
   constructor(app) { this.app = app; this.on = false; this.peers = []; this.info = new Map(); this.fill = true; }
   get playing() { return this.on && this.match && this.app.game.fighters.length > 0; }
-  async create() { let c = ''; for (const v of crypto.getRandomValues(new Uint8Array(5))) c += ABC[v % ABC.length]; await this.enter(c, true); }
+  async create() { if (SERVER) { const r = await fetch(SERVER + '/room', { method: 'POST', body: '{}' }), b = await r.json(); if (!b.code) throw new Error('net'); await this.enter(b.code, true); return; } let c = ''; for (const v of crypto.getRandomValues(new Uint8Array(5))) c += ABC[v % ABC.length]; await this.enter(c, true); }
   async enter(code, host) {
     if (this.on) this.leave(); const link = await connect(code); this.link = link; this.on = true; this.code = code; this.isHost = host; this.host = null; this.me = null; this.match = null; this.seq = Date.now() % 1e9; this.ev = []; this.sh = []; this.acc = 0; this.info.clear(); this.peers = []; this.gone = false; this.done = null;
     this.hello(); link.peers((p, u, j) => { if (this.link === link) this.receive(p, u, j); });
@@ -92,7 +112,7 @@ export class Net {
   clock(s) { const g = this.app.game; if (this.isHost || g.over) return; if (!g.mode.practice && s[1] === 'play') { const l = num(s[0], 0, 9999); if (Math.abs(l - g.left) > .6) g.left = l; } if (Array.isArray(s[2])) { g.teamScore = [num(s[2][0]), num(s[2][1])]; } if (Array.isArray(s[3])) s[3].forEach((t, i) => { const f = g.fighters[i]; if (f && Array.isArray(t)) { f.kills = num(t[0]); f.deaths = num(t[1]); f.score = num(t[2]); } }); if (Array.isArray(s[4])) g.follow(s[4]); if (s[1] === 'end') { this.done = this.match.i; g.finish(false); } }
 
   tick(dt) {
-    if (!this.on || (this.acc += dt) < .05) return; this.acc = 0; if (!this.match) return; const g = this.app.game, st = f => [R2(f.p.x), R2(f.p.y - f.stepY), R2(f.p.z), R2(f.yaw), R2(f.pitch), (f.alive ? 1 : 0) | (f.crouch ? 2 : 0) | (f.slide > 0 ? 4 : 0) | (f.ground ? 8 : 0) | (f.rl >= 0 ? 16 : 0) | (f.ads ? 32 : 0) | (f.sprinting ? 64 : 0) | (f.safe > 0 ? 128 : 0) | (f.use ? 256 : 0) | (f.pk < -.3 ? 512 : 0) | (f.pk > .3 ? 1024 : 0) | (f.mount ? 2048 : 0), W.indexOf(f.weapon), Math.max(0, Math.ceil(f.hp))];
+    if (!this.on || (this.acc += dt) < (this.link?.gap || .05)) return; this.acc = 0; if (!this.match) return; const g = this.app.game, st = f => [R2(f.p.x), R2(f.p.y - f.stepY), R2(f.p.z), R2(f.yaw), R2(f.pitch), (f.alive ? 1 : 0) | (f.crouch ? 2 : 0) | (f.slide > 0 ? 4 : 0) | (f.ground ? 8 : 0) | (f.rl >= 0 ? 16 : 0) | (f.ads ? 32 : 0) | (f.sprinting ? 64 : 0) | (f.safe > 0 ? 128 : 0) | (f.use ? 256 : 0) | (f.pk < -.3 ? 512 : 0) | (f.pk > .3 ? 1024 : 0) | (f.mount ? 2048 : 0), W.indexOf(f.weapon), Math.max(0, Math.ceil(f.hp))];
     if (!g.fighters.length) { if (this.app.loading) return; if (this.isHost && this.ended !== this.match.i) { this.ended = this.match.i; this.link.set({ g: [0, 'end', this.last?.[0] || [0, 0], this.last?.[1] || []], s: null, b: null }); } return; }
     const o = { T: Math.round(performance.now()), s: st(g.me), e: this.ev.slice(), z: this.sh.slice() };
     if (this.isHost) { const tab = g.fighters.map(f => [f.kills, f.deaths, f.score]); this.last = [g.teamScore.slice(), tab]; o.b = g.fighters.filter(f => f.brain).map(f => [f.id, ...st(f)]); o.g = [R2(Math.min(9999, g.left)), g.state === 'end' ? 'end' : g.state, g.teamScore, tab, g.phaseInfo()]; }
@@ -100,7 +120,7 @@ export class Net {
   }
   // vloeiend tussen de laatst ontvangen standen, iets achter de werkelijkheid
   move(f, dt) {
-    const b = f.buf; if (!b.length) return; const t = performance.now() - f.off - DELAY; let i = b.length - 1; while (i > 0 && b[i].t > t) i--; const p = b[i], q = b[Math.min(i + 1, b.length - 1)], k = q.t > p.t ? Math.max(0, Math.min(1, (t - p.t) / (q.t - p.t))) : 0, far = Math.hypot(q.x - p.x, q.z - p.z) > 4, u = far ? (k > .5 ? 1 : 0) : k, L = a => p[a] + (q[a] - p[a]) * u, w = u > .5 ? q : p;
+    const b = f.buf; if (!b.length) return; const t = performance.now() - f.off - (this.link?.delay || DELAY); let i = b.length - 1; while (i > 0 && b[i].t > t) i--; const p = b[i], q = b[Math.min(i + 1, b.length - 1)], k = q.t > p.t ? Math.max(0, Math.min(1, (t - p.t) / (q.t - p.t))) : 0, far = Math.hypot(q.x - p.x, q.z - p.z) > 4, u = far ? (k > .5 ? 1 : 0) : k, L = a => p[a] + (q[a] - p[a]) * u, w = u > .5 ? q : p;
     const x = L('x'), z = L('z'); if (q.t > p.t && !far) f.v.set((q.x - p.x) / (q.t - p.t) * 1000, 0, (q.z - p.z) / (q.t - p.t) * 1000); else f.v.multiplyScalar(.8);
     f.p.set(x, L('y'), z); f.yaw = p.yaw + Math.atan2(Math.sin(q.yaw - p.yaw), Math.cos(q.yaw - p.yaw)) * u; f.pitch = L('pitch'); const c = w.fl; f.crouch = !!(c & 2); f.slide = c & 4 ? .3 : 0; f.ground = !!(c & 8); f.rl = c & 16 ? 0 : -1; f.ads = !!(c & 32); f.sprinting = !!(c & 64); f.safe = c & 128 ? 1 : 0; f.use = c & 256 ? BUSY : null; f.pkTo = c & 1024 ? 1 : c & 512 ? -1 : 0; f.gait = (f.gait || 0); this.app.game.seat(f, !!(c & 2048)); f.h += ((c & 6 ? SIZE.low : SIZE.h) - f.h) * Math.min(1, dt * 12); f.hp = w.hp; f.stepY = 0;
     if (f.weapon !== w.w) { f.arm(w.w); if (this.app.game.view !== 'cam') f.char.setGun(w.w); }
