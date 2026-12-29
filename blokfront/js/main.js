@@ -18,6 +18,7 @@ import * as inp from './input.js';
 import * as snd from './audio.js';
 import { detail } from './textures.js';
 import { getMap } from './maps.js';
+import { cfgOf } from './raid.js';
 const $ = id => document.getElementById(id);
 
 const TIPS = ['Peek around a corner to see more and show less of yourself.', 'Sprint, then crouch to slide behind cover.', 'Footsteps change with the ground. Listen before you turn a corner.', 'Smoke blocks the view of enemies too.', 'Aiming down the sight makes every shot more accurate.', 'Reload behind cover, never in a doorway.', 'A flashbang blinds you as well if you look at it.', 'Shots sound dull when there is a wall in between.', 'Dropped ammo packs also refill your equipment.'];
@@ -52,8 +53,8 @@ class App {
   async staff() { if (this.staffed) return; this.staffed = true; const W = Object.keys(WEAPONS), jobs = [...GEAR.map(k => () => gearGeo(k)), ...Object.keys(OUTFITS).flatMap(o => ['#2f78e6', '#e5432f', null].map(t => () => warmOutfit(o, t))), ...W.map(w => () => { gunGeo(w, 'staal'); worldGun(w, 'staal'); worldGun(w, 'zand'); })]; let t = performance.now(); for (const j of jobs) { j(); if (performance.now() - t > 20) { await new Promise(r => setTimeout(r, 0)); t = performance.now(); } } }
   // the weapons of this match in your own finish and with your own sights, so that switching never has to wait
   async armoury() { const k = save.gunskin + JSON.stringify(save.att); if (this.armK === k) return; this.armK = k; let t = performance.now(); for (const w of Object.keys(WEAPONS)) for (const a of [save.att[w] || {}, {}]) { const G = gunGeo(w, save.gunskin, a.sight, a.laser); this.gl.initTexture(G.vol.t); this.gl.initTexture(G.text.material.map); grips(w, G.def.S); if (performance.now() - t > 20) { await new Promise(r => setTimeout(r, 0)); t = performance.now(); } } for (const q of ['frag', 'flash', 'smoke', 'med', 'plate']) this.vm.useItem({ k: q, t: .3 }, .01); this.vm.useItem(null, 0); }
-  async firstLoad() { this.loader(save.last.map, true); if (this.job) this.job.show = true; try { await this.load(save.last.map, true); this.progress(1); await this.staff(); this.lobby(); await this.prime(); this.warm(); } finally { $('boot')?.remove(); this.loader(null, false); } this.ready = true; }
-  async pickMap() { const id = save.last.map; $('menu').classList.add('busy'); const ok = await this.load(id); if (ok && save.last.map === id) { $('menu').classList.remove('busy'); if (this.game.state === 'menu') this.lobby(); } }
+  async firstLoad() { const id = cfgOf(save.last).map; this.loader(id, true); if (this.job) this.job.show = true; try { await this.load(id, true); this.progress(1); await this.staff(); this.lobby(); await this.prime(); this.warm(); } finally { $('boot')?.remove(); this.loader(null, false); } this.ready = true; }
+  async pickMap() { const id = cfgOf(save.last).map; $('menu').classList.add('busy'); const ok = await this.load(id); if (ok && cfgOf(save.last).map === id) { $('menu').classList.remove('busy'); if (this.game.state === 'menu') this.lobby(); } }
   // full screen as soon as a match starts, where the browser allows it
   fullscreen(on) { const d = document, r = d.documentElement, now = d.fullscreenElement || d.webkitFullscreenElement; try { if (on && !now) { const p = (r.requestFullscreen || r.webkitRequestFullscreen)?.call(r, { navigationUI: 'hide' }); p?.then?.(() => screen.orientation?.lock?.('landscape')?.catch?.(() => {}), () => {}); } else if (!on && now) (d.exitFullscreen || d.webkitExitFullscreen)?.call(d)?.catch?.(() => {}); } catch { /* not allowed here */ } }
   playing() { return ['count', 'play'].includes(this.game.state) && !this.paused; }
@@ -82,9 +83,9 @@ class App {
   size() { const w = this.w = innerWidth, h = this.h = innerHeight; this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); this.vm.resize(w / h); this.applyQuality(); }
 
   /* ---------- schermen ---------- */
-  lobby() { this.game.loadMap(save.last.map); this.avatar(); snd.ambient(this.game.world.map.ambient); this.bake = true; }
+  lobby() { this.game.loadMap(cfgOf(save.last).map); this.avatar(); snd.ambient(this.game.world.map.ambient); this.bake = true; }
   avatar() { if (this.doll) { this.scene.remove(this.doll.root); this.doll.dispose(); } this.doll = new Character(save.outfit, null, save.weapon, save.gunskin); this.scene.add(this.doll.root); this.doll.setLive(this.live); }
-  play() { if (save.set.full) this.fullscreen(true); if (!this.net.on) this.begin(save.last); else if (this.net.isHost) this.net.start(); }
+  play() { if (save.set.full) this.fullscreen(true); if (!this.net.on) this.begin(cfgOf(save.last)); else if (this.net.isHost) this.net.start(); }
   // melding als de kamer wegvalt
   netLost(t) { const g = this.game; if (g.state !== 'menu') { this.paused = false; g.result = null; this.hud.hide(); inp.clear(); inp.unlockMouse(); g.toMenu(); this.toMenu(); } this.menu.room(t); this.menu.open('team'); }
   begin(cfg, then) {

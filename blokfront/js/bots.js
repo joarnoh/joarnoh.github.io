@@ -5,15 +5,15 @@ const V = new THREE.Vector3(), E = new THREE.Vector3(), rnd = (a, b) => a + Math
 export const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 
 export class Brain {
-  constructor(game, f, level) { this.g = game; this.f = f; this.L = LEVELS[level]; this.skill = rnd(.85, 1.2); this.reset(); }
+  constructor(game, f, level) { this.g = game; this.f = f; this.L = typeof level === 'object' ? level : LEVELS[level]; this.skill = rnd(.85, 1.2); this.reset(); }
   reset() { Object.assign(this, { path: [], pi: 0, target: null, seen: 0, think: rnd(0, .2), last: null, lastT: 0, strafe: 1, sT: 0, burst: 0, wait: 0, ex: 0, ey: 0, eT: 0, stuck: 0, tries: 0, freeT: 0, goalT: 0, crouchT: 0, alert: 0, gearT: rnd(3, 9) }); this.sp = this.f.p.clone(); }
-  hear(p) { if (!this.target) { this.last = p.clone(); this.lastT = 6; this.path = []; } }
+  hear(p) { if (this.mate) return; if (this.post && this.hold && !this.target) { this.look = Math.atan2(-(p.x - this.f.p.x), -(p.z - this.f.p.z)); this.alert = 5; return; } if (!this.target) { this.last = p.clone(); this.lastT = 6; this.path = []; } }
   hurtBy(a) { if (!this.target && a) { this.alert = 1.2; this.hear(a.p); this.look = Math.atan2(-(a.p.x - this.f.p.x), -(a.p.z - this.f.p.z)); } }
 
   perceive() {
     const g = this.g, f = this.f; let best = null, bs = 1e9; const eye = f.eye(E); if (f.blind > .45) { this.target = null; return; }
     for (const o of g.fighters) {
-      if (!o.alive || o.team === f.team || o.safe > 0) continue;
+      if (!o.alive || o.team === f.team || o.civ || o.safe > 0) continue;
       const dx = o.p.x - f.p.x, dz = o.p.z - f.p.z, d = Math.hypot(dx, dz), off = Math.abs(wrap(Math.atan2(-dx, -dz) - f.yaw));
       if (off > (this.target === o || this.alert > 0 ? 2.6 : 1.05) && d > 3) continue;
       const s = d - (o === this.target ? 6 : 0); if (s > bs) continue;
@@ -26,6 +26,11 @@ export class Brain {
 
   goal() {
     const w = this.g.world, n = w.nav; let to;
+    if (this.post || this.mate) { // missions: guards keep their place, team mates stay with a player
+      if (this.post) to = this.lastT > 0 && this.last && !this.hold ? this.last : this.post.p;
+      else { const L = this.g.fighters.filter(o => o.human && o.alive && !o.gone), b = L[this.f.id % (L.length || 1)] || this.f, k = this.f.id % 2 ? 1 : -1; this.boss = b; to = V.set(b.p.x + Math.cos(b.yaw) * k * .7 + Math.sin(b.yaw) * 1.7, b.p.y, b.p.z - Math.sin(b.yaw) * k * .7 + Math.cos(b.yaw) * 1.7).clone(); }
+      this.path = w.path(this.f.p, to); this.pi = this.tries ? 0 : 1; this.goalT = this.mate ? 1.1 : 14; return;
+    }
     if (this.g.mode.hill && Math.random() < .68 && Math.hypot(this.f.p.x, this.f.p.z) > 5) { const a = rnd(0, 6.28), r = rnd(2.5, this.g.mode.hill - .8); to = V.set(Math.cos(a) * r, 0, Math.sin(a) * r).clone(); }
     else if (this.lastT > 0 && this.last) to = this.last;
     else if (Math.random() < .55) { // richting een tegenstander, maar niet precies
@@ -52,11 +57,12 @@ export class Brain {
       if (this.seen > L.react * this.skill && off < .14 && this.wait <= 0 && d < (w.pellets ? 17 : 75) && !g.friendInLine(f)) { f.trigger = true; if (this.burst <= 0) this.burst = w.auto ? rnd(...L.burst) | 0 : 1; }
       // zijwaarts bewegen en afstand houden
       this.sT -= dt; if (this.sT <= 0 || f.blocked) { this.sT = rnd(.5, 1.5); this.strafe = Math.random() < .15 ? 0 : Math.random() < .5 ? 1 : -1; if (d < 14 && Math.random() < .12) f.jump = true; if (Math.random() < .22) this.crouchT = rnd(.6, 1.4); }
-      const ux = (t.p.x - f.p.x) / (d || 1), uz = (t.p.z - f.p.z) / (d || 1), fwd = d > w.near + 4 ? .7 : d < w.near - 3 ? -.7 : 0;
+      const ux = (t.p.x - f.p.x) / (d || 1), uz = (t.p.z - f.p.z) / (d || 1), fwd = this.post ? 0 : d > w.near + 4 ? .7 : d < w.near - 3 ? -.7 : 0;
       mx = -uz * this.strafe * .85 + ux * fwd; mz = ux * this.strafe * .85 + uz * fwd; f.ads = d > 9;
     } else {
       f.ads = false; this.burst = 0;
-      if (this.pi >= this.path.length || this.goalT <= 0) { if (this.lastT > 0 && this.last && Math.hypot(this.last.x - f.p.x, this.last.z - f.p.z) < 2.5) this.lastT = 0; if (g.budget-- > 0) this.goal(); }
+      const still = this.mate ? this.boss && this.boss.p.distanceTo(f.p) < 2.6 : this.post && this.lastT <= 0 && Math.hypot(this.post.p.x - f.p.x, this.post.p.z - f.p.z) < 1; if (still) { this.path = []; yaw = this.mate ? this.boss.yaw + (f.id % 2 ? .5 : -.5) : this.post.yaw + Math.sin(g.time * .5 + f.id * 2) * .45; }
+      if (!still && !(this.rest > g.raid?.t) && (this.pi >= this.path.length || this.goalT <= 0)) { if (this.lastT > 0 && this.last && Math.hypot(this.last.x - f.p.x, this.last.z - f.p.z) < 2.5) this.lastT = 0; if (g.budget-- > 0) this.goal(); }
       const n = g.world.nav;
       if (this.pi < this.path.length) {
         let i = this.path[this.pi], dx = n.X[i] - f.p.x, dz = n.Z[i] - f.p.z, d = Math.hypot(dx, dz);
@@ -64,8 +70,8 @@ export class Brain {
         if (d > .01) { mx = dx / d; mz = dz / d; }
         if (n.Y[i] > f.p.y + .56 && f.blocked) f.jump = true;
         const q = this.path[Math.min(this.path.length - 1, this.pi + 3)]; yaw = Math.atan2(-(n.X[q] - f.p.x), -(n.Z[q] - f.p.z));
-        sprint = this.path.length - this.pi > 7 && this.lastT <= 0;
-      } else yaw += Math.sin(g.time * .9 + f.id) * dt;
+        sprint = this.path.length - this.pi > 7 && this.lastT <= 0; if (this.mate && this.path.length - this.pi < 2) yaw = this.boss.yaw;
+      } else if (!still) yaw += Math.sin(g.time * .9 + f.id) * dt;
       if (this.alert > 0 && this.look !== undefined) yaw = this.look;
       if (f.ammo < w.mag * .45) g.reload(f);
     }

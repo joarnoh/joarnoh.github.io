@@ -65,8 +65,8 @@ function build(id, team, far) {
   // pelvis, seat of the trousers, and the padded belt with what hangs on it
   const pel = (x, y, z) => smin(E(x, y, z, .150, .135, .116, 0, .0, .006), smin(cap(x, y, z, [-.078, -.02, .004], [-.098, -.10, .004], .087, .084), cap(x, y, z, [.078, -.02, .004], [.098, -.10, .004], .087, .084), .03), .05);
   soft((x, y, z) => pel(x, y, z) + fold(x, y, z, .0042) * (y < .03 ? 1 : 0), [-.24, -.24, -.19], [.24, .17, .19], .0255, pants, 0);
-  kind(5); soft((x, y, z) => smax(E(x, y, z, .168, .30, .134, 0, .06, .006), Math.abs(y - .062) - .024, .008), [-.2, .02, -.17], [.2, .11, .17], .0180, flat(VE), 0);
-  kind(1); hard(s => { const K = '#191b1c', d = o.pouch || o.vest, b = { bevel: .008, wear: .05 };
+  kind(5); if (!o.plain) soft((x, y, z) => smax(E(x, y, z, .168, .30, .134, 0, .06, .006), Math.abs(y - .062) - .024, .008), [-.2, .02, -.17], [.2, .11, .17], .0180, flat(VE), 0);
+  kind(1); if (!o.plain) hard(s => { const K = '#191b1c', d = o.pouch || o.vest, b = { bevel: .008, wear: .05 };
     s.front([[-.022, .042, .004], [.022, .042, .004], [.022, .082, .004], [-.022, .082, .004]], .014, .124, 'a', K, { bevel: .003, wear: .25 });
     for (const [x, f] of [[-.176, .055], [-.182, -.02]]) { s.side([[f - .034, -.045, .008], [f + .034, -.045, .008], [f + .034, .085, .006], [f - .034, .085, .006]], .036, 'a', d, { x, ...b }); s.side([[f - .036, .052, .004], [f + .036, .052, .004], [f + .036, .094, .008], [f - .036, .094, .008]], .042, 'a', o.vest, { x, bevel: .004, wear: .08 }); }
     s.side([[-.10, -.075, .02], [-.045, -.075, .02], [-.04, .09, .01], [-.105, .09, .01]], .05, 'a', d, { x: .165, bevel: .012, wear: .05 }); s.front([[-.075, -.06, .02], [.02, -.06, .02], [.02, .085, .008], [-.075, .085, .008]], .05, -.185, 'a', d, { bevel: .014, wear: .05 }); }, 0);
@@ -76,13 +76,13 @@ function build(id, team, far) {
   soft((x, y, z) => tor(x, y, z) + (y < .5 ? fold(x, y, z, y < .1 ? .0052 : .0026) : 0), [-.29, -.17, -.18], [.29, .6, .18], .030, (p, k) => (p[1] > .525 ? SK : shirt(p, 1)).map(q => q * k), 1);
   // carrier: follows the chest, holds a flat plate in front and behind, closed by a wide band round the ribs
   kind(5);
-  soft((x, y, z) => {
+  if (!o.plain) soft((x, y, z) => {
     const a = Math.abs(x), t = tor(x, y, z); let d = smax(t - .026, Math.max(Math.abs(y - .125) - .085, -(y - .02)), .012); // band
     const cut = Math.max(0, y - .30) * .42, f = z < 0 ? box(x, y, z, 0, .225, -.128, .142 - cut, .185, .024, .018) : box(x, y, z, 0, .235, .128, .148 - cut, .195, .024, .018); d = smin(d, smin(f, smax(t - .030, box(a, y, 0, 0, .215, 0, .150 - cut, .185, 1, .01), .01), .012), .014);
     const st = Math.min(cap(a, y, z, [.098, .375, -.118], [.108, .478, -.028], .024, .024), cap(a, y, z, [.108, .478, -.028], [.104, .455, .075], .024, .024), cap(a, y, z, [.104, .455, .075], [.095, .385, .125], .024, .024)); return smin(d, Math.max(st, t - .028), .012);
   }, [-.24, .0, -.19], [.24, .53, .19], .0205, flat(VE), 1);
   kind(1);
-  hard(s => {
+  if (!o.plain) hard(s => {
     const c = o.vest, d = o.pouch || o.vest, K = '#1d1f20', b = { bevel: .007, wear: .05 };
     // magazines stand in open pouches, held by a cord
     for (const [i, x] of [-.086, 0, .086].entries()) { s.front([[x - .031, .10, .003], [x + .031, .10, .003], [x + .031, .246 + i * .004, .006], [x - .031, .246 + i * .004, .006]], .024, .158, 'a', '#1a1b1c', { bevel: .004, wear: .3 }); s.front([[x - .039, .05, .008], [x + .039, .05, .008], [x + .038, .196, .005], [x - .038, .196, .005]], .040, .150, 'a', d, b); s.front([[x - .009, .176, .002], [x + .009, .176, .002], [x + .009, .254 + i * .004, .003], [x - .009, .254 + i * .004, .003]], .004, .191, 'a', K, { bevel: .001, wear: .1 }); }
@@ -93,7 +93,7 @@ function build(id, team, far) {
     if (o.pack !== false) { s.front([[-.115, .05, .04], [.115, .05, .04], [.105, .37, .055], [-.105, .37, .055]], .095, -.248, 'a', d, { bevel: .026, wear: .05 }); s.front([[-.085, .07, .025], [.085, .07, .025], [.08, .205, .02], [-.08, .205, .02]], .034, -.276, 'a', c, { bevel: .013, wear: .06 }); for (const x of [-.082, .082]) s.front([[x - .008, .05, .002], [x + .008, .05, .002], [x + .008, .325, .002], [x - .008, .325, .002]], .006, -.252, 'a', K, { bevel: .001, wear: .1 }); s.front([[-.05, .285, .004], [.05, .285, .004], [.05, .325, .004], [-.05, .325, .004]], .006, -.254, 'a', T ? T[2] : o.accent, { bevel: .001, wear: 0 }); }
   }, 1);
   // scarf round the neck
-  kind(0); soft((x, y, z) => { const r = len(x, (z + .004 + (y - .5) * .22) * 1.04), w = .0035 * Math.sin(y * 150 + Math.sin(Math.atan2(x, z) * 2 + 1) * 2.4); return smax(Math.abs(r - .066 - (y < .505 ? (.505 - y) * .55 : 0)) - .012 + w, Math.abs(y - .512) - .042, .012); }, [-.13, .45, -.13], [.13, .575, .13], far ? .0125 : .0132, (p, k) => S2.map(q => q * k * .86), 1);
+  kind(0); if (!o.plain) soft((x, y, z) => { const r = len(x, (z + .004 + (y - .5) * .22) * 1.04), w = .0035 * Math.sin(y * 150 + Math.sin(Math.atan2(x, z) * 2 + 1) * 2.4); return smax(Math.abs(r - .066 - (y < .505 ? (.505 - y) * .55 : 0)) - .012 + w, Math.abs(y - .512) - .042, .012); }, [-.13, .45, -.13], [.13, .575, .13], far ? .0125 : .0132, (p, k) => S2.map(q => q * k * .86), 1);
   kind(2);
   // head: face, goggles, ears
   const mask = o.face === 'mask';
@@ -108,6 +108,7 @@ function build(id, team, far) {
     soft((x, y, z) => { const a = Math.abs(x); return smin(E(a, y, z, .024, .040, .032, .103, .108, .010), E(a, y, z, .012, .030, .023, .124, .108, .010), .008); }, [-.15, .05, -.04], [.15, .16, .06], .0115, flat(rgb(o.gear || '#3c3f36')), 2);
   }
   if (o.hat !== 'helmet') kind(0); if (o.hat === 'cap' || o.hat === 'boonie') { soft(dome(.108, .172), [-.14, .1, -.15], [.14, .27, .15], .0125, flat(rgb(HC)), 2); if (o.hat === 'cap') soft((x, y, z) => smax(Math.abs(y - .199 + x * x * 5.5 + (z + .08) * -.10) - .0068, E(x, 0, z, .078, 1, .092, 0, 0, -.095), .004), [-.1, .14, -.2], [.1, .225, -.06], .0088, flat(rgb(HC)), 2); hard(s => { if (o.hat !== 'cap') s.turn([[0, .1], [-.006, .13], [-.018, .175], [-.012, .178], [.004, .13], [.012, .1]], 'a', HC, { axis: 'y', y: .172, f: -.006, seg: 26, wear: .02 }); }, 2); }
+  if (o.plain) soft((x, y, z) => smax(dome(.100, .150)(x, y, z), -(E(x, y, z, .084, .10, .06, 0, .10, -.125)), .012) + fold(x * 2, y * 2, z * 2, .0022), [-.14, .02, -.15], [.14, .27, .15], .0125, flat(rgb(o.hair)), 2);
   if (o.hat === 'hood') soft((x, y, z) => Math.max(smin(E(x, y, z, .125, .145, .135, 0, .14, .02), E(x, y, z, .13, .07, .12, 0, .0, .03), .06), -E(x, y, z, .082, .115, .14, 0, .115, -.11)), [-.16, -.09, -.15], [.16, .32, .2], .0145, flat(rgb(HC)), 2);
   // goggles: a frame that follows the face, one curved glass, an elastic strap round the back
   if (o.goggles) {

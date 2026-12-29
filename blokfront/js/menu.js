@@ -1,6 +1,7 @@
 // Hoofdmenu, winkel, instellingen, pauze en uitslag.
 import { WEAPONS, PRIMARIES, MODES, LEVELS, OUTFITS, GUNSKINS, GEAR, need } from './config.js';
 import { MAP_IDS, getMap } from './maps.js';
+import { MISSIONS, isRaid, cfgOf } from './raid.js';
 import { edit, apply } from './layout.js';
 import { save, store, buy, reset } from './save.js';
 import { el, table, icon } from './hud.js';
@@ -36,7 +37,7 @@ export class Menu {
   say(t) { $('teamMsg').textContent = t; }
   room(msg) {
     const net = this.app.net, on = net.on && (net.isHost || !!net.host); $('noRoom').hidden = on; $('inRoom').hidden = !on; if (msg !== undefined) this.say(msg); else if (on) this.say(''); const P = $('play'), guest = on && !net.isHost; P.disabled = guest; $('restart').hidden = guest;
-    P.firstElementChild.textContent = !on ? 'Play' : guest ? 'Waiting' : 'Start'; const S = on ? net.settings() : null, L = S || [save.last.map, save.last.mode]; $('playD').textContent = guest ? 'The host starts the match' : `${getMap(L[0]).name}, ${MODES[L[1]].name}`; if (!on) return;
+    P.firstElementChild.textContent = !on ? 'Play' : guest ? 'Waiting' : 'Start'; const S = on ? net.settings() : null, L = S || [cfgOf(save.last).map, save.last.mode]; $('playD').textContent = guest ? 'The host starts the match' : L[1] === 'raid' ? `Mission ${save.last.mission}, ${MISSIONS[save.last.mission - 1][0]}` : `${getMap(L[0]).name}, ${MODES[L[1]].name}`; if (!on) return;
     $('codeB').textContent = net.code; $('fillR').hidden = guest; $('roomS').textContent = S ? `${getMap(S[0]).name}, ${MODES[S[1]].name}${guest ? '' : '. Change it under Play.'}` : '';
     $('people').replaceChildren(...net.peers.map(p => { const d = p.presence || {}, r = el('div'), n = String(d.n || 'Player').slice(0, 14); r.append(el('b', '', n), el('small', '', [p.sameTab ? 'you' : '', d.h === 1 ? 'host' : '', S && MODES[S[1]].teams && (d.t === 0 || d.t === 1) ? (d.t ? 'red team' : 'blue team') : ''].filter(Boolean).join(', '))); return r; }));
     const tm = S && MODES[S[1]].teams; $('teamPick').hidden = !tm; if (tm) $('teamSeg').replaceChildren(...[[null, 'Auto'], [0, 'Blue'], [1, 'Red']].map(([v, t]) => btn('seg', (net.team ?? null) === v, () => { snd.play('ui'); net.setTeam(v); }, t)));
@@ -50,9 +51,10 @@ export class Menu {
     const L = save.last;
     const pic = (box, sel, make) => { if (box.children.length !== make.length) box.replaceChildren(...make.map(f => f())); [...box.children].forEach((b, i) => b.setAttribute('aria-pressed', i === sel)); };
     pic($('maps'), MAP_IDS.indexOf(L.map), MAP_IDS.map(id => () => { const m = getMap(id), c = el('img'); c.src = `img/${id}.webp`; c.alt = ''; c.decoding = 'async'; const t = el('span'); t.append(el('b', '', m.name), el('small', '', m.desc)); return btn('map', false, () => { snd.play('ui'); if (L.map === id) return; L.map = id; store(); this.r_play(); this.app.pickMap(); }, c, t); }));
-    const K = Object.keys(MODES); pic($('modes'), K.indexOf(L.mode), K.map(k => () => btn('mode', false, () => { snd.play('ui'); L.mode = k; store(); this.r_play(); }, MODES[k].name))); $('modeD').textContent = MODES[L.mode].desc; $('lenBox').hidden = !!MODES[L.mode].rounds;
+    const K = Object.keys(MODES); pic($('modes'), K.indexOf(L.mode), K.map(k => () => btn('mode', false, () => { const was = cfgOf(L).map; snd.play('ui'); L.mode = k; store(); this.r_play(); if (cfgOf(L).map !== was) this.app.pickMap(); }, MODES[k].name))); $('modeD').textContent = MODES[L.mode].desc; $('lenBox').hidden = !!MODES[L.mode].rounds;
     this.seg($('bots'), Object.entries(LEVELS).map(([k, m]) => [k, m.name]), L.bots, v => { L.bots = v; }); this.seg($('time'), [[3, '3 min'], [5, '5 min'], [10, '10 min']], L.time, v => { L.time = v; });
-    $('extra').hidden = !!MODES[L.mode].practice; this.app.net.hello(); this.room();
+    const raid = isRaid(L); $('maps').hidden = raid; $('raids').hidden = !raid; if (raid) { $('modeD').textContent = MISSIONS[L.mission - 1][1]; $('raids').replaceChildren(...MISSIONS.map(([n], i) => { const lock = i + 1 > save.raid, b = btn('raid' + (lock ? ' lock' : i + 1 < save.raid ? ' done' : ''), i + 1 === L.mission, () => { if (lock) { snd.play('no'); return; } snd.play('ui'); L.mission = i + 1; store(); this.r_play(); }, el('b', '', String(i + 1)), el('span', '', n), el('small', '', lock ? 'Locked' : i + 1 < save.raid ? 'Cleared' : 'Open')); if (lock) b.setAttribute('aria-disabled', 'true'); return b; })); }
+    $('extra').hidden = !!MODES[L.mode].practice || raid; this.app.net.hello(); this.room();
   }
   r_guns() {
     const max = { d: 100, r: 800, m: 100 };
@@ -102,8 +104,8 @@ export class Menu {
     if (pre === 'settings') { let sure = 0; const b = el('button', 'plain', 'Reset progress'); b.type = 'button'; b.onclick = () => { if (!sure) { sure = 1; b.textContent = 'Are you sure? Tap again'; setTimeout(() => { sure = 0; b.textContent = 'Reset progress'; }, 3500); return; } reset(); $('name').value = save.name; this.top(); this.r_set(); this.app.avatar(); }; box.append(b); }
   }
   result(r) {
-    this.show('result'); $('again').textContent = this.app.net.on && !this.app.net.isHost ? 'Back to the room' : 'Play again'; $('resT').textContent = r.title; $('result').dataset.win = r.win === null ? 'none' : r.draw ? 'none' : r.win ? 'yes' : 'no'; const me = r.rank.find(f => f.me);
-    $('resS').textContent = r.teams ? `${r.score[0]} to ${r.score[1]}` : `Place ${r.rank.indexOf(me) + 1} of ${r.rank.length}`;
+    this.show('result'); $('again').textContent = this.app.net.on && !this.app.net.isHost ? 'Back to the room' : r.raid ? r.win && r.raid.n < 10 ? 'Next mission' : r.win ? 'Play again' : 'Try again' : 'Play again'; if (r.raid && r.win && r.raid.n < 10 && (!this.app.net.on || this.app.net.isHost)) { save.last.mission = r.raid.n + 1; store(); } $('resT').textContent = r.title; $('result').dataset.win = r.win === null ? 'none' : r.draw ? 'none' : r.win ? 'yes' : 'no'; const me = r.rank.find(f => f.me);
+    $('resS').textContent = r.raid ? `Mission ${r.raid.n}${r.raid.of ? `, ${r.raid.civ} of ${r.raid.of} hostages secured` : ''}, ${Math.floor(r.raid.t / 60)}:${String(Math.floor(r.raid.t % 60)).padStart(2, '0')}` : r.teams ? `${r.score[0]} to ${r.score[1]}` : `Place ${r.rank.indexOf(me) + 1} of ${r.rank.length}`;
     $('resK').replaceChildren(...[['Kills', me.kills], ['Deaths', me.deaths], ['Headshots', r.heads], ['Best streak', r.best]].map(([a, b]) => { const d = el('div'); d.append(el('b', '', b), el('small', '', a)); return d; }));
     $('resXP').textContent = `+${nl(r.xp)} XP`; $('resC').textContent = `+${nl(r.coins + r.up * 50)} coins`; $('resL').textContent = r.up ? `Level ${save.level} reached` : `Level ${save.level}`; const b = $('resB'); b.style.transition = 'none'; b.style.transform = `scaleX(${r.up ? 0 : r.from.xp / need(r.from.level)})`; void b.offsetWidth; b.style.transition = ''; b.style.transform = `scaleX(${save.xp / need(save.level)})`;
     table($('resB2'), r.rank, r.teams, r.score); this.top();

@@ -13,7 +13,9 @@ const BULB = [[0, 0, 0], [.13, .02, .03], [-.13, -.02, -.03], [.03, .03, .13], [
 export const RADIUS = .36;
 
 export class World {
-  constructor(map, low) { this.map = map; this.half = map.half; this.low = low; this.group = new THREE.Group(); this.buildColliders(); }
+  constructor(map, low) { this.map = map; this.half = map.half; this.wide = map.wide || map.half; this.low = low; this.group = new THREE.Group(); for (const d of map.doors || []) if (!map.items.some(b => b.door === d)) map.items.push({ x: d.x, y: 0, z: d.z, w: d.ax === 'x' ? d.w : .08, h: 2.16, d: d.ax === 'x' ? .08 : d.w, c: '#7a5a3c', tex: 'plain', solid: true, hidden: true, snd: 'wood', door: d }); this.buildColliders(); for (let i = 0; i < (map.doors || []).length; i++) this.shut(i, false); }
+  // a door is a block that can be taken away: open doors sink out of reach
+  shut(i, on) { const d = this.map.doors[i], k = (this.doorI ||= this.map.doors.map(q => this.solids.findIndex(b => b.door === q)))[i] * 6; this.C[k + 1] = on ? 0 : -90; this.C[k + 4] = on ? 2.16 : -88; this.solids[k / 6].snd = d.kind === 'steel' ? 'metal' : 'wood'; }
   // builds everything in small portions and reports how far it is (0 to 1)
   static *steps(map, gl, low, sky) {
     const w = new World(map, low); yield .02; for (const k of new Set(map.items.filter(b => !b.hidden).map(b => b.tex))) { if (k !== 'glow') surface(k, low); yield .06; }
@@ -27,7 +29,7 @@ export class World {
     const tracks = [[0, 1, 5.5, .11, 0], [1, 1, 4.5, .13, 2], [0, -1, 6, .09, 4]];
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
       const x = i / n * 2 * H - H, z = j / n * 2 * H - H, f = vn(x * .16, z * .16) * .52 + vn(x * .37 + 9, z * .37) * .29 + vn(x * .9, z * .9 + 5) * .19; let low = (f - (1 - amount)) * 5.2, rut = 0, ridge = 0;
-      for (const [ax, sg, A, w, o] of tracks) { const l = ax ? x : z, q = ax ? z : x, c = sg * (this.half * .42) + Math.sin(l * w + o + seed) * A; for (const e of [-.78, .78]) { const d = Math.abs(q - c - e + (vn(l * .8, e * 9) - .5) * .16); rut = Math.max(rut, Math.max(0, 1 - d / .24)); ridge = Math.max(ridge, Math.max(0, 1 - Math.abs(d - .30) / .13)); } }
+      for (const [ax, sg, A, w, o] of tracks) { const l = ax ? x : z, q = ax ? z : x, c = sg * ((ax ? this.half : this.wide) * .42) + Math.sin(l * w + o + seed) * A; for (const e of [-.78, .78]) { const d = Math.abs(q - c - e + (vn(l * .8, e * 9) - .5) * .16); rut = Math.max(rut, Math.max(0, 1 - d / .24)); ridge = Math.max(ridge, Math.max(0, 1 - Math.abs(d - .30) / .13)); } }
       low = Math.max(0, Math.min(1, low)); low = Math.max(low, rut * (.10 + .75 * Math.max(0, vn(x * .22 + 3, z * .22 + 8) - .30))); if (roof[j * n + i]) low *= .0; W[j * n + i] = low; const hgt = Math.max(0, Math.min(1, .5 - rut * .34 + ridge * .20 - low * .25 + (vn(x * 2.2, z * 2.2) - .5) * .22)); px.set([low * 255, hgt * 255, roof[j * n + i] * 255, 255], (j * n + i) * 4);
     }
     const t = this.pud = new THREE.DataTexture(px, n, n); t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true;
@@ -37,7 +39,7 @@ export class World {
   /* How open a spot is to the sky, on a coarse grid; makes rooms darker the deeper you go in. */
   *buildProbes() {
     const H = this.half + 2, n = this.pn = H * 2 + 1, hs = this.ph = [.4, 1.9, 4.2, 6]; this.probe = new Float32Array(n * n * 4).fill(1); this.pH = H; const o = new THREE.Vector3(), d = new THREE.Vector3(), D = []; for (let i = 0; i < 16; i++) { const y = .1 + .88 * (i + .5) / 16, r = Math.sqrt(1 - y * y), a = i * 2.39996; D.push([Math.cos(a) * r + 1e-4, y, Math.sin(a) * r + 1e-4]); }
-    for (let k = 0; k < 4; k++) for (let j = 0; j < n; j++) { for (let i = 0; i < n; i++) { o.set(i - H + .013, hs[k], j - H + .017); if (this.ray(o, d.set(.001, 1, .001), 30).t >= 29.9) continue; let s = 0, w = 0; for (const [x, y, z] of D) { const v = .4 + y; w += v; if (this.ray(o, d.set(x, y, z), 26).t >= 25.9) s += v; } this.probe[(k * n + j) * n + i] = Math.min(1, s / w * 1.5); } if (j % 8 === 0) yield .06 + .16 * (k * n + j) / (n * 4); }
+    for (let k = 0; k < 4; k++) for (let j = 0; j < n; j++) { for (let i = 0; i < n; i++) { if (Math.abs(i - H) > this.wide + 1.5) continue; o.set(i - H + .013, hs[k], j - H + .017); if (this.ray(o, d.set(.001, 1, .001), 30).t >= 29.9) continue; let s = 0, w = 0; for (const [x, y, z] of D) { const v = .4 + y; w += v; if (this.ray(o, d.set(x, y, z), 26).t >= 25.9) s += v; } this.probe[(k * n + j) * n + i] = Math.min(1, s / w * 1.5); } if (j % 8 === 0) yield .06 + .16 * (k * n + j) / (n * 4); }
     this.lamps = (this.map.lamps || []).map(([x, y, z, c, i, r, f, dir], id) => { const q = rgb(c), C = this.C, L = []; for (let k = 0; k < this.n * 6; k += 6) if (C[k] < x + r && C[k + 3] > x - r && C[k + 2] < z + r && C[k + 5] > z - r) L.push(k); return { id, x, y, z, c: q, i, r: r * 1.15, f: f || 0, L, dir }; });
     { const px = new Float32Array(64 * 4 * 4); for (const l of this.lamps.slice(0, 64)) { px.set([l.x, l.y, l.z, l.r], l.id * 4); px.set([l.c[0] * l.i * 1.55, l.c[1] * l.i * 1.55, l.c[2] * l.i * 1.55, l.f], (64 + l.id) * 4); px.set(l.dir ? l.dir : [0, -1, 0, -2], (128 + l.id) * 4); } this.lampT = new THREE.DataTexture(px, 64, 4, THREE.RGBAFormat, THREE.FloatType); this.lampT.needsUpdate = true; land.uLT.value = this.lampT; }
   }
@@ -90,7 +92,7 @@ export class World {
     }
     for (const key in B) { const k = key.split('|')[0], G = B[key], g = new THREE.BufferGeometry(); for (const [n, d, w] of [['position', G.p, 3], ['normal', G.n, 3], ['uv', G.u, 2], ['color', G.c, 3], ['open', G.o, 1], ...(G.l.length ? [['lamp', G.l, 4]] : []), ...(G.li.length ? [['lampI', G.li, 4], ['lampV', G.lv, 4]] : [])]) g.setAttribute(n, new THREE.Float32BufferAttribute(d, w)); g.setIndex(G.i); g.computeBoundingSphere(); const m = new THREE.Mesh(g, surface(k, this.low)); m.updateMatrix(); m.castShadow = m.receiveShadow = k !== 'glow'; m.matrixAutoUpdate = false; m.userData.tex = k; this.group.add(m); }
     const L = [...(this.map.props || [])]; if (this.map.terrain) this.buildTerrain(this.map.terrain, L);
-    if (this.map.tufts) { const c = ['#c9c79a', '#a9b27a', '#d8cf9f', '#8f9c62']; for (let i = 0, n = 0; i < 9000 && n < this.map.tufts * (this.low ? .3 : 1); i++) { const x = (rnd() * 2 - 1) * (this.half - .3), z = (rnd() * 2 - 1) * (this.half - .3), w = grassy(x, z, this.half), near = !this.free(x, z, 0, .5, .45); if (rnd() > w * .8 + (near ? .3 : .015) || !this.free(x, z, 0, .5, .12)) continue; L.push({ t: 'tuft', x, y: 0, z, ry: rnd() * 6, s: .6 + rnd() * .8, sy: .7 + rnd() * .7, c: c[n++ % 4] }); } for (let i = 0; i < 260; i++) { const x = (rnd() * 2 - 1) * this.half * .98, z = (rnd() * 2 - 1) * this.half * .98; if (this.free(x, z, 0, .3, .1)) L.push({ t: 'rock', x, y: .01, z, ry: rnd() * 6, s: .03 + rnd() ** 4 * .13, c: '#b3a490' }); } }
+    if (this.map.tufts) { const F = this.map.rooms ? this.map.items.filter(b => b.floor && !b.fine) : [], paved = (x, z) => F.some(b => Math.abs(x - b.x) < b.w / 2 + .1 && Math.abs(z - b.z) < b.d / 2 + .1); const c = ['#c9c79a', '#a9b27a', '#d8cf9f', '#8f9c62']; for (let i = 0, n = 0; i < 9000 && n < this.map.tufts * (this.low ? .3 : 1); i++) { const x = (rnd() * 2 - 1) * (this.wide - .3), z = (rnd() * 2 - 1) * (this.half - .3), w = grassy(x, z, this.half, this.wide), near = !this.free(x, z, 0, .5, .45); if (rnd() > w * .8 + (near ? .3 : .015) || !this.free(x, z, 0, .5, .12) || paved(x, z)) continue; L.push({ t: 'tuft', x, y: 0, z, ry: rnd() * 6, s: .6 + rnd() * .8, sy: .7 + rnd() * .7, c: c[n++ % 4] }); } for (let i = 0; i < 260; i++) { const x = (rnd() * 2 - 1) * this.wide * .98, z = (rnd() * 2 - 1) * this.half * .98; if (this.free(x, z, 0, .3, .1) && !paved(x, z)) L.push({ t: 'rock', x, y: .01, z, ry: rnd() * 6, s: .03 + rnd() ** 4 * .13, c: '#b3a490' }); } }
     yield .8; buildProps(L, this.group, this.low, this); buildGlow(this);
   }
   // deel van de hemel dat vanaf dit punt zichtbaar is (0 tot 1)
@@ -105,11 +107,11 @@ export class World {
     return w ? o / w : 1;
   }
   buildTerrain(T, props) {
-    const n = 120, W = 360, h = (x, z) => { const d = Math.max(Math.abs(x), Math.abs(z)) - this.half - 1.6; if (d < 0) return -.7; const s = Math.min(1, d / 5); return -.1 + s * s * (3 - 2 * s) * (1.2 + .8 * Math.sin(x * .13) * Math.cos(z * .11)) + Math.max(0, d - 14) * (T.rise || .1) * (.65 + .5 * Math.sin(x * .031 + 1) * Math.cos(z * .027) + .22 * Math.sin(x * .09 + z * .07)); };
+    const n = 120, W = 360, h = (x, z) => { const d = Math.max(Math.abs(x) - this.wide, Math.abs(z) - this.half) - 1.6; if (d < 0) return -.7; const s = Math.min(1, d / 5); return -.1 + s * s * (3 - 2 * s) * (1.2 + .8 * Math.sin(x * .13) * Math.cos(z * .11)) + Math.max(0, d - 14) * (T.rise || .1) * (.65 + .5 * Math.sin(x * .031 + 1) * Math.cos(z * .027) + .22 * Math.sin(x * .09 + z * .07)); };
     const g = new THREE.PlaneGeometry(W, W, n, n).rotateX(-Math.PI / 2), p = g.attributes.position, u = g.attributes.uv, c = [], a = rgb(T.c1), b = rgb(T.c2);
     for (let i = 0; i < p.count; i++) { const k = v => Math.sign(v) * (Math.abs(v) / 180) ** 1.35 * 180, x = k(p.getX(i)), z = k(p.getZ(i)); p.setXYZ(i, x, h(x, z), z); u.setXY(i, x * .28, z * .28); const m = .5 + .5 * Math.sin(x * .19 + Math.sin(z * .23) * 2) * Math.cos(z * .17); c.push(...a.map((v, j) => v + (b[j] - v) * m)); }
     g.setAttribute('open', new THREE.Float32BufferAttribute(new Float32Array(p.count).fill(1), 1)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); g.computeVertexNormals(); const m = new THREE.Mesh(g, surface(T.tex, this.low)); m.receiveShadow = true; this.group.add(m);
-    for (let i = 0; i < (T.trees || 0); i++) { const A = rnd() * 6.283, d = this.half + 9 + rnd() ** 1.4 * 74, x = Math.cos(A) * d * 1.2, z = Math.sin(A) * d * 1.2; if (Math.max(Math.abs(x), Math.abs(z)) < this.half + 6) continue; props.push({ t: T.kind || 'tree', far: true, x, y: h(x, z) - .1, z, ry: rnd() * 6, s: 1.1 + rnd() * 1.2, sy: .85 + rnd() * .4, c: (T.kind === 'fir' ? ['#ffffff', '#dfe6e0', '#c9d4cc', '#eef0e6'] : ['#cfd6a8', '#b7c78f', '#dcd9a4', '#a9b98a'])[i % 4] }); }
+    for (let i = 0; i < (T.trees || 0); i++) { const A = rnd() * 6.283, d = this.half + 9 + rnd() ** 1.4 * 74, x = Math.cos(A) * (d - this.half + this.wide * 1.1) * 1.2, z = Math.sin(A) * d * 1.2; if (Math.max(Math.abs(x) - this.wide, Math.abs(z) - this.half) < 6) continue; props.push({ t: T.kind || 'tree', far: true, x, y: h(x, z) - .1, z, ry: rnd() * 6, s: 1.1 + rnd() * 1.2, sy: .85 + rnd() * .4, c: (T.kind === 'fir' ? ['#ffffff', '#dfe6e0', '#c9d4cc', '#eef0e6'] : ['#cfd6a8', '#b7c78f', '#dcd9a4', '#a9b98a'])[i % 4] }); }
   }
 
   buildColliders() {
@@ -150,7 +152,7 @@ export class World {
     e.blocked = false;
     for (let s = 0; s < steps; s++) { this.axis(e, 'x', e.v.x * h); this.axis(e, 'z', e.v.z * h); this.fall(e, e.v.y * h); }
     const B = this.half - RADIUS - .02;
-    e.p.x = Math.max(-B, Math.min(B, e.p.x)); e.p.z = Math.max(-B, Math.min(B, e.p.z));
+    const Bx = this.wide - RADIUS - .02; e.p.x = Math.max(-Bx, Math.min(Bx, e.p.x)); e.p.z = Math.max(-B, Math.min(B, e.p.z));
   }
   axis(e, a, d) {
     if (!d) return;
@@ -225,7 +227,8 @@ export class World {
     const s = this.sun = new THREE.DirectionalLight(L.sun, L.power);
     this.sunDir = new THREE.Vector3(...L.dir).normalize();
     s.position.copy(this.sunDir).multiplyScalar(70); s.castShadow = true;
-    Object.assign(s.shadow.camera, { left: -H * 1.35, right: H * 1.35, top: H * 1.3, bottom: -H * 1.3, near: 5, far: 140 });
+    // the shadow picture fits closely round the yard, so every dot of it is used
+    { const z = this.sunDir, x = new THREE.Vector3(0, 1, 0).cross(z).normalize(), y = z.clone().cross(x), q = new THREE.Vector3(), b = [9e9, -9e9, 9e9, -9e9], W = this.wide; for (const i of [-1, 1]) for (const j of [0, 7]) for (const k of [-1, 1]) { q.set(i * (W + 1.5), j, k * (H + 1.5)); const u = q.dot(x), v = q.dot(y); b[0] = Math.min(b[0], u); b[1] = Math.max(b[1], u); b[2] = Math.min(b[2], v); b[3] = Math.max(b[3], v); } Object.assign(s.shadow.camera, { left: b[0], right: b[1], bottom: b[2], top: b[3], near: 5, far: 150 }); }
     s.shadow.bias = -.0007; s.shadow.normalBias = .055;
     this.group.add(this.hemi, s, s.target);
   }
@@ -254,7 +257,7 @@ export class World {
   buildNav() {
     const H = this.half, N = H * 2, at = Array.from({ length: N * N }, () => []), X = [], Y = [], Z = [], C = this.C;
     for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
-      const x = i - H + .5, z = j - H + .5; let ys = [0];
+      const x = i - H + .5, z = j - H + .5; if (Math.abs(x) > this.wide) continue; let ys = [0];
       for (const c of this.cells[this.ci(z) * this.G + this.ci(x)].concat(this.cells[this.ci(z + RADIUS) * this.G + this.ci(x + RADIUS)], this.cells[this.ci(z - RADIUS) * this.G + this.ci(x - RADIUS)])) {
         const k = c * 6; if (x + RADIUS > C[k] && x - RADIUS < C[k + 3] && z + RADIUS > C[k + 2] && z - RADIUS < C[k + 5]) ys.push(C[k + 4]);
       }
@@ -279,7 +282,7 @@ export class World {
     let start = 0;
     const flood = (G, stride) => { const s = new Uint8Array(n), st = [start]; s[st[0]] = 1; while (st.length) { const a = st.pop(); for (let k = 0; k < G[a].length; k += stride) if (!s[G[a][k]]) { s[G[a][k]] = 1; st.push(G[a][k]); } } return s; };
     // begin op een plek vanwaar het grootste deel van de map bereikbaar is
-    let f, b; for (let k = 0; k < 12; k++) { start = this._near(at, X, Y, Z, N, (k * 7 % 23) - 11, 0, this.map.zoneA[1] - k % 3 * 2); if (Y[start] > .3) continue; f = flood(E, 2); b = flood(R, 1); let c = 0; for (let i = 0; i < n; i++) c += f[i] & b[i]; if (c > n * .5) break; }
+    let f, b; for (let k = 0; k < 12; k++) { start = this._near(at, X, Y, Z, N, ((k * 7 % 23) - 11) * Math.min(1, this.wide / 24), 0, this.map.zoneA[1] - k % 3 * 2); if (Y[start] > .3) continue; f = flood(E, 2); b = flood(R, 1); let c = 0; for (let i = 0; i < n; i++) c += f[i] & b[i]; if (c > n * .5) break; }
     const ok = new Uint8Array(n), good = [];
     for (let i = 0; i < n; i++) if (f[i] && b[i]) { ok[i] = 1; good.push(i); }
     for (let c = 0; c < at.length; c++) at[c] = at[c].filter(i => ok[i]);
@@ -324,4 +327,4 @@ const TMP = [0, 0, 0, 0];
 let seed = 77; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647, NEAR = [];
 const DIRS = Array.from({ length: 26 }, (_, i) => { const y = 1 - (i + .5) / 13, r = Math.sqrt(1 - y * y), a = i * 2.39996 + .31; return [Math.cos(a) * r + 1e-4, y + 1e-4, Math.sin(a) * r + 1e-4]; });
 // waar gras groeit: plekken met ruis, meer langs de rand
-function grassy(x, z, H) { const n = Math.sin(x * .31 + Math.sin(z * .23) * 1.7) * Math.cos(z * .37 + Math.sin(x * .19) * 1.4) * .5 + .5 + Math.sin(x * 1.3 + z * .9) * .12, e = Math.max(Math.abs(x), Math.abs(z)) / H; return Math.max(0, Math.min(1, (n - .56) * 3 + Math.max(0, e - .86) * 4)); }
+function grassy(x, z, H, W = H) { const n = Math.sin(x * .31 + Math.sin(z * .23) * 1.7) * Math.cos(z * .37 + Math.sin(x * .19) * 1.4) * .5 + .5 + Math.sin(x * 1.3 + z * .9) * .12, e = 1 - Math.min(W - Math.abs(x), H - Math.abs(z)) / Math.min(W, H); return Math.max(0, Math.min(1, (n - .56) * 3 + Math.max(0, e - .86) * 4)); }

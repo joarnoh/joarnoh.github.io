@@ -38,6 +38,7 @@ export const GEAR = {
 };
 export const USE = { frag: [.86, .5], flash: [.86, .5], smoke: [.86, .5], med: [1.9, 1.25], plate: [1.75, 1.15] }; // seconds: whole move, moment it works
 export const MODES = {
+  raid: { name: 'Missions', short: 'RAID', desc: 'Breach a house and free the hostages. Ten missions, each one harder.', teams: true, allies: 2, enemies: 3, limit: 0, raid: true },
   tdm: { name: 'Team deathmatch', short: 'TDM', desc: '5 v 5. First team to 60 kills wins.', teams: true, allies: 4, enemies: 5, limit: 60 },
   ffa: { name: 'Free for all', short: 'FFA', desc: 'Everyone for themselves. First to 25 kills wins.', teams: false, allies: 0, enemies: 7, limit: 25 },
   elim: { name: 'Elimination', short: 'ELIM', desc: '5 v 5 in rounds, one life each. First team to win 4 rounds.', teams: true, allies: 4, enemies: 5, limit: 4, rounds: 105 },
@@ -57,6 +58,8 @@ export const OUTFITS = {
   robot: { name: 'Snowfall', price: 500, skin: '#e0b494', hair: '#e8ebee', shirt: '#dfe4e8', shirt2: '#b9c3cb', pants: '#dfe4e8', pants2: '#b9c3cb', vest: '#8d98a1', pouch: '#a4aeb6', glove: '#5a636b', boot: '#4a5157', accent: '#3f9ad0', hat: 'helmet', hatc: '#e6eaed', hatc2: '#bcc6cd', face: 'mask', goggles: true, lens: '#a04c20' },
   koning: { name: 'Sovereign', price: 900, skin: '#a06f4e', hair: '#1a1310', shirt: '#4b2a63', shirt2: '#3d2152', pants: '#26222c', pants2: '#1f1b24', vest: '#c79a2e', pouch: '#a87f22', glove: '#1b1a1d', accent: '#f4d06a', hat: 'helmet', hatc: '#c79a2e', hatc2: '#a87f22', goggles: true, lens: '#c03a5a' },
 };
+// people in the house who carry no weapon; not for sale
+Object.defineProperty(OUTFITS, 'civ', { value: { name: 'Hostage', plain: true, skin: '#c9977a', hair: '#3a281c', shirt: '#d8d2c4', shirt2: '#cfc8b8', pants: '#4a5870', pants2: '#46536a', vest: '#4a5870', accent: '#d8d2c4', glove: '#c9977a', boot: '#3b3029', hat: 'none', hatc: '#3a281c' } });
 export const GUNSKINS = {
   staal: { name: 'Graphite', price: 0, a: '#242527', b: '#6a5a4c' },
   zand: { name: 'Dune', price: 100, a: '#b8925c', b: '#4a4438' },
