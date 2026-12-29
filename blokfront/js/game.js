@@ -2,7 +2,7 @@
 import * as THREE from '../lib/three.module.min.js';
 import { World, RADIUS } from './world.js';
 import { getMap } from './maps.js';
-import { Character } from './character.js';
+import { bounce, Character } from './character.js';
 import { Effects } from './effects.js';
 import { Brain, wrap } from './bots.js';
 import { WEAPONS, PRIMARIES, MODES, LEVELS, OUTFITS, GUNSKINS, BOT_NAMES, PTS, SIZE, GEAR, USE } from './config.js';
@@ -51,7 +51,7 @@ export class Game {
   useWorld(w) {
     if (this.world) { this.scene.remove(this.world.group); for (const e of this.guns || []) { this.scene.remove(e.root); e.dispose(); } this.world.dispose(); }
     this.guns = (w.map.guns || []).map((o, i) => { const e = new Emplacement(o, i); this.scene.add(e.root); return e; });
-    const m = w.map; this.world = w; for (const o of w.group.children) if (o.userData.tex || o.isInstancedMesh) { o.updateMatrixWorld(true); o.matrixAutoUpdate = o.matrixWorldAutoUpdate = false; } this.scene.add(this.world.group); this.scene.background = this.world.dome.cube; this.scene.environment = this.world.dome.env; this.scene.fog = new THREE.Fog(...m.fog); this.fx.clear(); this.fx.tone(m); this.app.applyQuality();
+    const m = w.map; this.world = w; for (const o of w.group.children) if (o.userData.tex || o.isInstancedMesh) { o.updateMatrixWorld(true); o.matrixAutoUpdate = o.matrixWorldAutoUpdate = false; } this.scene.add(this.world.group); this.scene.background = this.world.dome.cube; this.scene.environment = this.world.dome.env; this.scene.fog = new THREE.Fog(...m.fog); this.fx.clear(); this.fx.tone(m); const l = m.light; bounce.lo.value.set(l.ground).multiplyScalar(l.hemi * .17); bounce.hi.value.set(l.sky).multiplyScalar(l.hemi * .075); this.app.applyQuality();
   }
 
   touch() { return this.app.touch(); }
@@ -79,7 +79,7 @@ export class Game {
   lead(f, w) { return w.scope ? 2 : f.mount || w.belt ? ((f.trc = (f.trc || 0) + 1) % 3 ? 0 : 1) : w.auto ? ((f.trc = (f.trc || 0) + 1) % 4 ? 0 : 1) : 0; }
   brass(f) { const c = Math.cos(f.yaw), n = Math.sin(f.yaw), p = V().set(f.p.x - n * .32 + c * .2, f.p.y - f.stepY + f.h - .4, f.p.z - c * .32 - n * .2), k = 1.4 + Math.random(), v = V().set(c * k + n * .3 + f.v.x * .6, 1.5 + Math.random() * .9, -n * k + c * .3 + f.v.z * .6); const [r, l] = CASE[f.weapon] || [1, 1]; this.fx.casing(p, v, this.world.floor(p.x, p.z, f.p.y + .1, .05), r, l); }
   brassAt(e) { const p = e.at(V(), .07, .02, -.03), q = e.at(V(), 1, .2, -.03).sub(e.at(V(), 0, 0, -.03)), k = 1.1 + Math.random() * .7; this.fx.casing(p, V().set(q.x * k, .5 + Math.random() * .5, q.z * k), this.world.floor(p.x, p.z, e.o.y + .1, .05), 1.15, 1.5); }
-  netShot(f, p) { const b = V().copy(p); f.eye(A); f.dir(D); const mz = V().copy(A).addScaledVector(D, .7); mz.y -= .13; if (f.mount) { f.mount.mouth(mz); f.mount.fired(); } f.char.shot(); f.spotted = 1.6; this.shots.push({ t: this.time, a: mz, b, id: f.id }); if (this.shots.length > 500) this.shots.shift(); if (this.view !== 'cam') { this.fx.tracer(mz, b, this.lead(f, WEAPONS[f.weapon])); this.fx.puff(b, N.copy(D).negate(), '#e8e2d4', 3, 2.4, .055); this.fx.flame(f.mount ? A.copy(mz) : f.char.muzzle(A.copy(mz)), .5); if (f.p.distanceTo(this.cam.position) < 18) this.brass(f); if (f.p.distanceTo(this.cam.position) < 25) this.fx.flash(mz, 4); } this.gunAt(f); this.whizz(mz, b); }
+  netShot(f, p) { const b = V().copy(p); f.eye(A); f.dir(D); const mz = V().copy(A).addScaledVector(D, .7); mz.y -= .13; if (f.mount) { f.mount.mouth(mz); f.mount.fired(); } f.char.shot(); f.spotted = 1.6; this.shots.push({ t: this.time, a: mz, b, id: f.id }); if (this.shots.length > 500) this.shots.shift(); if (this.view !== 'cam') { this.fx.tracer(mz, b, this.lead(f, WEAPONS[f.weapon])); this.fx.puff(b, N.copy(D).negate(), '#e8e2d4', 3, 2.4, .055); this.fx.flame(f.mount ? A.copy(mz) : f.char.muzzle(A.copy(mz)), .5); if (f.p.distanceTo(this.cam.position) < 18) this.brass(f); if (f.p.distanceTo(this.cam.position) < 25) this.fx.flash(mz, 12); } this.gunAt(f); this.whizz(mz, b); }
   netNade(f, p, v, k = 'frag') { const m = this.fx.mesh(k); m.position.copy(p); this.nades.push({ m, k, v: V().copy(v), t: (FUSE[k] || 2) - .1, by: f, ghost: true }); }
   gunAt(f) { this.at('shotAt', f.p, 1, 130, f.mount ? 'lmg' : WEAPONS[f.weapon].sound); }
   // a round that passes close to your head cracks
@@ -286,8 +286,8 @@ export class Game {
       if (!f.me && i < 2) this.whizz(mz, end);
     }
     for (const [e, h] of hits) this.damage(e, h.d * (f.me ? 1 : (f.brain?.mate ? .9 : this.L.dmg) * (e.human ? 1 : .62)), f, e0 ? 'anvil' : f.weapon, h.head);
-    if (f.me) { snd.play('shot', .85, 0, w.sound); if (e0) this.fx.flame(mz, 1); else this.vm.fire(); const k = 1 - aim * .25; this.rec = (this.rec || 0) + w.recoil[0] * k; f.pitch = Math.min(1.5, f.pitch + w.recoil[0] * k); f.yaw += (Math.random() - .5) * 2 * w.recoil[1] * k; this.shake = Math.min(.03, this.shake + w.recoil[0] * .35); this.fx.flash(mz, 7); if (e0) this.brassAt(e0); else if (!w.pellets && (!w.scope || w.semi)) this.brass(f); else this.lateB = .34; }
-    else { this.gunAt(f); if (show) { this.fx.flame(e0 ? A.copy(mz) : f.char.muzzle(A.copy(mz)), f.weapon === 'kestrel' || f.weapon === 'valk' ? .3 : .55); if (f.p.distanceTo(this.cam.position) < 18) this.brass(f); if (f.p.distanceTo(this.cam.position) < 25) this.fx.flash(mz, 4); } for (const o of this.fighters) if (o.brain && o.alive && o.team !== f.team && !o.brain.target && Math.random() < .12 && o.p.distanceTo(f.p) < 20) o.brain.hear(f.p); }
+    if (f.me) { snd.play('shot', .85, 0, w.sound); if (e0) this.fx.flame(mz, 1); else { this.vm.fire(); const big = w.pellets ? 1.7 : w.scope ? 1.5 : f.weapon === 'klik' || w.sound === 'buzz' ? .75 : 1; f.dir(D); this.fx.muzzle(this.vm.mouth(this.cam, .95, A), D, big, aim); } const k = 1 - aim * .25; this.rec = (this.rec || 0) + w.recoil[0] * k; f.pitch = Math.min(1.5, f.pitch + w.recoil[0] * k); f.yaw += (Math.random() - .5) * 2 * w.recoil[1] * k; this.shake = Math.min(.03, this.shake + w.recoil[0] * .35); this.fx.flash(mz, 20, .07); if (e0) this.brassAt(e0); else if (!w.pellets && (!w.scope || w.semi)) this.brass(f); else this.lateB = .34; }
+    else { this.gunAt(f); if (show) { this.fx.flame(e0 ? A.copy(mz) : f.char.muzzle(A.copy(mz)), f.weapon === 'kestrel' || f.weapon === 'valk' ? .3 : .55); if (f.p.distanceTo(this.cam.position) < 18) this.brass(f); if (f.p.distanceTo(this.cam.position) < 25) this.fx.flash(mz, 12); } for (const o of this.fighters) if (o.brain && o.alive && o.team !== f.team && !o.brain.target && Math.random() < .12 && o.p.distanceTo(f.p) < 20) o.brain.hear(f.p); }
     if (f.me) for (const o of this.fighters) if (o.brain && o.alive && o.team !== f.team && Math.random() < .3 && o.p.distanceTo(f.p) < 22) o.brain.hear(f.p);
   }
 

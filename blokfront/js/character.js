@@ -16,15 +16,19 @@ const cache = {}, HANDS = {};
 const heldHand = (side, col) => HANDS[side + col] ||= bakedHand(side, col);
 // one material for a whole operator; the first texture number says what a part is made of. Everything is worked out on the resting shape,
 // so weave, folds and dirt stay on the clothes while the body moves.
+// light that the ground and the sky throw back onto people; set per map
+export const bounce = { lo: { value: new THREE.Color(.2, .17, .13) }, hi: { value: new THREE.Color(.2, .22, .25) } };
 let opm = null; const OPM = () => {
   if (opm) return opm; const m = opm = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .9, metalness: 0 }); m.defines = { USE_UV: '' };
   m.onBeforeCompile = s => {
-    Object.assign(s.uniforms, { uWet: land.uWet, uDust: land.uDust, uN: { value: stainTex() } }); s.vertexShader = 'varying vec3 oP,oN;varying float oK,oB;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\noP=position;oN=normal;oK=uv.x;oB=skinIndex.x;');
-    s.fragmentShader = 'uniform float uWet;uniform vec3 uDust;uniform sampler2D uN;varying vec3 oP,oN;varying float oK,oB;\nfloat oH(vec2 q){return texture2D(uN,q).r;}\n' + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+    Object.assign(s.uniforms, { uWet: land.uWet, uDust: land.uDust, uN: { value: stainTex() }, uLo: bounce.lo, uHi: bounce.hi }); s.vertexShader = 'varying vec3 oP,oN;varying float oK,oB;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\noP=position;oN=normal;oK=uv.x;oB=skinIndex.x;');
+    s.fragmentShader = 'uniform float uWet;uniform vec3 uDust;uniform sampler2D uN;uniform vec3 uLo,uHi;varying vec3 oP,oN;varying float oK,oB;\nfloat oH(vec2 q){return texture2D(uN,q).r;}\n' + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
       vec3 ab=abs(normalize(oN));float lW=0.;vec2 mq=vec2(0.);vec2 oq=ab.x>ab.y&&ab.x>ab.z?oP.zy:ab.y>ab.z?oP.xz:oP.xy;float K=floor(oK+.5),cloth_=1.-step(.5,K),mol=step(4.5,K)*step(K,5.5),lens=step(5.5,K),nyl=step(.5,K)*step(K,1.5)+mol,skn=step(1.5,K)*step(K,2.5),lea=step(2.5,K)*step(K,3.5),hrd=step(3.5,K)*step(K,4.5);
       float n1=oH(oq*.34+oB*.13),n2=oH(oq*1.7+.4);vec2 wv=oq*(nyl>.5?1050.:1500.);float weave=(sin(wv.x)*sin(wv.y)*.5+.5);float fine_=1.-smoothstep(.7,2.6,length(vViewPosition));
       // printed pattern in three tones, worn on the high places
-      float c1=smoothstep(.50,.55,oH(oq*.42+.31)*.8+oH(oq*1.6)*.2),c2=smoothstep(.56,.61,oH(oq*.70+.77)*.8+oH(oq*2.3)*.2);diffuseColor.rgb*=mix(1.,mix(1.12,.72,c1)*mix(1.,.62,c2*(1.-c1)),cloth_*.62);
+      float c1=smoothstep(.50,.55,oH(oq*.42+.31)*.8+oH(oq*1.6)*.2),c2=smoothstep(.56,.61,oH(oq*.70+.77)*.8+oH(oq*2.3)*.2);// even black gear is really dark grey, and never a hole in the picture
+      diffuseColor.rgb+=vec3(.030,.029,.025)*(cloth_*1.25+nyl+hrd*.8);float c3=smoothstep(.57,.60,oH(oq*1.15+.13)*.75+oH(oq*3.1)*.25);vec3 dk=diffuseColor.rgb*vec3(.44,.46,.42),li=diffuseColor.rgb*1.5+vec3(.034,.030,.020);
+      diffuseColor.rgb=mix(diffuseColor.rgb,mix(mix(diffuseColor.rgb*1.06,li,c1),dk,max(c2*(1.-c1*.5),c3*.8)),cloth_*.86+nyl*.30);
       diffuseColor.rgb*=mix(1.,.80+.40*n1,.8)*mix(1.,.88+.20*weave,(cloth_+nyl*.9)*fine_);
       diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.13,.86,.80),skn*smoothstep(.45,.7,n1)*.55);
       // rows of webbing sewn on the carrier: a band of 25 mm, a gap, a stitch every 38 mm
@@ -44,6 +48,7 @@ let opm = null; const OPM = () => {
       vec3 q0=dFdx(-vViewPosition),q1=dFdy(-vViewPosition);vec2 s0=dFdx(oq),s1=dFdy(oq);float dt_=s0.x*s1.y-s1.x*s0.y;if(abs(dt_)>1e-12){vec3 T=normalize((q0*s1.y-q1*s0.y)/dt_),Bt=normalize((q1*s0.x-q0*s1.x)/dt_);normal=normalize(normal-T*g.x-Bt*g.y);}}`)
       // glass shows the sky above and the earth below
       .replace('#include <opaque_fragment>', `if(lens>.5){vec3 rv=reflect(normalize(-vViewPosition),normal);float up=dot(rv,normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz)),fq=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.);outgoingLight=diffuseColor.rgb*.35+mix(vec3(.05,.04,.03),mix(vec3(.30,.33,.36),vec3(.16,.19,.23),smoothstep(.2,.9,up)),smoothstep(-.06,.05,up))*(.22+.78*fq)*max(vec3(.25),vec3(reflectedLight.indirectDiffuse.g*4.+reflectedLight.directDiffuse.g*2.+.35))+reflectedLight.directSpecular;}
+      {float uy=dot(normal,normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz)),rim_=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.);outgoingLight+=diffuseColor.rgb*(uLo*(.62-.38*uy)+uHi*(.42+.38*uy))+uHi*rim_*.10*(.4+.6*max(uy,0.));}
       #include <opaque_fragment>`);
   }; return m;
 };

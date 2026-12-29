@@ -123,10 +123,11 @@ class App {
     if (!this.game.world || !this.doll && this.game.state === 'menu') return;
     if (!all && this.frame % 12 === 0) this.game.world.detail(this.cam.position); this.game.cull(this.cam, this.live);
     const g = this.game, r = this.gl; this.frame++; const q = this.quality(); const still = this.still ||= new StillShadow(r), draw = this.bake || this.live && !this.paused && (this.avg < .0125 || this.frame % 2 === 0); if (this.live) { if (draw) still.before(this.game.world, this.scene, this.bake); } else still.off(this.scene); if (draw) { r.shadowMap.needsUpdate = true; this.bake = false; }
-    if (this.fx) { this.focus(); this.post.phone = inp.input.touch; this.post.scale = save.set.quality === 'auto' ? this.scale : 1; this.post.render(this.scene, this.cam, { focus: this.fd, dof: this.dof, time: this.t, lens: g.state !== 'menu' && save.set.cam ? 1 : 0, look: g.world.map.look || LOOK, sun: g.world.sunDir, glow: this.sunCol ||= new THREE.Color() }); } else { r.clear(); r.render(this.scene, this.cam); }
+    const held = g.state !== 'menu' && g.view !== 'down' && g.view !== 'spec' && !(g.view === 'me' && g.me?.mount); this.vm.film(this.fx && !!this.post?.rG && !this.post.lite);
+    if (this.fx) { this.focus(); this.post.phone = inp.input.touch; this.post.scale = save.set.quality === 'auto' ? this.scale : 1; this.post.render(this.scene, this.cam, { focus: this.fd, dof: this.dof, time: this.t, lens: g.state !== 'menu' && save.set.cam ? 1 : 0, look: g.world.map.look || LOOK, gun: held ? this.vm : null, near: .42 + .58 * (this.vm.ads || 0), sun: g.world.sunDir, glow: this.sunCol ||= new THREE.Color() }); } else { r.clear(); r.render(this.scene, this.cam); }
     if (this.live && draw) still.after(this.game.world);
     if (this.guns()) { { const id = this.menu.edit || save.weapon, a = save.att[id] || {}; this.show.set(id, save.gunskin, a.sight, a.laser); } this.show.spin(this.t, this.w, this.h, this.w > this.h * 1.05); r.clearDepth(); r.shadowMap.needsUpdate = true; r.render(this.show.scene, this.show.cam); }
-    if (g.state !== 'menu' && g.view !== 'down' && g.view !== 'spec' && !(g.view === 'me' && g.me?.mount)) { r.clearDepth(); if (this.live) r.shadowMap.needsUpdate = true; r.render(this.vm.scene, this.vm.cam); }
+    if (held && !(this.fx && this.post.took)) { r.clearDepth(); if (this.live) r.shadowMap.needsUpdate = true; r.render(this.vm.scene, this.vm.cam); }
   }
   // waar scherp op gesteld wordt: wat er midden in beeld is
   focus() {

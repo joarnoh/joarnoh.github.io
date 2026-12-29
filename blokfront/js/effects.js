@@ -30,7 +30,7 @@ export class Effects {
     this.bm = inst(new THREE.PlaneGeometry(3.4, 3.4), new THREE.MeshBasicMaterial({ map: burn, transparent: true, polygonOffset: true, polygonOffsetFactor: -2, depthWrite: false }), 8); this.bI = 0;
     this.cs = inst(new THREE.LatheGeometry([[0, 0], [.0056, 0], [.0058, .0012], [.0046, .0020], [.0046, .0034], [.0056, .0046], [.0055, .036], [.0049, .036], [.0047, .020], [0, .020]].map(p => new THREE.Vector2(...p)), 10).translate(0, -.018, 0), new THREE.MeshStandardMaterial({ color: '#c0924a', roughness: .34, metalness: 1 }), 60); this.cD = []; this.cI = 0;
     const c = document.createElement('canvas'); c.width = c.height = 128; const q = c.getContext('2d'); q.translate(64, 64); q.globalCompositeOperation = 'lighter'; for (let i = 0; i < 12; i++) { q.rotate(.52); const l = 30 + Math.random() * 32, e = q.createLinearGradient(0, 0, l, 0); e.addColorStop(0, 'rgba(255,240,190,.9)'); e.addColorStop(.4, 'rgba(255,160,50,.6)'); e.addColorStop(1, 'rgba(210,50,0,0)'); q.fillStyle = e; q.beginPath(); q.moveTo(0, -6); q.lineTo(l, 0); q.lineTo(0, 6); q.fill(); } const ft = new THREE.CanvasTexture(c); this.fl = Array.from({ length: 8 }, () => { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: ft, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, color: new THREE.Color(2.2, 1.9, 1.5) })); m.visible = false; g.add(m); return m; }); this.fI = 0;
-    this.light = new THREE.PointLight('#ffb45a', 0, 15, 1.6); g.add(this.light); this.lt = 0; this.pf = new Puffs(); g.add(this.pf.mesh); this.lum = 1; this.shade = .7; this.free = {};
+    this.light = new THREE.PointLight('#ffc07a', 0, 16, 1.6); g.add(this.light); this.lt = 0; this.pf = new Puffs(); g.add(this.pf.mesh); this.lum = 1; this.shade = .7; this.free = {};
   }
   // smoke and dust take the light of the map
   tone(m) { this.pf.mat.uniforms.fogC.value.set(m.fog[0]); this.pf.mat.uniforms.fogR.value.set(m.fog[1], m.fog[2]); this.lum = m.smoke || .8; }
@@ -59,6 +59,12 @@ export class Effects {
   }
   blood(p, n) { this.shade = this.lum; for (let i = 0; i < 3; i++) this.pf.add(p, V.set(n.x * .9 + rr(-.5, .5), rr(-.1, .5), n.z * .9 + rr(-.5, .5)), { s: .06, e: rr(.2, .38), l: rr(.22, .42), a: .55, c: '#5e0d0a', b: this.lum, d: 5 }); this.chips(p, n, '#5a0c09', 3, 1.7, .016); }
   hole(p, n, k, big = 1) { if (k === 'water') return; const m = this.hm[k === 'wood' ? 0 : k === 'metal' ? 1 : 2], i = m.n++ % HOLES; Q.setFromUnitVectors(Z, n); Q.multiply(Q2.setFromAxisAngle(Z, Math.random() * 6.283)); M.compose(V.copy(p).addScaledVector(n, .008), Q, S.setScalar(rr(.8, 1.25) * big)); m.setMatrixAt(i, M); m.setColorAt(i, C.setScalar(this.light1(p, n) * .85)); m.instanceColor.needsUpdate = true; m.count = Math.min(HOLES, m.n); m.instanceMatrix.needsUpdate = true; }
+  // smoke that rolls out of the barrel, drifts off and catches the light, plus a few burning grains
+  muzzle(p, d, k = 1, aim = 0) {
+    const n = this.lite ? 1 : 2; for (let i = 0; i < n; i++) { const v = rr(1.6, 4.6) * k; this.pf.add(p, W.set(d.x * v + rr(-.35, .35), d.y * v + rr(.05, .45), d.z * v + rr(-.35, .35)), { s: .07 * k, e: rr(.45, .85) * k, l: rr(.7, 1.5), a: (.25 - aim * .13) * Math.min(1.5, k), c: i % 2 ? '#d8d3ca' : '#c4c0b8', b: this.lum * .85, d: 4.2, g: -.12, f: .06 }); }
+    this.pf.add(p, W.set(d.x * 2, d.y * 2, d.z * 2), { s: .2 * k, e: .5 * k, l: .07, a: .5, c: '#ffb469', b: 1.8, add: 1, pic: 2, f: .01 });
+    for (let i = 0; i < (this.lite ? 3 : 7) * k; i++) { const v = rr(6, 17); this.pf.add(p, W.set(d.x * v + rr(-2.6, 2.6), d.y * v + rr(-1.6, 2.6), d.z * v + rr(-2.6, 2.6)), { s: rr(.012, .030), e: .006, l: rr(.07, .24), a: 1, c: i % 3 ? '#ffb765' : '#fff0cc', b: 5, d: 3.5, g: 7, add: 1, pic: 2, f: .01 }); }
+  }
   flame(p, s = .5) { const m = this.fl[this.fI++ % 8]; m.position.copy(p); m.scale.setScalar(s * (.8 + Math.random() * .5)); m.material.rotation = Math.random() * 6; m.visible = true; m.t = .05; this.pf.add(p, W.set(rr(-.2, .2), .25, rr(-.2, .2)), { s: .08, e: .4, l: .55, a: .2, c: '#c9c6c0', b: this.lum, d: 3 }); }
 // ring and drops where a foot meets water
   pond() {
