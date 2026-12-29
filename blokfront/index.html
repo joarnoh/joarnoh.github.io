@@ -49,7 +49,7 @@
         <label id="fillR" class="row"><span>Fill empty spots with bots</span><input id="fill" type="checkbox" checked></label><button id="leave" class="plain" type="button">Leave room</button></div>
       <p id="teamMsg" role="status"></p>
     </div>
-    <div data-panel="guns" hidden><h2>Primary weapon</h2><div id="guns"></div><h2>Equipment</h2><p class="hint">Everyone carries two frag grenades. Choose what else you bring.</p><div id="gear"></div><h2>Finish</h2><div id="gunskins" class="shop"></div></div>
+    <div data-panel="guns" hidden><h2>Primary weapon</h2><div id="guns"></div><h2>Attachments</h2><div id="fitW" class="segs"></div><div id="fit"></div><h2>Equipment</h2><p class="hint">Everyone carries two frag grenades. Choose what else you bring.</p><div id="gear"></div><h2>Finish</h2><div id="gunskins" class="shop"></div></div>
     <div data-panel="skins" hidden><h2>Your name</h2><input id="name" maxlength="14" autocomplete="off" spellcheck="false" aria-label="Your name"><h2>Operator</h2><div id="outfits" class="shop"></div></div>
     <div data-panel="set" hidden><div id="settings"></div><h3>Your record</h3><div id="statsBox" class="nums"></div>
       <h3 class="pc">Keys</h3><dl class="pc"><dt>WASD</dt><dd>Move</dd><dt>Shift</dt><dd>Sprint</dd><dt>C</dt><dd>Crouch, slide while sprinting</dd><dt>Space</dt><dd>Jump</dd><dt>Left click</dt><dd>Fire</dd><dt>Right click</dt><dd>Aim</dd><dt>R</dt><dd>Reload</dd><dt>Q, E</dt><dd>Hold to peek left or right</dd><dt>X, 1, 2, wheel</dt><dd>Switch weapon</dd><dt>G</dt><dd>Frag grenade</dd><dt>F</dt><dd>Use equipment</dd><dt>Tab</dt><dd>Scoreboard</dd><dt>Esc, P</dt><dd>Pause</dd></dl></div>
@@ -58,7 +58,7 @@
 </section>
 
 <section id="hud" hidden>
-  <div id="lens"></div><div id="blood"></div><div id="white"></div><div id="vig"></div><div id="scope"><i></i><i></i></div>
+  <div id="lens"></div><div id="blood"></div><div id="white"></div><div id="vig"></div><div id="scope"><i></i><i></i><canvas id="scopeR" width="512" height="512"></canvas></div>
   <div id="tl"><canvas id="radar" width="160" height="160"></canvas><div id="feed" aria-live="off"></div></div>
   <button id="scoreBox" type="button" aria-label="Scoreboard"><canvas id="compass" width="440" height="36"></canvas><span class="sc"><span class="tm fr"><small id="nmL">Friendly</small><b id="scoreL" class="pt">0</b></span><span class="md"><b id="timer">5:00</b><small id="lead">Tied</small></span><span class="tm en"><small id="nmR">Enemy</small><b id="scoreR" class="pt">0</b></span><i class="tug"><i id="tugL"></i><i id="tugR"></i></i></span><small id="status"></small></button>
   <div id="modeName"><span id="stamp"></span><span id="unit"></span></div>

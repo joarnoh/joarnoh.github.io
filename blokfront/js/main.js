@@ -7,6 +7,7 @@ import { ViewModel } from './viewmodel.js';
 import { Character, warmOutfit } from './character.js';
 import { gunGeo, worldGun } from './guns.js';
 import { WEAPONS, OUTFITS } from './config.js';
+import { grips } from './grips.js';
 import { gearGeo, GEAR } from './gear.js';
 import { StillShadow } from './shadow.js';
 import { Game } from './game.js';
@@ -26,7 +27,7 @@ class App {
     this.gl = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: true, powerPreference: 'high-performance' });
     const r = this.gl; r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.22; r.autoClear = false; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; r.shadowMap.autoUpdate = false; r.debug.checkShaderErrors = false; // asking for errors makes the browser wait for the video card
     this.scene = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(66, 1, .06, 220); this.cam.rotation.order = 'YXZ';
-    this.vm = new ViewModel(this.gl); this.show = new Showcase(this.gl); this.show.icons(save.gunskin); this.net = new Net(this); this.hud = new Hud(); this.game = new Game(this); this.scale = 1; this.slowT = 0; this.fastT = 0; this.frame = 0; this.paused = false; this.t = 0;
+    this.vm = new ViewModel(this.gl); this.vm.fit = id => this.vm.theirs ? {} : { ...save.att[id], shape: save.ret.s, color: save.ret.c }; this.show = new Showcase(this.gl); this.show.icons(save.gunskin); this.net = new Net(this); this.hud = new Hud(); this.game = new Game(this); this.scale = 1; this.slowT = 0; this.fastT = 0; this.frame = 0; this.paused = false; this.t = 0;
     inp.init(this.canvas, () => this.game.state !== 'menu' && this.game.state !== 'over' && !this.paused && !this.game.shown, soft => this.togglePause(soft));
     this.auto = this.touch() ? 'mid' : 'high'; // na init, anders is touch nog niet bekend
     this.menu = new Menu(this); this.size(); addEventListener('resize', () => this.size()); window.visualViewport?.addEventListener('resize', () => this.size());
@@ -45,6 +46,8 @@ class App {
   }
   // all operators and weapons once, spread over short steps
   async staff() { if (this.staffed) return; this.staffed = true; const W = Object.keys(WEAPONS), jobs = [...GEAR.map(k => () => gearGeo(k)), ...Object.keys(OUTFITS).flatMap(o => ['#2f78e6', '#e5432f', null].map(t => () => warmOutfit(o, t))), ...W.map(w => () => { gunGeo(w, 'staal'); worldGun(w, 'staal'); worldGun(w, 'zand'); })]; let t = performance.now(); for (const j of jobs) { j(); if (performance.now() - t > 20) { await new Promise(r => setTimeout(r, 0)); t = performance.now(); } } }
+  // the weapons of this match in your own finish and with your own sights, so that switching never has to wait
+  async armoury() { const k = save.gunskin + JSON.stringify(save.att); if (this.armK === k) return; this.armK = k; let t = performance.now(); for (const w of Object.keys(WEAPONS)) for (const a of [save.att[w] || {}, {}]) { const G = gunGeo(w, save.gunskin, a.sight, a.laser); this.gl.initTexture(G.vol.t); this.gl.initTexture(G.text.material.map); grips(w, G.def.S); if (performance.now() - t > 20) { await new Promise(r => setTimeout(r, 0)); t = performance.now(); } } for (const q of ['frag', 'flash', 'smoke', 'med', 'plate']) this.vm.useItem({ k: q, t: .3 }, .01); this.vm.useItem(null, 0); }
   async firstLoad() { this.loader(save.last.map, true); if (this.job) this.job.show = true; try { await this.load(save.last.map, true); this.progress(1); await this.staff(); this.lobby(); await this.prime(); this.warm(); } finally { $('boot')?.remove(); this.loader(null, false); } this.ready = true; }
   async pickMap() { const id = save.last.map; $('menu').classList.add('busy'); const ok = await this.load(id); if (ok && save.last.map === id) { $('menu').classList.remove('busy'); if (this.game.state === 'menu') this.lobby(); } }
   // full screen as soon as a match starts, where the browser allows it
@@ -81,9 +84,9 @@ class App {
   // melding als de kamer wegvalt
   netLost(t) { const g = this.game; if (g.state !== 'menu') { this.paused = false; g.result = null; this.hud.hide(); inp.clear(); inp.unlockMouse(); g.toMenu(); this.toMenu(); } this.menu.room(t); this.menu.open('team'); }
   begin(cfg, then) {
-    snd.unlock(); snd.play('play'); inp.focus(); this.paused = false; inp.clear(); if (this.game.world?.map.id === cfg.map) { this.start(cfg); then?.(); return; }
+    snd.unlock(); snd.play('play'); inp.focus(); this.paused = false; inp.clear(); if (this.game.world?.map.id === cfg.map) { this.start(cfg); this.armoury(); then?.(); return; }
     this.menu.show(null); this.hud.hide(); this.loader(cfg.map, true); if (this.job?.id === cfg.map) this.job.show = true;
-    return this.load(cfg.map, true).then(() => this.staff()).then(() => { this.start(cfg); then?.(); }).catch(e => { console.error(e); this.toMenu(); }).finally(() => { this.loading = false; this.loader(null, false); });
+    return this.load(cfg.map, true).then(() => this.staff()).then(() => this.armoury()).then(() => { this.start(cfg); then?.(); }).catch(e => { console.error(e); this.toMenu(); }).finally(() => { this.loading = false; this.loader(null, false); });
   }
   start(cfg) { if (this.doll) { this.scene.remove(this.doll.root); this.doll.dispose(); this.doll = null; } this.cam.clearViewOffset(); inp.clear(); this.menu.show(null); this.hud.hide(); this.game.start(cfg); this.applyQuality(); $('lens').hidden = !save.set.cam; this.slowT = 0; this.warm(); $('fps').hidden = !save.set.fps; inp.lock(); }
   togglePause(soft) { if (this.playing()) this.pause(); else if (this.paused && !soft) this.resume(); }
@@ -117,7 +120,7 @@ class App {
     const g = this.game, r = this.gl; this.frame++; const q = this.quality(); const still = this.still ||= new StillShadow(r); if (this.live) still.before(this.game.world, this.scene, this.bake); else still.off(this.scene); if (this.bake || this.live && !this.paused) { r.shadowMap.needsUpdate = true; this.bake = false; }
     if (this.fx) { this.focus(); this.post.phone = inp.input.touch; this.post.scale = save.set.quality === 'auto' ? this.scale : 1; this.post.render(this.scene, this.cam, { focus: this.fd, dof: this.dof, time: this.t, lens: g.state !== 'menu' && save.set.cam ? 1 : 0, look: g.world.map.look || LOOK, sun: g.world.sunDir, glow: this.sunCol ||= new THREE.Color() }); } else { r.clear(); r.render(this.scene, this.cam); }
     if (this.live) still.after(this.game.world);
-    if (this.guns()) { this.show.set(save.weapon, save.gunskin); this.show.spin(this.t, this.w, this.h, this.w > this.h * 1.05); r.clearDepth(); r.shadowMap.needsUpdate = true; r.render(this.show.scene, this.show.cam); }
+    if (this.guns()) { { const id = this.menu.edit || save.weapon, a = save.att[id] || {}; this.show.set(id, save.gunskin, a.sight, a.laser); } this.show.spin(this.t, this.w, this.h, this.w > this.h * 1.05); r.clearDepth(); r.shadowMap.needsUpdate = true; r.render(this.show.scene, this.show.cam); }
     if (g.state !== 'menu' && g.view !== 'down' && g.view !== 'spec') { r.clearDepth(); if (this.live) r.shadowMap.needsUpdate = true; r.render(this.vm.scene, this.vm.cam); }
   }
   // waar scherp op gesteld wordt: wat er midden in beeld is

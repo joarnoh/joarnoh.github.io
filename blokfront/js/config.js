@@ -54,7 +54,7 @@ export const OUTFITS = {
   koning: { name: 'Sovereign', price: 900, skin: '#a06f4e', hair: '#1a1310', shirt: '#4b2a63', shirt2: '#3d2152', pants: '#26222c', pants2: '#1f1b24', vest: '#c79a2e', pouch: '#a87f22', glove: '#1b1a1d', accent: '#f4d06a', hat: 'helmet', hatc: '#c79a2e', hatc2: '#a87f22', goggles: true, lens: '#c03a5a' },
 };
 export const GUNSKINS = {
-  staal: { name: 'Graphite', price: 0, a: '#2a2c30', b: '#6a5a4c' },
+  staal: { name: 'Graphite', price: 0, a: '#242527', b: '#6a5a4c' },
   zand: { name: 'Dune', price: 100, a: '#b8925c', b: '#4a4438' },
   lava: { name: 'Ember', price: 200, a: '#d63a22', b: '#26201f' },
   oceaan: { name: 'Tidal', price: 200, a: '#1f7fd0', b: '#e9eef2' },

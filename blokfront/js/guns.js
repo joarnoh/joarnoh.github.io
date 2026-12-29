@@ -65,6 +65,31 @@ function reddot(s, y, f) { // buisvizier waar je doorheen kijkt
   s.turn([[0, 0], [0, .0095], [.004, .0095], [.004, .0085], [.013, .0085], [.014, .007], [.014, 0]], 'dark', K, { axis: 'y', y: y + .019, f: f - .002, seg: 20, wear: .3 }); s.turn([[0, 0], [0, .0095], [.013, .0095], [.015, .008], [.015, 0]], 'dark', K, { axis: 'x', x: .019, y, f: f - .002, seg: 20, wear: .3 });
   s.side([[f - .02, y - .042, .002], [f + .02, y - .042, .002], [f + .014, y - .018, .003], [f - .014, y - .018, .003]], .02, 'dark', K2); s.box(0, y - .04, f, .032, .009, .04, 'dark', K); s.pin(f, y - .039, .005, .012, .025, 'steel', '#6c7074');
 }
+function longscope(s, y, f0, a) { // hunting scope with a big front lens
+      s.turn([[-.095, .017], [-.095, .0205], [-.092, .0215], [-.058, .0215], [-.054, .019], [-.04, .0155], [.02, .0155], [.022, .018], [.055, .018], [.057, .0155], [.12, .0155], [.15, .0245], [.156, .026], [.205, .026], [.21, .025], [.21, .022], [.2, .022]], 'dark', K2, { y, f: f0, seg: 36, wear: .07 }); s.turn([[0, 0], [0, .0222]], 'lens', '#33558a', { y, f: f0 + .201, seg: 30 }); s.turn([[0, .0172], [0, 0]], 'lens', '#101a28', { y, f: f0 - .09, seg: 30 });
+      for (const o of [{ axis: 'y', y: y + .012 }, { axis: 'x', x: .012, y }]) s.turn([[0, 0], [0, .0125], [.009, .0125], [.01, .0115], [.02, .0115], [.022, .01], [.022, 0]], 'dark', K, { ...o, f: f0 + .038, seg: 26, wear: .3 }); for (const f of [f0 - .018, f0 + .095]) { s.turn([[-.008, .0155], [-.008, .02], [.008, .02], [.008, .0155]], 'coat', a, { y, f, seg: 24, wear: .12 }); s.box(0, y - .029, f, .026, .028, .016, 'coat', a); s.pin(f, y - .034, .004, .01, .0175, 'steel', '#8b8f93'); }
+}
+function prism(s, y, f, a) { // short 3x scope in one block
+  s.turn([[-.062, .0185], [-.062, .0225], [-.058, .024], [-.040, .024], [-.036, .0205], [-.014, .0205], [.012, .0235], [.050, .0235], [.054, .0245], [.066, .0245], [.068, .0235], [.068, .0212], [.056, .0205]], 'dark', K2, { y, f, seg: 36, wear: .1 }); for (let i = 0; i < 16; i++) { const t = i / 16 * 6.283; s.box(Math.cos(t) * .0238, y + Math.sin(t) * .0238, f - .049, .0024, .0024, .013, 'dark', K, { wear: 0 }); }
+  s.turn([[0, 0], [0, .0212]], 'lens', '#4a3a78', { y, f: f + .058, seg: 30 }); s.turn([[0, .0185], [0, 0]], 'lens', '#101a28', { y, f: f - .058, seg: 30 });
+  s.side([[f - .036, y - .042, .003], [f + .04, y - .042, .003], [f + .046, y - .015, .006], [f + .03, y + .004, .008], [f - .024, y + .004, .008], [f - .038, y - .016, .006]], .034, 'dark', K2, { bevel: .004, wear: .2 });
+  s.turn([[0, 0], [0, .0098], [.003, .0105], [.011, .0105], [.013, .009], [.013, 0]], 'dark', K, { axis: 'y', y: y + .021, f: f + .006, seg: 24, wear: .35 }); s.turn([[0, 0], [0, .0098], [.003, .0105], [.011, .0105], [.013, .009], [.013, 0]], 'dark', K, { axis: 'x', x: .0205, y, f: f + .006, seg: 24, wear: .35 }); s.turn([[-.0165, 0], [-.0165, .011], [-.0145, .0125], [0, .0125], [0, 0]], 'dark', K, { axis: 'x', x: -.0165, y: y + .004, f: f + .012, seg: 24, wear: .3 });
+  for (const q of [-.022, .026]) s.pin(f + q, y - .037, .0048, .012, .024, 'steel', '#6c7074'); s.turn([[-.040, .0026], [.044, .0026]], 'lens', '#ff3a24', { y: y + .0238, f: f - .004, seg: 8 });
+}
+function mini(s, y, f) { // small open reflex sight
+  s.side([[f - .024, y - .0155, .002], [f + .023, y - .0155, .002], [f + .023, y - .010, .003], [f - .024, y - .009, .003]], .0275, 'dark', K2, { bevel: .002, wear: .25 });
+  s.front([[-.0145, y - .0125, .002], [.0145, y - .0125, .002], [.0145, y + .008, .005], [.0095, y + .0125, .005], [-.0095, y + .0125, .005], [-.0145, y + .008, .005]], .0065, f + .012, 'dark', K, { bevel: .0012, wear: .3, holes: [[[-.0112, y - .0085, .002], [.0112, y - .0085, .002], [.0112, y + .0065, .004], [.0078, y + .0098, .004], [-.0078, y + .0098, .004], [-.0112, y + .0065, .004]]] });
+  s.side([[f - .022, y - .012, .002], [f + .013, y - .012, .002], [f + .013, y - .003, .003], [f - .018, y - .008, .002]], .0262, 'dark', K2, { bevel: .0014, wear: .3, holes: [] }); for (const q of [-.012, .004]) s.pin(f + q, y - .0085, .0022, -.0142, .0142, 'steel', '#8a8e92');
+}
+// a sight standing on height y (middle of the lens) at f; the lens follows for the reticle
+const SIGHTS = { dot: (s, y, f) => reddot(s, y, f), holo: (s, y, f) => holo(s, y, f), mini: (s, y, f) => mini(s, y, f), x3: (s, y, f, a) => prism(s, y, f, a), x6: (s, y, f, a) => longscope(s, y, f - .035, a) }, LIFT = { dot: .0418, holo: .0402, mini: .0165, x3: .0418, x6: .0413 }, LENS = { dot: .0205, holo: .021, mini: .0108 };
+function lamp(s, x, y, f, c, up) { // laser box; up = 1 on top of a rail, -1 hanging below it
+  s.side([[f - .03, y - .0085, .003], [f + .026, y - .0085, .003], [f + .03, y - .005, .002], [f + .03, y + .0075, .003], [f - .027, y + .0085, .003]], .032, 'dark', '#2b2a26', { x, bevel: .0022, wear: .35 }); s.box(x, y - up * .0095, f, .022, .005, .04, 'dark', K);
+  for (const [q, r, k] of [[-.0085, .0058, c], [.0075, .0068, '#d9e6ee']]) { s.turn([[.029, r + .0012], [.036, r + .0012], [.037, r], [.037, r - .001], [.034, r - .001]], 'dark', K, { x: x + q, y, f, seg: 22, wear: .3 }); s.turn([[0, 0], [0, r - .001]], 'lens', k, { x: x + q, y, f: f + .0345, seg: 18 }); }
+  s.turn([[0, 0], [0, .0045], [.003, .0045], [.0036, .0036], [.0036, 0]], 'dark', '#8a2a1e', { axis: 'y', x: x + .003, y: y + .0083, f: f - .010, seg: 16, wear: .2 }); s.box(x - .008, y + .009, f - .012, .008, .0012, .018, 'dark', '#0b0b0c'); for (const q of [-.02, .016]) s.pin(f + q, y - up * .0095, .0032, x + .008, x + .0185, 'steel', '#7a7e82');
+}
+// round tops of cartridges in the mouth of a magazine
+function rounds(s, x, y, f, len, r, tilt = 0) { for (let i = 0; i < 2; i++) { const o = { x: x + (i ? -1 : 1) * r * .5, y: y - i * r * 1.75, f: f, seg: 14 }; s.turn([[0, 0], [0, r * .92], [len * .03, r], [len * .60, r * .97], [len * .68, r * .62], [len * .74, r * .62]], 'steel', '#c8963a', { ...o, wear: .1 }); s.turn([[len * .74, r * .58], [len * .88, r * .42], [len, 0]], 'steel', '#b4623a', o); } }
 function flipSight(s, f, y, h, c = K2) { s.box(0, y + .005, f, .024, .01, .026, 'dark', c); s.side([[f - .008, y + .008, .002], [f + .009, y + .008, .002], [f + .005, y + h, .003], [f - .004, y + h, .003]], .02, 'dark', c, { holes: [[[f - .002, y + .014, .001], [f + .003, y + .014, .001], [f + .002, y + h - .008, .001], [f - .001, y + h - .008, .001]]] }); }
 function boltCarrier(s) { s.side([[.024, .038, .002], [.09, .038, .002], [.09, .06, .002], [.024, .06, .002]], .003, 'steel', '#a9adb1', { x: .0176, bevel: .001 }); s.box(.0192, .049, .06, .002, .006, .04, 'steel', '#6f7377'); }
 
@@ -82,8 +107,7 @@ const DEF = {
       barrel(s, .16, .45); s.side([[.372, .034, .002], [.402, .034, .002], [.402, .058, .003], [.392, .063, .002], [.389, .098, .002], [.381, .098, .002], [.376, .064, .002], [.372, .06, .002]], .02, 'coat', K2, { bevel: .003 });
       s.turn([[.45, .0085], [.45, .0108], [.456, .0108], [.458, .0098], [.492, .0098], [.494, .011], [.5, .011], [.5, .006], [.47, .006]], 'steel', '#3b3e42', { y: BORE, seg: 20 }); for (let i = 0; i < 6; i++) { const t = i / 6 * 6.283; s.box(Math.cos(t) * .0096, BORE + Math.sin(t) * .0096, .475, .0022, .0022, .026, 'dark', '#050505', { wear: 0 }); }
       s.turn([[.31, 0], [.31, .0125], [.315, .0135], [.352, .0135], [.356, .015], [.378, .015], [.378, .0125], [.374, .012], [.374, 0]], 'dark', K2, { x: 0, y: -.006, seg: 24, wear: .2 }); s.turn([[0, 0], [0, .012]], 'lens', '#cfe6f5', { y: -.006, f: .3745, seg: 24 }); s.box(0, .007, .335, .018, .014, .03, 'dark', K);
-      reddot(s, .125, .075);
-    }, mag: s => curvedMag(s, '#3b3e42', [-.62, 0, .62]), bolt: boltCarrier, magAt: [0, -.03, -.125], muzzle: [0, BORE, -.5], sight: .125, sz: -.075, lh: [0, BORE, -.27], eject: [.03, .05, -.06], S: 1.12, glass: .0205 }; },
+    }, mag: s => { curvedMag(s, '#303235', [-.62, 0, .62]); rounds(s, 0, -.012, .098, .050, .0056); }, bolt: boltCarrier, magAt: [0, -.03, -.125], muzzle: [0, BORE, -.5], sight: .125, sz: -.075, lh: [0, BORE, -.27], eject: [.03, .05, -.06], rail: [.0832, .072, 'g'], laser: [.0, .0938, .305, 1], S: 1.12, glass: .0205 }; },
   // geluidgedempt geweer met bronskleurige delen en open vizier
   kestrel(a, b) { return {
     body(s) {
@@ -99,8 +123,7 @@ const DEF = {
       s.side([[.385, .011, .003], [.262, .011, .003], [.262, .004, .003], [.278, -.004, .004], [.288, -.034, .005], [.3, -.036, .005], [.318, -.018, .008], [.385, .002, .004]], .024, 'poly', b, { bevel: .005, holes: [[[.3, .002, .003], [.302, -.018, .004], [.318, -.008, .004], [.342, .002, .003]]] });
       flipSight(s, .372, .081, .036); flipSight(s, -.028, .081, .016);
       s.turn([[.39, .013], [.41, .013], [.412, .017], [.424, .017], [.426, .0205], [.43, .0215], [.446, .0215], [.448, .0205], [.45, .0215], [.52, .0215], [.522, .0205], [.524, .0215], [.575, .0215], [.577, .0205], [.579, .0215], [.622, .0215], [.627, .0195], [.627, .0075], [.6, .006]], 'coat', a, { y: BORE, seg: 36, wear: .08 }); for (let i = 0; i < 18; i++) { const t = i / 18 * 6.283; s.box(Math.cos(t) * .0215, BORE + Math.sin(t) * .0215, .485, .0018, .0018, .034, 'dark', '#070708', { wear: 0 }); }
-      holo(s, .1225, .07);
-    }, mag: s => curvedMag(s, '#26282b', [-.5, .1, .6]), bolt: boltCarrier, magAt: [0, -.03, -.125], muzzle: [0, BORE, -.63], sight: .1225, sz: -.07, lh: [0, .036, -.235], eject: [.03, .05, -.06], S: 1.12, glass: .021 }; },
+    }, mag: s => { curvedMag(s, '#1f2124', [-.5, .1, .6]); rounds(s, 0, -.012, .098, .050, .0056); }, bolt: boltCarrier, magAt: [0, -.03, -.125], muzzle: [0, BORE, -.63], sight: .1225, sz: -.07, lh: [0, .036, -.235], eject: [.03, .05, -.06], rail: [.0832, .068, 'g'], laser: [.0, .0945, .300, 1], S: 1.12, glass: .021 }; },
   donder(a, b) { return {
     body(s) {
       s.side([[-.06, .062, .012], [-.075, .035, .01], [-.05, .002, .008], [.0, -.008, .004], [.15, -.006, .004], [.156, .014, .004], [.156, .064, .004], [.1, .07, .006], [-.03, .07, .01]], .038, 'coat', a, { bevel: .007 });
@@ -109,11 +132,11 @@ const DEF = {
       s.turn([[.15, .0135], [.62, .0118], [.626, .0125], [.63, .0118], [.63, .0098], [.56, .0095]], 'steel', '#43464a', { y: .052, seg: 28 }); s.turn([[.15, .0125], [.55, .0125], [.552, .014], [.572, .014], [.576, .011], [.576, 0]], 'steel', '#4b4e52', { y: .021, seg: 24 }); s.side([[.535, .008, .004], [.555, .008, .004], [.555, .064, .006], [.535, .064, .006]], .02, 'coat', a, { bevel: .003 });
       for (let i = 0; i < 9; i++) s.box(0, .0695, .2 + i * .048, .005, .009, .004, 'steel', '#43464a'); s.box(0, .075, .4, .008, .0028, .45, 'steel', '#383b3f'); s.turn([[0, 0], [0, .003], [.005, .0025], [.005, 0]], 'steel', '#d8b45a', { axis: 'y', y: .0765, f: .618, seg: 12 });
       s.side([[.03, .028, .004], [.1, .028, .004], [.1, .054, .004], [.03, .054, .004]], .002, 'dark', '#060607', { x: .0188, bevel: .0005 }); s.box(.019, .041, .066, .002, .02, .06, 'steel', '#9da1a5'); for (const [f, y] of [[-.03, .012], [.11, .006], [.13, .03]]) s.pin(f, y, .0034, -.0196, .0196, 'steel', '#6a6d71');
-      s.rail(-.02, .15, 0, .0695, [0, 1], 'coat', a); holo(s, .119, .06);
+      s.rail(-.02, .15, 0, .0695, [0, 1], 'coat', a);
       s.box(-.0215, .03, .07, .005, .03, .13, 'dark', K2); for (let i = 0; i < 5; i++) { s.turn([[-.028, 0], [-.028, .0085], [.018, .0085], [.018, 0]], 'poly', '#a3271a', { axis: 'y', x: -.0315, y: .032, f: .022 + i * .024, seg: 14 }); s.turn([[-.03, 0], [-.03, .0092], [-.018, .0092], [-.018, 0]], 'steel', '#d2a23f', { axis: 'y', x: -.0315, y: .031, f: .022 + i * .024, seg: 14 }); }
     }, mag: s => { s.turn([[-.024, 0], [-.024, .0085], [.022, .0085], [.022, 0]], 'poly', '#a3271a', { y: .002, f: .07, seg: 14 }); s.turn([[-.03, 0], [-.03, .0092], [-.018, .0092], [-.018, 0]], 'steel', '#d2a23f', { y: .002, f: .07, seg: 14 }); },
     bolt: s => { const p = [[.27, .0145], [.274, .021]]; for (let i = 0; i < 9; i++) p.push([.282 + i * .015, .0235], [.288 + i * .015, .0235], [.29 + i * .015, .0212], [.295 + i * .015, .0212]); p.push([.424, .021], [.428, .0145]); s.turn(p, 'poly', b, { y: .022, seg: 28, wear: .04 }); },
-    magAt: [0, 0, -.07], muzzle: [0, .052, -.63], sight: .119, sz: -.06, lh: [0, .024, -.345], eject: [.03, .04, -.065], pump: true, S: 1.08, glass: .021 }; },
+    magAt: [0, 0, -.07], muzzle: [0, .052, -.63], sight: .119, sz: -.06, lh: [0, .024, -.345], eject: [.03, .04, -.065], pump: true, rail: [.0782, .062, 'g'], laser: [.0, -.0085, .505, -1], S: 1.08, glass: .021 }; },
   naald(a, b) { return {
     body(s) {
       s.side([[-.29, .046, .008], [-.3, -.06, .008], [-.275, -.068, .012], [-.2, -.04, .03], [-.13, -.03, .02], [-.118, -.06, .02], [-.1, -.108, .01], [-.058, -.112, .012], [-.03, -.05, .02], [-.004, -.026, .01], [.1, -.03, .008], [.2, -.022, .01], [.4, -.004, .012], [.404, .026, .008], [.15, .03, .004], [-.05, .032, .006], [-.09, .02, .02], [-.13, .036, .02]], .042, 'poly', b, { bevel: .0125, wear: .04, holes: [[[-.075, .004, .014], [-.115, .004, .014], [-.118, -.016, .012], [-.088, -.03, .012], [-.068, -.022, .012]]] });
@@ -122,13 +145,10 @@ const DEF = {
       s.turn([[.735, .0115], [.737, .0165], [.752, .0175], [.754, .014], [.763, .014], [.765, .0175], [.778, .0175], [.78, .014], [.789, .014], [.791, .0175], [.806, .0165], [.808, .013], [.808, .007], [.76, .0065]], 'steel', '#3f4246', { y: BORE, seg: 24 });
       s.side([[.02, .04, .004], [.095, .04, .004], [.095, .058, .004], [.02, .058, .004]], .003, 'dark', '#060607', { x: .0178, bevel: .0008 }); s.side([[.02, -.028], [.092, -.028], [.09, -.056, .01], [.034, -.056, .014]], .012, 'coat', a, { bevel: .002, holes: [[[.028, -.031, .003], [.085, -.031, .003], [.083, -.051, .008], [.038, -.051, .012]]] }); s.side([[.05, -.026], [.06, -.026], [.057, -.04, .006], [.062, -.049, .003], [.057, -.05, .002], [.05, -.038, .006]], .007, 'steel', '#8b8f93');
       s.rail(-.04, .16, 0, .062, [0, 1], 'coat', a);
-      // richtkijker
-      const y = .112; s.turn([[-.095, .017], [-.095, .0205], [-.092, .0215], [-.058, .0215], [-.054, .019], [-.04, .0155], [.02, .0155], [.022, .018], [.055, .018], [.057, .0155], [.12, .0155], [.15, .0245], [.156, .026], [.205, .026], [.21, .025], [.21, .022], [.2, .022]], 'dark', K2, { y, f: .03, seg: 36, wear: .07 }); s.turn([[0, 0], [0, .0222]], 'lens', '#33558a', { y, f: .231, seg: 30 }); s.turn([[0, .0172], [0, 0]], 'lens', '#101a28', { y, f: -.06, seg: 30 });
-      for (const o of [{ axis: 'y', y: y + .012 }, { axis: 'x', x: .012, y }]) s.turn([[0, 0], [0, .0125], [.009, .0125], [.01, .0115], [.02, .0115], [.022, .01], [.022, 0]], 'dark', K, { ...o, f: .068, seg: 26, wear: .3 }); for (const f of [.012, .125]) { s.turn([[-.008, .0155], [-.008, .02], [.008, .02], [.008, .0155]], 'coat', a, { y, f, seg: 24, wear: .12 }); s.box(0, .083, f, .026, .028, .016, 'coat', a); s.pin(f, .078, .004, .01, .0175, 'steel', '#8b8f93'); }
       for (const x of [-.021, .021]) { s.turn([[.27, 0], [.27, .0055], [.39, .0055], [.392, .0085], [.41, .0085], [.41, 0]], 'steel', '#3f4246', { x, y: .0, seg: 14 }); } s.box(0, .004, .392, .046, .016, .022, 'coat', a);
-    }, mag: s => { s.side([[.105, -.02], [.18, -.018], [.184, -.082, .005], [.11, -.088, .005]], .026, 'coat', a, { bevel: .003 }); s.side([[.106, -.08, .003], [.186, -.075, .003], [.186, -.087, .003], [.106, -.093, .003]], .03, 'dark', K2, { bevel: .002 }); },
+    }, mag: s => { rounds(s, 0, -.014, .108, .068, .0066); s.side([[.105, -.02], [.18, -.018], [.184, -.082, .005], [.11, -.088, .005]], .026, 'coat', a, { bevel: .003 }); s.side([[.106, -.08, .003], [.186, -.075, .003], [.186, -.087, .003], [.106, -.093, .003]], .03, 'dark', K2, { bevel: .002 }); },
     bolt: s => { s.turn([[-.06, 0], [-.06, .011], [-.05, .0125], [.0, .0125], [.0, 0]], 'steel', '#a4a8ac', { y: BORE, f: -.03, seg: 20 }); s.turn([[0, 0], [0, .0048], [.034, .0042], [.038, .006], [.046, .0105], [.054, .0105], [.06, .006], [.06, 0]], 'steel', '#8b8f93', { axis: 'x', x: .012, y: .04, f: -.012, seg: 18 }); },
-    magAt: [0, -.03, -.145], muzzle: [0, BORE, -.81], sight: .112, lh: [0, .02, -.3], eject: [.03, .05, -.05], S: 1.05, grip: [-.012, -.03] }; },
+    magAt: [0, -.03, -.145], muzzle: [0, BORE, -.81], sight: .112, lh: [0, .02, -.3], eject: [.03, .05, -.05], rail: [.0707, .062, 'g'], laser: [.0, -.0235, .440, -1], S: 1.05, grip: [-.012, -.03] }; },
   // belt-fed machine gun: hinged feed cover, cloth ammunition bag with a visible belt, folded bipod, carry handle
   anvil(a, b) { const Y = .05, SG = .118; return {
     body(s) {
@@ -175,7 +195,7 @@ const DEF = {
       // belt: brass, copper points forward, steel links
       const P = [[-.036, -.026], [-.0385, -.0155], [-.0395, -.005], [-.0395, .0055], [-.0385, .016], [-.0365, .0265], [-.0335, .037], [-.0285, .0465], [-.0205, .0535], [-.0105, .0565]]; for (const [x, y] of P) { s.turn([[0, 0], [0, .0044], [.0012, .0048], [.036, .0046], [.041, .0032], [.045, .0031], [.045, 0]], 'steel', '#c8963a', { x, y, f: .098, seg: 14, wear: .1 }); s.turn([[.045, .0029], [.0525, .0023], [.058, .0012], [.0605, 0]], 'steel', '#b4623a', { x, y, f: .098, seg: 12 }); s.turn([[.014, .0049], [.0145, .0055], [.0265, .0055], [.027, .0049]], 'steel', '#2e3134', { x, y, f: .098, seg: 12, wear: .3 }); }
     }, bolt(s) { s.pin(.15, .0105, .005, .026, .044, 'steel', '#7a7e82'); s.side([[.138, .004, .004], [.162, .004, .004], [.162, .017, .004], [.138, .017, .004]], .008, 'dark', K, { x: .046, bevel: .003 }); s.side([[.062, .022, .002], [.128, .022, .002], [.128, .042, .002], [.062, .042, .002]], .003, 'steel', '#9da1a5', { x: .0252, bevel: .001 }); },
-    hinge: [0, .064, -.168], magAt: [0, -.045, -.173], muzzle: [0, Y, -.7], sight: SG, sz: .045, lh: [0, .008, -.4], eject: [.035, .034, -.095], S: 1.1 }; },
+    hinge: [0, .064, -.168], magAt: [0, -.045, -.173], muzzle: [0, Y, -.7], sight: SG, sz: .045, lh: [0, .008, -.4], eject: [.035, .034, -.095], rail: [.1085, .064, 'cover', .0143], laser: [.0, .0815, .395, 1], S: 1.1 }; },
   // compact submachine gun in polymer: square housing, skeleton stock, straight magazine that leans forward
   swallow(a, b) { const Y = .045, SG = .1185; return {
     body(s) {
@@ -201,7 +221,7 @@ const DEF = {
       s.side([[.112, -.012], [.158, -.014], [.1935, -.2], [.148, -.207]], .026, 'poly', '#2b2d30', { bevel: .003, wear: .16 }); for (const x of [-.0134, .0134]) { s.side([[.133, -.045, .002], [.1375, -.046, .002], [.1645, -.186, .002], [.16, -.186, .002]], .0014, 'dark', '#0b0c0d', { x, bevel: .0004, wear: 0 }); s.side([[.118, -.034, .002], [.122, -.034, .002], [.151, -.19, .002], [.147, -.19, .002]], .0016, 'poly', '#2b2d30', { x, bevel: .0006, wear: .35 }); s.side([[.151, -.04, .002], [.155, -.04, .002], [.184, -.19, .002], [.18, -.19, .002]], .0016, 'poly', '#2b2d30', { x, bevel: .0006, wear: .35 }); } s.side([[.144, -.2, .003], [.198, -.192, .003], [.199, -.203, .004], [.145, -.213, .004]], .03, 'dark', K2, { bevel: .003 });
       s.turn([[0, 0], [0, .0058], [.02, .0058], [.02, .0056], [.026, .004], [.03, 0]], 'steel', '#c8963a', { x: 0, y: -.006, f: .122, seg: 16 });
     }, bolt(s) { s.side([[.088, .039, .003], [.142, .039, .003], [.142, .059, .003], [.088, .059, .003]], .003, 'steel', '#8e9296', { x: .0214, bevel: .001 }); s.box(.0232, .049, .118, .001, .005, .03, 'dark', '#3a3d40'); s.pin(.262, .07, .0042, -.031, -.018, 'steel', '#6a6e72'); s.side([[.252, .064, .003], [.272, .064, .003], [.272, .076, .003], [.252, .076, .003]], .007, 'dark', K, { x: -.034, bevel: .002, wear: .3 }); },
-    magAt: [0, -.03, -.135], muzzle: [0, Y, -.443], sight: SG, sz: .046, lh: [0, .046, -.262], eject: [.03, .05, -.115], rack: [-.045, .062, -.21], S: 1.13 }; },
+    magAt: [0, -.03, -.135], muzzle: [0, Y, -.443], sight: SG, sz: .046, lh: [0, .046, -.262], eject: [.03, .05, -.115], rack: [-.045, .062, -.21], rail: [.1002, .072, 'g'], laser: [.0, .1040, .235, 1], S: 1.13 }; },
   // pistool met polymeer frame
   klik(a, b) { return {
     body(s) {
@@ -213,13 +233,13 @@ const DEF = {
       s.pin(.046, .015, .0024, -.0152, .0152, 'steel', '#8b8f93'); s.pin(.012, .016, .002, -.015, .015, 'steel', '#6b6f73'); s.side([[.03, .022, .002], [.05, .022, .002], [.05, .028, .002], [.03, .028, .002]], .003, 'steel', '#4a4d51', { x: -.0152 }); s.side([[-.028, .023, .002], [.0, .023, .002], [.0, .029, .002], [-.022, .03, .002]], .003, 'steel', '#34373b', { x: -.0152 }); s.pin(-.005, -.008, .0045, -.0165, -.012, 'dark', K);
       for (const f of [.08, .092, .104, .116]) s.box(0, .0125, f, .021, .003, .005, 'poly', b);
       s.turn([[.04, .0085], [.136, .0085], [.1375, .0075], [.1375, .0048], [.11, .0046]], 'steel', '#7f8387', { y: .052, seg: 26 }); s.rod(.12, .1365, .0045, 'steel', '#94989c', { y: .0385, seg: 16 }); s.box(0, .053, .035, .018, .02, .045, 'steel', '#7f8387');
-    }, mag: s => { s.side([[-.021, .0], [-.05, .004], [-.079, -.09], [-.034, -.1]], .02, 'steel', '#5e6266', { bevel: .003 }); s.side([[-.083, -.09, .003], [-.028, -.102, .003], [-.026, -.11, .003], [-.082, -.099, .003]], .031, 'dark', K2, { bevel: .003 }); },
+    }, mag: s => { rounds(s, 0, .0065, -.047, .026, .0052); s.side([[-.021, .0], [-.05, .004], [-.079, -.09], [-.034, -.1]], .02, 'steel', '#5e6266', { bevel: .003 }); s.side([[-.083, -.09, .003], [-.028, -.102, .003], [-.026, -.11, .003], [-.082, -.099, .003]], .031, 'dark', K2, { bevel: .003 }); },
     bolt: s => {
       s.front([[-.0135, .0325], [.0135, .0325], [.0135, .062, .004], [.0095, .068, .003], [-.0095, .068, .003], [-.0135, .062, .004]], .092, .044, 'coat', a, { bevel: .0014, wear: .3, holes: [[[-.0088, .0355], [.0088, .0355], [.0088, .0605, .006], [-.0088, .0605, .006]]] });
       s.front([[-.0135, .0325], [.0135, .0325], [.0135, .062, .004], [.0095, .068, .003], [-.0095, .068, .003], [-.0135, .062, .004]], .081, -.069, 'coat', a, { bevel: .0014, wear: .3 }); s.side([[.01, .0325], [.046, .0325], [.046, .05], [.01, .05]], .027, 'coat', a, { bevel: .001 }); s.box(-.0115, .056, .028, .004, .02, .037, 'coat', a); s.box(0, .055, .028, .018, .022, .034, 'steel', '#90949a');
       if (!s.lo) for (const x of [-.0137, .0137]) for (let i = 0; i < 8; i++) s.side([[-.063 + i * .0045, .037], [-.0605 + i * .0045, .037], [-.0605 + i * .0045, .0615], [-.063 + i * .0045, .0615]], .0016, 'coat', a, { x, bevel: .0006, wear: .5 });
       s.side([[-.063, .067], [-.05, .067], [-.052, .0745, .002], [-.061, .0745, .002]], .004, 'dark', K, { x: -.0062 }); s.side([[-.063, .067], [-.05, .067], [-.052, .0745, .002], [-.061, .0745, .002]], .004, 'dark', K, { x: .0062 }); s.box(0, .069, -.0565, .016, .003, .012, 'dark', K); s.side([[.122, .067], [.132, .067], [.13, .0745, .001], [.126, .0745, .001]], .0035, 'dark', K); s.pin(-.0632, .0735, .0008, -.0075, -.0045, 'steel', '#fff'); s.turn([[0, 0], [0, .0014]], 'lens', '#ff6a3a', { y: .0725, f: .1215, seg: 10 });
-    }, magAt: [0, -.06, .03], muzzle: [0, .052, -.14], sight: .0738, sz: .05, lh: [-.012, -.052, .02], eject: [.02, .06, -.03], pistol: true, S: 1.25, grip: [.012, -.012] }; },
+    }, magAt: [0, -.06, .03], muzzle: [0, .052, -.14], sight: .0738, sz: .05, lh: [-.012, -.052, .02], eject: [.02, .06, -.03], pistol: true, rail: [.0676, -.030, 'bolt'], laser: [.0, -.0025, .092, -1], S: 1.25, grip: [.012, -.012] }; },
 };
 
 /* ---- materialen ---- */
@@ -231,18 +251,46 @@ function grain() { // fijne korrel met krasjes: hoogtekaart naar normaalkaart, p
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const o = (y * n + x) * 4, dx = at(x + 1, y) - at(x - 1, y), dy = at(x, y + 1) - at(x, y - 1), l = Math.hypot(dx, dy, 1.6); N.set([128 - dx / l * 127, 128 - dy / l * 127, 128 + 1.6 / l * 127, 255], o); let s = 0; for (const [a, b, c] of low) s += Math.sin(x / n * 6.283 * a + c) * Math.sin(y / n * 6.283 * b + c * 2); const v = 205 + s * 22 + q() * 26 - (at(x, y) < 0 ? 45 : 0); R.set([255, Math.max(90, Math.min(255, v)), 255, 255], o); }
   return [N, R].map(d => { const t = new THREE.DataTexture(d, n, n); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true; return t; });
 }
+// Contact shadow, wear and dust are worked out per pixel: a small 3D picture of the weapon tells how enclosed every point is.
+const SH = { uAO: { value: null }, uLo: { value: new THREE.Vector3() }, uIn: { value: new THREE.Vector3(1, 1, 1) }, uG: { value: new THREE.Matrix4() }, uK: { value: 0 }, uN: { value: null } };
+let blank = null; const empty = () => blank ||= (() => { const t = new THREE.Data3DTexture(new Uint8Array(8), 2, 2, 2); t.format = THREE.RedFormat; t.needsUpdate = true; return t; })();
+const speck = () => { if (SH.uN.value) return SH.uN.value; const n = 128, d = new Uint8Array(n * n * 4); let r = 77; const q = () => (r = r * 16807 % 2147483647) / 2147483647, L = [4, 9, 21, 47].map(c => { const g = Float32Array.from({ length: c * c }, q); return (x, y) => { const a = x / n * c, b = y / n * c, i = a | 0, j = b | 0, u = a - i, v = b - j, s = u * u * (3 - 2 * u), t = v * v * (3 - 2 * v), G = (i, j) => g[(j % c) * c + i % c]; return (G(i, j) * (1 - s) + G(i + 1, j) * s) * (1 - t) + (G(i, j + 1) * (1 - s) + G(i + 1, j + 1) * s) * t; }; }); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const o = (y * n + x) * 4; d[o] = 255 * (L[0](x, y) * .5 + L[1](x, y) * .3 + L[2](x, y) * .2); d[o + 1] = 255 * (L[2](x, y) * .45 + L[3](x, y) * .35 + q() * .2); d[o + 2] = 255 * L[1](x, y); d[o + 3] = 255; } const t = new THREE.DataTexture(d, n, n); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return SH.uN.value = t; };
+function worn(m, kind) { // kind 0 painted metal, 1 plastic, 2 bare steel, 3 dark parts, 4 leather and cloth
+  m.onBeforeCompile = p => {
+    Object.assign(p.uniforms, SH); if (!SH.uAO.value) SH.uAO.value = empty(); speck(); const own = kind < 4;
+    p.vertexShader = p.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 gP,gN;${own ? 'attribute float worn;varying float gW;' : 'uniform mat4 uG;'}`).replace('#include <project_vertex>', `#include <project_vertex>\n${own ? 'gP=position;gN=normal;gW=worn;' : 'vec4 gq=uG*modelMatrix*vec4(transformed,1.);gP=gq.xyz;gN=mat3(uG)*mat3(modelMatrix)*objectNormal;'}`);
+    p.fragmentShader = p.fragmentShader.replace('#include <common>', `#include <common>\nprecision highp sampler3D;uniform sampler3D uAO;uniform sampler2D uN;uniform vec3 uLo,uIn;uniform float uK;varying vec3 gP,gN;${own ? 'varying float gW;' : ''}float gA;
+      float gO(vec3 n,float d,float l){vec3 q=(gP+n*d-uLo)*uIn;if(any(lessThan(q,vec3(0.)))||any(greaterThan(q,vec3(1.))))return 0.;return textureLod(uAO,q,l).r;}`)
+    .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+      vec3 gn=normalize(gN);gA=1.;if(uK>0.){float o=gO(gn,.0075,.6)*.9+gO(gn,.016,1.6)*1.0+gO(gn,.032,2.6)*.9;gA=clamp(1.18-o*${own ? '1.15' : '1.55'},.12,1.);}
+      ${own ? `vec3 gb=abs(gn);vec2 gu=gb.x>gb.y&&gb.x>gb.z?gP.zy:gb.y>gb.z?gP.xz:gP.xy;vec3 g1=texture2D(uN,gu*7.).rgb,g2=texture2D(uN,gu*31.+.37).rgb;
+      float ed=${kind === 0 ? 'smoothstep(.62,.98,gW*1.15+(g2.g-.5)*1.3+(g1.r-.5)*.9)*step(.02,gW)' : kind === 3 ? '.55*smoothstep(.62,1.,gW*1.1+(g2.g-.5)*1.3+(g1.r-.5)*.9)*step(.02,gW)' : kind === 1 ? '.32*smoothstep(.35,.9,gW*1.2+(g2.g-.5)*.9)*step(.02,gW)' : '0.'};
+      ${kind === 0 || kind === 3 ? 'float sc=smoothstep(.80,.86,g2.g*.55+g1.b*.52)*.16;ed=max(ed,sc);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.40,.39,.38),ed);roughnessFactor=mix(roughnessFactor,.34+g2.g*.2,ed);' : kind === 1 ? 'diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*1.7+.02,ed);' : ''}
+      roughnessFactor=clamp(roughnessFactor*(.80+g1.r*.42),.08,1.);diffuseColor.rgb*=.86+g1.r*.28;
+      float du=clamp((.95-gA)*1.3,0.,1.)*(.35+g1.b*.8)*.34+max(gn.y,0.)*smoothstep(.45,.8,g1.r)*.07;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.115,.098,.076),du);roughnessFactor=mix(roughnessFactor,.95,du);` : ''}`)
+    .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>\n${kind === 0 || kind === 3 ? 'metalnessFactor=mix(metalnessFactor*(1.-du),.95,ed*.9);' : ''}`)
+    .replace('#include <aomap_fragment>', `reflectedLight.indirectDiffuse*=gA;reflectedLight.indirectSpecular*=gA*gA;reflectedLight.directDiffuse*=mix(1.,gA,.62);reflectedLight.directSpecular*=mix(1.,gA,.8);`);
+  }; m.customProgramCacheKey = () => 'worn' + kind; return m;
+}
+// fills a coarse block of cells with everything the surface passes through
+function volume(list) {
+  const box = new THREE.Box3(); for (const g of list) { g.computeBoundingBox(); box.union(g.boundingBox); } box.expandByScalar(.02); const c = .0040, sz = box.getSize(new THREE.Vector3()), N = [sz.x, sz.y, sz.z].map(v => Math.max(4, Math.ceil(v / c))), d = new Uint8Array(N[0] * N[1] * N[2]), lo = box.min;
+  for (const g of list) { const P = g.attributes.position.array, I = g.index?.array, n = I ? I.length : P.length / 3; for (let t = 0; t < n; t += 3) { const [a, b, e] = [0, 1, 2].map(k => (I ? I[t + k] : t + k) * 3), ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], vx = P[e] - P[a], vy = P[e + 1] - P[a + 1], vz = P[e + 2] - P[a + 2], m = Math.max(1, Math.ceil(Math.max(Math.hypot(ux, uy, uz), Math.hypot(vx, vy, vz)) / (c * .8))); for (let i = 0; i <= m; i++) for (let j = 0; j <= m - i; j++) { const u = i / m, w = j / m, x = (P[a] + ux * u + vx * w - lo.x) / c | 0, y = (P[a + 1] + uy * u + vy * w - lo.y) / c | 0, z = (P[a + 2] + uz * u + vz * w - lo.z) / c | 0; d[(z * N[1] + y) * N[0] + x] = 255; } } }
+  const t = new THREE.Data3DTexture(d, ...N); t.format = THREE.RedFormat; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.unpackAlignment = 1; t.needsUpdate = true; return { t, lo: lo.clone(), inv: new THREE.Vector3(1 / (N[0] * c), 1 / (N[1] * c), 1 / (N[2] * c)) };
+}
+export function shade(G, at) { SH.uK.value = G ? 1 : 0; if (!G) return; SH.uAO.value = G.vol.t; SH.uLo.value.copy(G.vol.lo); SH.uIn.value.copy(G.vol.inv); if (at) SH.uG.value.copy(at).invert(); }
 export function gunMats() {
   if (mats) return mats; const [normalMap, roughnessMap] = grain(), m = (roughness, metalness, k, o = {}) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness, metalness, normalMap, roughnessMap, normalScale: new THREE.Vector2(k, k), ...o });
-  return mats = [m(.56, .55, .35), m(.78, .04, .75), m(.4, .95, .22), m(.72, .25, .45), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .06, metalness: .85 })];
+  return mats = [worn(m(.62, .35, .30), 0), worn(m(.80, .0, .62), 1), worn(m(.36, .95, .20), 2), worn(m(.74, .15, .40), 3), new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: .04, metalness: .6, clearcoat: 1, clearcoatRoughness: .02 })];
 }
-export const cloth = () => cloth.m || (cloth.m = [new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .95, metalness: 0, normalMap: weave(), normalScale: new THREE.Vector2(.7, .7) }), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .82, metalness: 0, normalMap: gunMats()[1].normalMap, normalScale: new THREE.Vector2(.9, .9) })]);
+export const cloth = () => cloth.m || (cloth.m = [worn(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .95, metalness: 0, normalMap: weave(), normalScale: new THREE.Vector2(.7, .7) }), 4), worn(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .82, metalness: 0, normalMap: gunMats()[1].normalMap, normalScale: new THREE.Vector2(.75, .75) }), 4)]);
 function weave() { const n = 128, N = new Uint8Array(n * n * 4), h = (x, y) => { const a = x & 7, b = y & 7, o = ((x >> 3) + (y >> 3)) & 1; return o ? Math.sin(a / 8 * Math.PI) : Math.sin(b / 8 * Math.PI) * .8; }; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const dx = h(x + 1, y) - h(x - 1 & 127, y), dy = h(x, y + 1) - h(x, y - 1 & 127), l = Math.hypot(dx, dy, 1.2); N.set([128 - dx / l * 127, 128 - dy / l * 127, 128 + 1.2 / l * 127, 255], (y * n + x) * 4); } const t = new THREE.DataTexture(N, n, n); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(2.4, 2.4); t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t; }
 export const allMats = () => [...gunMats(), ...cloth()];
 
 // zachte studio-omgeving voor weerspiegelingen
 export function environment(gl) {
   if (env) return env; const s = new THREE.Scene(), P = new THREE.PMREMGenerator(gl);
-  s.add(new THREE.Mesh(new THREE.SphereGeometry(10, 32, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, vertexShader: 'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying vec3 d;void main(){float y=normalize(d).y;vec3 c=y>0.?mix(vec3(.62,.72,.82),vec3(.25,.4,.65),y):mix(vec3(.34,.3,.25),vec3(.1,.09,.08),-y);gl_FragColor=vec4(c,1.);}' })));
+  s.add(new THREE.Mesh(new THREE.SphereGeometry(10, 32, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, vertexShader: 'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying vec3 d;void main(){float y=normalize(d).y;vec3 c=y>0.?mix(vec3(.66,.70,.74),vec3(.34,.40,.48),y):mix(vec3(.27,.25,.22),vec3(.07,.065,.06),-y);gl_FragColor=vec4(c,1.);}' })));
   const lamp = (x, y, z, w, h, i) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(i, i * .96, i * .9), side: THREE.DoubleSide })); m.position.set(x, y, z); m.lookAt(0, 0, 0); s.add(m); };
   lamp(-4, 6, 3, 5, 2.4, 9); lamp(5, 3, -4, 1.4, 5, 7); lamp(0, 7, -3, 7, 1, 6); lamp(-6, 0, -3, 1, 3, 3);
   env = P.fromScene(s, .03).texture; P.dispose(); return env;
@@ -251,46 +299,39 @@ export function environment(gl) {
 /* ---- opvragen ---- */
 const cache = {}, scaleDef = (d, S) => { const v = a => a && a.map(q => q * S); return { ...d, muzzle: v(d.muzzle), sight: d.sight * S, sz: (d.sz || 0) * S, lh: v(d.lh), eject: v(d.eject), magAt: v(d.magAt), grip: v(d.grip || [0, 0]), hinge: v(d.hinge), rack: v(d.rack), glass: (d.glass || 0) * S, holo: !!d.glass }; };
 function make(id, sk) { const s = GUNSKINS[sk] || GUNSKINS.staal; return DEF[id](s.a, sk === 'staal' || !GUNSKINS[sk] ? FURN[id] : s.b); }
-export function gunGeo(id, sk) {
-  const key = id + sk; if (cache[key]) return cache[key]; const d = make(id, sk), g = fn => { const s = new Solid(false); fn(s); return s.build(KINDS).scale(d.S, d.S, d.S); };
-  return cache[key] = { body: g(d.body), mag: g(d.mag), bolt: g(d.bolt), cover: d.cover ? g(d.cover) : null, def: scaleDef(d, d.S) };
+export const SIGHTS_FOR = { wesp: ['dot', 'holo', 'x3', 'x6'], kestrel: ['holo', 'dot', 'x3', 'x6'], swallow: ['iron', 'dot', 'holo', 'x3'], anvil: ['iron', 'dot', 'holo', 'x3', 'x6'], donder: ['holo', 'dot', 'iron'], naald: ['x6', 'x3', 'dot', 'holo'], klik: ['iron', 'mini'] };
+export const sightOf = (id, k) => SIGHTS_FOR[id].includes(k) ? k : SIGHTS_FOR[id][0];
+const LASERS = { red: '#ff2a1c', green: '#38ff4a', blue: '#4a7dff' };
+export function gunGeo(id, sk, sight, laser) {
+  sight = sightOf(id, sight); laser = LASERS[laser] ? laser : 'none'; const key = [id, sk, sight, laser].join(), bk = id + sk; if (cache[key]) return cache[key]; const d = make(id, sk), g = fn => { const s = new Solid(false); fn(s); return s.build(KINDS).scale(d.S, d.S, d.S); }, sa = (GUNSKINS[sk] || GUNSKINS.staal).a, [ry, rf, on] = d.rail, S = d.S;
+  const B = parts[bk] ||= { body: g(d.body), mag: g(d.mag), bolt: g(d.bolt), cover: d.cover ? g(d.cover) : null, text: print(id, d) }, def = { ...scaleDef(d, d.S), S, sightOn: on, kind: sight };
+  if (sight === 'iron') { if (id === 'donder') { def.sight = .0785 * S; def.sz = .06 * S; } def.glass = 0; def.holo = false; } else { const y = ry + LIFT[sight]; def.sight = y * S; def.sz = -rf * S + (sight === 'mini' ? .02 : 0); def.glass = (LENS[sight] || 0) * S; def.holo = !!LENS[sight]; def.zoom = sight === 'x3' ? 'x3' : sight === 'x6' ? 'x6' : null; }
+  const optic = sight === 'iron' ? null : parts[bk + sight] ||= g(s => { SIGHTS[sight](s, ry + LIFT[sight], rf, sa); const h = d.rail[3]; if (h) s.side([[rf - .036, ry - h - .001, .003], [rf + .036, ry - h - .001, .003], [rf + .032, ry + .004, .003], [rf - .032, ry + .004, .003]], .026, 'dark', K2, { bevel: .003, wear: .3, holes: [[[rf - .02, ry - h * .75, .002], [rf + .02, ry - h * .75, .002], [rf + .018, ry - h * .25, .002], [rf - .018, ry - h * .25, .002]]] }); }), beam = laser === 'none' ? null : parts[bk + laser] ||= g(s => lamp(s, ...d.laser.slice(0, 3), LASERS[laser], d.laser[3])); if (beam) def.beam = [(d.laser[0] - .0085) * S, d.laser[1] * S, -(d.laser[2] + .036) * S];
+  return cache[key] = { ...B, optic, beam, def, vol: volume([B.body, B.mag, B.bolt, B.cover, optic, beam].filter(Boolean)) };
+}
+const parts = {}, NAMES = { wesp: ['HORNET 60', 'CAL. 5.56 MM', 'BY-60 04417', .1, .020, .0182, .046, .118], kestrel: ['NIGHTJAR SD', 'CAL. .300', 'NJ 20883', .1, .020, .0182, .046, .118], donder: ['BULWARK 12', '12 GA. 3 IN.', 'BW 55120', .1, .020, .0192, .020, .118], naald: ['LONGREACH', '.338 MAG', 'LR 00731', .1, .020, .0192, .047, .118], klik: ['MAGPIE 9', '9 MM', 'MP 71264', .058, .0116, .0138, .0465, .078], anvil: ['ANVIL 100', '7.62 MM', 'AV 30056', .1, .020, .0273, .034, .150], swallow: ['SWALLOW 45', 'CAL. .45', 'SW 88102', .1, .020, .0203, .052, .085] };
+// name, calibre and number on the side of the housing
+function print(id, d) {
+  const [a, b, c, w, h, x, y, f] = NAMES[id], cv = document.createElement('canvas'); cv.width = 512; cv.height = 104; const g = cv.getContext('2d'); g.fillStyle = 'rgba(214,214,208,.88)'; g.textBaseline = 'middle'; g.font = '700 46px "Arial Narrow",Arial,sans-serif'; g.fillText(a, 6, 32, 330); g.font = '600 26px "Arial Narrow",Arial,sans-serif'; g.fillText(b, 6, 80); g.fillText(c, 250, 80); g.lineWidth = 3; g.strokeStyle = g.fillStyle; g.strokeRect(410, 12, 78, 40); g.fillText('BRY', 424, 34); const r = g.getImageData(0, 0, 512, 104); for (let i = 3; i < r.data.length; i += 4) r.data[i] *= .55 + .45 * Math.abs(Math.sin(i * 12.9898) * 43758.5 % 1); g.putImageData(r, 0, 0);
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; const L = new THREE.PlaneGeometry(w, h).rotateY(-Math.PI / 2).translate(-x, y, -f), m = new THREE.Mesh(L.scale(d.S, d.S, d.S), new THREE.MeshStandardMaterial({ map: t, transparent: true, roughness: .7, polygonOffset: true, polygonOffsetFactor: -2, depthWrite: false })); m.receiveShadow = true; m.userData.on = id === 'klik' ? 'bolt' : 'g'; return m;
 }
 const low = {};
 export function worldGun(id, sk) { // lichte versie voor bots
-  const key = id + sk; if (!low[key]) { const d = make(id, sk), s = new Solid(true); d.body(s); d.mag(s); d.bolt(s); d.cover?.(s); low[key] = s.build(KINDS).scale(d.S, d.S, d.S); low[key].clearGroups(); }
+  const key = id + sk; if (!low[key]) { const d = make(id, sk), s = new Solid(true); d.body(s); d.mag(s); d.bolt(s); d.cover?.(s); const k = SIGHTS_FOR[id][0]; if (k !== 'iron') SIGHTS[k](s, d.rail[0] + LIFT[k], d.rail[1], (GUNSKINS[sk] || GUNSKINS.staal).a); low[key] = s.build(KINDS).scale(d.S, d.S, d.S); low[key].clearGroups(); }
   const m = new THREE.Mesh(low[key], material('model')); m.castShadow = true; return m;
 }
 // where the hands go, in weapon space
 export function holdOf(id) { const d = make(id, 'staal'), S = d.S; return { x: d.lh[0] * S, y: d.lh[1] * S, z: d.lh[2] * S, my: d.magAt[1] * S, mz: d.magAt[2] * S, side: !!d.pistol, mz0: -d.muzzle[2] * S + .05 }; }
-export function gunMesh(id, sk) { const G = gunGeo(id, sk), g = new THREE.Group(); for (const k of ['body', 'mag', 'bolt', 'cover']) { if (!G[k]) continue; const m = new THREE.Mesh(G[k], gunMats()); m.castShadow = m.receiveShadow = true; g.add(m); } return g; }
+export function gunMesh(id, sk, sight, laser) { const G = gunGeo(id, sk, sight, laser), g = new THREE.Group(); g.userData.G = G; for (const k of ['body', 'mag', 'bolt', 'cover', 'optic', 'beam']) { if (!G[k]) continue; const m = new THREE.Mesh(G[k], gunMats()); m.castShadow = m.receiveShadow = true; g.add(m); } g.add(new THREE.Mesh(G.text.geometry, G.text.material)); return g; }
 
-/* ---- handen: vingers, duim en handpalm lopen in elkaar over ---- */
-const chain = (x, y, z, P, r0, r1) => { let d = 9; for (let i = 0; i < P.length - 1; i++) { const a = r0 + (r1 - r0) * i / (P.length - 1), b = r0 + (r1 - r0) * (i + 1) / (P.length - 1); d = smin(d, cap(x, y, z, P[i], P[i + 1], a, b), .002); } return d; };
-const HAND = {
-  right: { fingers: [[[.031, .018, .022], [.03, .024, -.012], [.026, .022, -.04], [.021, .014, -.058]], [[.033, -.008, .014], [.033, -.013, -.018], [.012, -.017, -.04], [-.014, -.017, -.037], [-.026, -.015, -.014]], [[.033, -.03, .02], [.033, -.036, -.008], [.012, -.04, -.03], [-.013, -.04, -.027], [-.026, -.037, -.006]], [[.031, -.051, .028], [.031, -.057, .004], [.012, -.061, -.016], [-.011, -.061, -.014], [-.022, -.057, .004]]],
-    thumb: [[.016, .012, .046], [-.012, .018, .04], [-.027, .02, .016], [-.027, .018, -.012]], palm: [[[.026, .008, .034], [.026, -.052, .044], .019, .017], [[.012, .008, .046], [.014, -.05, .056], .018, .019]], wrist: [[.018, -.03, .054], [.045, -.062, .112], .023, .0265], arm: [[.04, -.056, .1], [.135, -.17, .42]] },
-  left: { fingers: [-.038, -.0155, .007, .028].map((z, i) => { const l = [0, .004, .002, -.005][i]; return [[-.026, -.034, z], [.002, -.045, z - .003], [.027, -.035, z - .005], [.0365, -.009, z - .005], [.031, .012 + l, z - .004]]; }),
-    thumb: [[-.028, -.034, .034], [-.041, -.012, .02], [-.041, .006, -.004], [-.034, .02, -.024]], palm: [[[-.024, -.043, -.026], [-.026, -.047, .036], .017, .02], [[-.006, -.05, -.022], [-.012, -.054, .034], .014, .016]], wrist: [[-.022, -.052, .04], [-.052, -.09, .105], .022, .0265], arm: [[-.047, -.083, .093], [-.17, -.21, .42]] },
-};
-const hands = {};
-export function hand(side, sleeve, band) {
-  const key = side + sleeve + band; if (hands[key]) return hands[key]; const h = HAND[side], G = rgb('#7a6140'), G2 = rgb('#624c31'), L = rgb(sleeve), fr = [.0112, .0116, .011, .0098];
-  const f = (x, y, z) => { let d = 9, k = 0; for (const p of h.fingers) { d = smin(d, chain(x, y, z, p, fr[k], fr[k] * .82), .0022); k++; } let b = 9; for (const [a, c, r, s] of h.palm) b = smin(b, cap(x, y, z, a, c, r, s), .016); b = smin(b, chain(x, y, z, h.thumb, .0145, .0105), .009); b = smin(b, cap(x, y, z, h.wrist[0], h.wrist[1], h.wrist[2], h.wrist[3]), .022); d = smin(d, b, .008); return d + (Math.sin(x * 420 + y * 260) * Math.sin(z * 380 - y * 210)) * .00035; };
-  const hi = side === 'right' ? [.085, .045, .15] : [.06, .045, .145], lo = side === 'right' ? [-.05, -.1, -.08] : [-.09, -.13, -.065];
-  // vingertoppen en knokkels in een donkerder leer
-  const glove = skin(f, lo, hi, .0027, (p, ao) => { let t = 0; for (const q of h.fingers) { const e = q[q.length - 1]; t = Math.max(t, 1 - Math.hypot(p[0] - e[0], p[1] - e[1], p[2] - e[2]) / .019); } const c = t > .05 ? G2 : G, n = .9 + .1 * Math.sin(p[0] * 900) * Math.sin(p[2] * 700); return c.map(v => v * ao * n); });
-  const [a, b] = h.arm, D = new THREE.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]), len = D.length(); D.divideScalar(len); const U = new THREE.Vector3(0, 1, 0).cross(D).normalize(), W = D.clone().cross(U), S = band ? rgb(band) : L, col = [];
-  // mouw met plooien
-  const p = [], n = [], u = [], c = [], ix = [], nu = 40, nv = 64, R = (t, q) => .031 + t * .022 + (t < .05 ? -.003 * (1 - t / .05) : 0) + (t > .02 ? 1 : 0) * (.0022 * Math.sin(t * 58 + Math.sin(q * 2 + t * 9) * 1.7) * (.35 + .65 * Math.sin(q + t * 6) ** 2) * (1 - t * .5) + .0014 * Math.sin(q * 3 + t * 31));
-  const P = (i, j) => { const t = j / nv, q = i / nu * 6.2832, r = R(t, q), s = t * len; return new THREE.Vector3(a[0], a[1], a[2]).addScaledVector(D, s).addScaledVector(U, Math.cos(q) * r).addScaledVector(W, Math.sin(q) * r); };
-  for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const v = P(i, j), du = P(i + .5, j).sub(P(i - .5, j)), dv = P(i, Math.min(nv, j + .5)).sub(P(i, Math.max(0, j - .5))), m = du.cross(dv).normalize(), t = j / nv, q = i / nu * 6.2832, k = Math.max(.45, Math.min(1.12, 1 + (R(t, q) - .031 - t * .022) * 95)), z = t > .035 && t < .085 ? S : L; p.push(v.x, v.y, v.z); n.push(m.x, m.y, m.z); u.push(i / nu * 2.2, t * 3.6); c.push(z[0] * k, z[1] * k, z[2] * k); if (j < nv && i < nu) { const o = j * (nu + 1) + i; ix.push(o, o + 1, o + nu + 2, o, o + nu + 2, o + nu + 1); } }
-  const sl = new THREE.BufferGeometry(); for (const [k, A, w] of [['position', p, 3], ['normal', n, 3], ['uv', u, 2], ['color', c, 3]]) sl.setAttribute(k, new THREE.Float32BufferAttribute(A, w)); sl.setIndex(ix);
-  return hands[key] = { glove, sleeve: sl };
+/* ---- reticles: your own shape and colour ---- */
+export const SHAPES = { ring: 'Circle dot', dot: 'Dot', cross: 'Cross', chevron: 'Chevron', tee: 'T-post' };
+export function drawReticle(g, s, shape, color, w = 1) {
+  const c = s / 2; g.clearRect(0, 0, s, s); g.strokeStyle = g.fillStyle = color; g.shadowColor = color; g.shadowBlur = s * .035; g.lineCap = 'round'; const L = (...p) => { g.beginPath(); g.moveTo(c + p[0] * s, c + p[1] * s); for (let i = 2; i < p.length; i += 2) g.lineTo(c + p[i] * s, c + p[i + 1] * s); g.stroke(); }, dot = r => { g.beginPath(); g.arc(c, c, r * s, 0, 7); g.fill(); };
+  g.lineWidth = s * .018 * w; if (shape === 'ring') { g.beginPath(); g.arc(c, c, s * .33, 0, 7); g.stroke(); dot(.024); for (const [x, y] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) L(x * .33, y * .33, x * .43, y * .43); }
+  if (shape === 'dot') dot(.062); if (shape === 'cross') { for (const [x, y] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) L(x * .09, y * .09, x * .34, y * .34); dot(.016); }
+  if (shape === 'chevron') { g.lineWidth = s * .032 * w; g.lineJoin = 'miter'; L(-.12, .15, 0, 0, .12, .15); g.lineWidth = s * .014 * w; L(0, .24, 0, .27); L(0, .34, 0, .37); } if (shape === 'tee') { L(-.36, 0, -.10, 0); L(.10, 0, .36, 0); L(0, .10, 0, .40); dot(.016); }
 }
-
-let ret;
-export function reticle() {
-  if (ret) return ret;
-  const t = canvasTex((g, s) => { g.clearRect(0, 0, s, s); const c = s / 2; g.strokeStyle = g.fillStyle = '#ff1f1f'; g.shadowColor = '#ff1f1f'; g.shadowBlur = 14; g.lineWidth = 9; g.beginPath(); g.arc(c, c, s * .33, 0, 7); g.stroke(); g.beginPath(); g.arc(c, c, 11, 0, 7); g.fill(); g.lineWidth = 8; for (const [x, y] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { g.beginPath(); g.moveTo(c + x * s * .33, c + y * s * .33); g.lineTo(c + x * s * .43, c + y * s * .43); g.stroke(); } });
-  return ret = new THREE.MeshBasicMaterial({ map: t, transparent: true, depthTest: false, depthWrite: false, toneMapped: false });
+let ret; export function reticle(shape = 'ring', color = '#ff1f1f') {
+  ret ||= new THREE.MeshBasicMaterial({ transparent: true, depthTest: false, depthWrite: false, toneMapped: false }); const k = shape + color; if (ret.userData.k === k) return ret; ret.userData.k = k; const c = document.createElement('canvas'); c.width = c.height = 256; drawReticle(c.getContext('2d'), 256, shape, color, 1.7); ret.map?.dispose(); ret.map = new THREE.CanvasTexture(c); ret.map.colorSpace = THREE.SRGBColorSpace; ret.needsUpdate = true; return ret;
 }

@@ -3,6 +3,7 @@ import * as THREE from '../lib/three.module.min.js';
 import { WEAPONS, ICONS, GEAR } from './config.js';
 import { topView } from './maps.js';
 import { save } from './save.js';
+import { drawReticle } from './guns.js';
 import { input } from './input.js';
 const $ = id => document.getElementById(id), BLUE = '#86b6f4', RED = '#f08c7f', P3 = new THREE.Vector3();
 let pics = {}; export const setIcons = p => { pics = p; };
@@ -53,7 +54,7 @@ export class Hud {
     const own = g.view === 'me' && alive, showX = own && (g.ads || 0) < .5 && !m.sprinting; this.cls('cross', 'on', showX);
     if (showX) { const s = w.spread * (.55 + Math.min(1, Math.hypot(m.v.x, m.v.z) / 5.4) * .7 + (m.ground ? 0 : .8) + m.bloom * .5 - (m.crouch ? .2 : 0)); this.sty('cross', '--gap', Math.round(Math.tan(Math.max(.004, s)) / Math.tan(g.cam.fov * Math.PI / 360) * innerHeight / 2) + 'px'); }
     const foe = own && g.aimed && g.aimed.alive ? g.aimed : null; this.cls('cross', 'foe', foe && foe.team !== m.team); this.set('aimName', foe ? foe.name : ''); this.cls('aimName', 'ally', foe && foe.team === m.team);
-    this.cls('scope', 'on', g.scoped); this.cls('vig', 'on', own && g.ads > .3);
+    this.cls('scope', 'on', !!g.scoped); if (g.scoped) { this.cls('scope', 'x3', g.scoped === 'x3'); const k = save.ret.s + save.ret.c; if (this.rk !== k) { this.rk = k; drawReticle($('scopeR').getContext('2d'), 512, save.ret.s, save.ret.c, .7); } } this.cls('vig', 'on', own && g.ads > .3);
     // treffer-paneel onder het vizier
     const k = g.combo; this.cls('kill', 'on', !!k); if (k) { const key = k.name + k.d + k.kills; if (key !== this.kk) { this.kk = key; $('killS').innerHTML = SKULL.repeat(Math.min(5, k.kills)); $('killN').textContent = k.name; $('killD').textContent = k.d; $('killP').textContent = k.kills ? `+${k.pts} ${k.kills > 1 ? ['', '', 'Double', 'Triple', 'Quad'][k.kills] || 'Rampage' : 'Kill'}${k.head ? ', headshot' : ''}` : ''; this.cls('kill', 'dead', k.kills > 0); } }
     // richting van schade

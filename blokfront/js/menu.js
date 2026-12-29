@@ -6,6 +6,7 @@ import { save, store, buy, reset } from './save.js';
 import { el, table, icon } from './hud.js';
 import { codeOf, PUBLIC } from './net.js';
 import * as snd from './audio.js';
+import { SIGHTS_FOR, sightOf, SHAPES, drawReticle } from './guns.js';
 const $ = id => document.getElementById(id), nl = n => n.toLocaleString('en-US');
 const btn = (cls, on, fn, ...kids) => { const b = el('button', cls); b.type = 'button'; b.setAttribute('aria-pressed', on); b.append(...kids); b.onclick = fn; return b; };
 
@@ -60,8 +61,19 @@ export class Menu {
       const h = el('span', 'hd'); h.append(el('b', '', w.name), el('small', '', lock ? `Unlocks at level ${w.level}` : w.kind));
       const b = btn('gun' + (lock ? ' lock' : ''), save.weapon === id, () => { if (lock) { snd.play('no'); return; } snd.play('swap'); save.weapon = id; store(); this.r_guns(); this.app.avatar(); }, i, h, s); if (lock) b.setAttribute('aria-disabled', 'true'); return b;
     }));
+    this.r_fit();
     $('gear').replaceChildren(...Object.entries(GEAR).map(([k, q]) => { const i = el('span'); i.innerHTML = icon(k); const t = el('span'); t.append(el('b', '', q.name), el('small', '', `${q.desc}. ${q.n} per life.`)); return btn('gun', save.gear === k, () => { snd.play('ui'); save.gear = k; store(); this.r_guns(); }, i, t); }));
     this.shop($('gunskins'), GUNSKINS, 'gunskin');
+  }
+  // sight, laser and reticle, for the main weapon and the pistol
+  r_fit() {
+    if (this.edit !== 'klik') this.edit = save.weapon; const id = this.edit, A = save.att[id] ||= {}, set = f => () => { snd.play('ui'); f(); store(); this.r_fit(); }, seg = (t, items, cur, f) => { const d = el('div', 'fr'), s = el('div', 'segs'); s.append(...items.map(([v, n, c]) => { const b = btn('seg', v === cur, set(() => f(v)), n); if (c) { const i = el('i', 'col'); i.style.background = c; b.prepend(i); } return b; })); d.append(el('small', '', t), s); return d; };
+    $('fitW').replaceChildren(...[save.weapon, 'klik'].map(w => btn('seg', w === id, set(() => { this.edit = w; }), WEAPONS[w].name))); const N = { iron: 'Iron sights', dot: 'Red dot', holo: 'Holographic', mini: 'Mini reflex', x3: '3x prism', x6: '6x scope' }, now = sightOf(id, A.sight);
+    const box = $('fit'); box.replaceChildren(seg('Sight', SIGHTS_FOR[id].map(k => [k, N[k]]), now, v => { A.sight = v; }), seg('Laser', [['none', 'None'], ['red', 'Red', '#ff2a1c'], ['green', 'Green', '#38ff4a'], ['blue', 'Blue', '#4a7dff']], A.laser || 'none', v => { A.laser = v; }));
+    if (now !== 'iron') {
+      const r = el('div', 'fr'), s = el('div', 'rets'); s.append(...Object.entries(SHAPES).map(([k, n]) => { const c = el('canvas'); c.width = c.height = 96; drawReticle(c.getContext('2d'), 96, k, save.ret.c, 1.5); const b = btn('ret', save.ret.s === k, set(() => { save.ret.s = k; }), c); b.setAttribute('aria-label', n); b.title = n; return b; })); r.append(el('small', '', 'Reticle'), s); box.append(r);
+      box.append(seg('Reticle colour', [['#ff1f1f', 'Red', '#ff1f1f'], ['#3dff5a', 'Green', '#3dff5a'], ['#35e0ff', 'Cyan', '#35e0ff'], ['#ffb21a', 'Amber', '#ffb21a'], ['#ff4fd0', 'Pink', '#ff4fd0']], save.ret.c, v => { save.ret.c = v; }));
+    } box.append(el('p', 'hint', 'A laser tightens your shots from the hip. The 3x and 6x sights zoom in.'));
   }
   r_skins() { this.shop($('outfits'), OUTFITS, 'outfit'); }
   shop(box, all, kind) {

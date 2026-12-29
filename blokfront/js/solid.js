@@ -35,12 +35,12 @@ function crease(P, limit = .74) {
 export class Solid {
   constructor(lo, rough) { this.lo = lo; this.rough = rough; this.g = {}; }
   put(mat, col, P, wear = 0) {
-    const G = this.g[mat] || (this.g[mat] = { p: [], n: [], u: [], c: [] }), N = crease(P), q = rgb(col);
+    const thin = i => { const o = i - i % 9, d = (a, b) => Math.hypot(P[o + a] - P[o + b], P[o + a + 1] - P[o + b + 1], P[o + a + 2] - P[o + b + 2]), x = d(0, 3), y = d(3, 6), z = d(6, 0), s = (x + y + z) / 2; return 2 * Math.sqrt(Math.max(0, s * (s - x) * (s - y) * (s - z))) / Math.max(x, y, z, 1e-9) < .0026; }; const round = this.round; this.round = false; const G = this.g[mat] || (this.g[mat] = { p: [], n: [], u: [], c: [], w: [] }), N = crease(P), q = rgb(col);
     for (let i = 0; i < P.length; i += 3) {
       const x = P[i], y = P[i + 1], z = P[i + 2], nx = N[i], ny = N[i + 1], nz = N[i + 2]; G.p.push(x, y, z); G.n.push(nx, ny, nz);
       const ax = Math.abs(nx), ay = Math.abs(ny), az = Math.abs(nz), s = 9; ax >= ay && ax >= az ? G.u.push(z * s, y * s) : ay >= az ? G.u.push(x * s, z * s) : G.u.push(x * s, y * s);
       const m = Math.max(ax, ay, az), h = Math.sin(x * 911 + y * 377 + z * 523) * 43758.5, r = h - Math.floor(h), e = wear && m < .93 ? wear * (.35 + r * .65) : 0;
-      G.c.push(q[0] + (.34 - q[0]) * e, q[1] + (.34 - q[1]) * e, q[2] + (.33 - q[2]) * e);
+      const t = e * (this.lo ? 1 : .22); G.w.push(!this.lo && wear && !round && m < .95 && thin(i) ? .30 + Math.min(.5, wear) * .75 : 0); G.c.push(q[0] + (.34 - q[0]) * t, q[1] + (.34 - q[1]) * t, q[2] + (.33 - q[2]) * t);
     }
     return this;
   }
@@ -59,7 +59,7 @@ export class Solid {
   turn(prof, mat, col, { x = 0, y = 0, f = 0, axis = 'f', seg = 24, wear = 0, rot = 0 } = {}) {
     const n = this.lo ? 7 : this.rough ? Math.min(seg, 12) : seg, P = [], at = (a, r, k) => { const t = k / n * Math.PI * 2 + rot, u = Math.cos(t) * r, v = Math.sin(t) * r; return axis === 'f' ? [x + u, y + v, -(f + a)] : axis === 'x' ? [x + a, y + u, -f + v] : [x + v, y + a, -f + u]; };
     for (let i = 0; i < prof.length - 1; i++) for (let k = 0; k < n; k++) { const [a, r] = prof[i], [b, s] = prof[i + 1], A = at(a, r, k), B = at(b, s, k), C = at(b, s, k + 1), D = at(a, r, k + 1); if (axis === 'f') { if (s > 1e-6) P.push(...A, ...B, ...C); if (r > 1e-6) P.push(...A, ...C, ...D); } else { if (s > 1e-6) P.push(...A, ...C, ...B); if (r > 1e-6) P.push(...A, ...D, ...C); } }
-    return this.put(mat, col, P, wear);
+    this.round = true; return this.put(mat, col, P, wear);
   }
   rod(f0, f1, r, mat, col, o = {}) { const c = Math.min(r * .25, .0016); return this.turn([[f0, 0], [f0, r - c], [f0 + c, r], [f1 - c, r], [f1, r - c], [f1, 0]], mat, col, o); }
   pin(f, y, r, x0, x1, mat, col) { const c = r * .25; return this.turn([[x0, 0], [x0, r - c], [x0 + c, r], [x1 - c, r], [x1, r - c], [x1, 0]], mat, col, { axis: 'x', f, y, seg: 14, wear: .2 }); }
@@ -73,9 +73,9 @@ export class Solid {
     return this.put(mat, col, P, .1);
   }
   build(kinds) { // een geometrie met een groep per materiaal
-    const p = [], n = [], u = [], c = [], g = new THREE.BufferGeometry(); let o = 0;
-    kinds.forEach((k, i) => { const G = this.g[k]; if (!G) return; for (const [d, s] of [[p, G.p], [n, G.n], [u, G.u], [c, G.c]]) for (let j = 0; j < s.length; j++) d.push(s[j]); g.addGroup(o, G.p.length / 3, i); o += G.p.length / 3; });
-    for (const [k, a, s] of [['position', p, 3], ['normal', n, 3], ['uv', u, 2], ['color', c, 3]]) g.setAttribute(k, new THREE.Float32BufferAttribute(a, s)); return g;
+    const p = [], n = [], u = [], c = [], w = [], g = new THREE.BufferGeometry(); let o = 0;
+    kinds.forEach((k, i) => { const G = this.g[k]; if (!G) return; for (const [d, s] of [[p, G.p], [n, G.n], [u, G.u], [c, G.c], [w, G.w]]) for (let j = 0; j < s.length; j++) d.push(s[j]); g.addGroup(o, G.p.length / 3, i); o += G.p.length / 3; });
+    for (const [k, a, s] of [['position', p, 3], ['normal', n, 3], ['uv', u, 2], ['color', c, 3], ...(this.lo ? [] : [['worn', w, 1]])]) g.setAttribute(k, new THREE.Float32BufferAttribute(a, s)); return g;
   }
 }
 

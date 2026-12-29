@@ -31,6 +31,7 @@ class Fighter {
 
 const FUSE = { frag: 2, flash: 1.35, smoke: 1.3 }, HEAR = V();
 
+const LQ = new THREE.Quaternion(), LE = new THREE.Euler(0, 0, 0, 'YXZ'), LP = new THREE.Vector3();
 export class Game {
   constructor(app) { this.app = app; this.scene = app.scene; this.cam = app.cam; this.vm = app.vm; this.hud = app.hud; this.fx = new Effects(this.scene); this.fx.onBrass = p => { if (Math.random() < .55) this.at('brass', p, .8, 9, this.world.under(p.x, p.z, p.y)); }; this.state = 'menu'; this.fighters = []; this.nades = []; this.packs = []; this.smokes = []; this.time = 0; this.budget = 0; }
 
@@ -92,7 +93,7 @@ export class Game {
     Object.assign(f, { hp: 100, alive: true, h: H, crouch: false, slide: 0, rl: -1, cool: .2, bloom: 0, safe: 1.6, ground: true, nades: 2, hurtT: 9, bag: {}, stepY: 0, use: null, tacN: GEAR[f.tac].n, armor: 0, blind: 0, pk: 0, pkTo: 0, pkL: 0, ox: 0, oz: 0 }); f.by.clear();
     f.arm(f.primary); if (f.me) f.arm('klik'), f.arm(f.primary);
     f.char.heal(); f.char.setGun(f.weapon); f.char.root.visible = !f.me; f.brain?.reset();
-    if (f.me) { this.view = 'me'; this.vm.gun(f.weapon, f.skin, true); this.white = 0; this.eyeY = H - EYE; dropAds(); this.hud.alive(this); this.ads = 0; }
+    if (f.me) { this.view = 'me'; this.vm.theirs = false; this.vm.gun(f.weapon, f.skin, true); this.white = 0; this.eyeY = H - EYE; dropAds(); this.hud.alive(this); this.ads = 0; }
   }
 
   /* ---------- hoofdlus ---------- */
@@ -168,7 +169,7 @@ export class Game {
   dazzle(p, by) { for (const f of this.fighters) { if (!f.own || !f.alive) continue; f.eye(A); const d = A.distanceTo(p); if (d > 26 || !this.world.sees(A, p) || this.hazy(A, p)) continue; f.dir(D); const face = D.dot(B.subVectors(p, A).divideScalar(d || 1)), k = clamp((1.25 - d / 26) * (face > .25 ? 1 : face > -.2 ? .55 : .22), 0, 1) * (by && by.team === f.team && by !== f ? .5 : 1); f.blind = Math.max(f.blind, k); if (f.me && this.view !== 'cam') { this.white = Math.max(this.white, k); snd.deafen(k); } } }
 
   control(f, dt, frozen) {
-    const w = WEAPONS[f.weapon], S = save.set, zoom = this.ads > .5 ? S.adsSens * (w.scope ? .34 : .85) : 1;
+    const w = WEAPONS[f.weapon], S = save.set, zoom = this.ads > .5 ? S.adsSens * (this.vm.def?.zoom === 'x6' ? .25 : this.vm.def?.zoom ? .46 : .85) : 1;
     let k = zoom;
     if (input.touch) { // a finger reports in jumps; hand the movement out over the next few pictures
       this.px = (this.px || 0) + input.dx; this.py = (this.py || 0) + input.dy; const u = 1 - Math.exp(-dt * 38); input.dx = this.px * u; input.dy = this.py * u; this.px -= input.dx; this.py -= input.dy;
@@ -242,7 +243,7 @@ export class Game {
     if (f.me && f.slide <= 0 && f.sprinting) return;
     f.cool = 60 / w.rpm; f.ammo--; f.safe = 0; f.spotted = 1.6; f.brain?.fired(); f.char.shot();
     f.eye(A); const base = f.dir(V()), aim = f.me ? this.ads : f.ads ? 1 : 0, mv = Math.min(1, Math.hypot(f.v.x, f.v.z) / 5.4);
-    const spread = f.me ? w.spread * (1 - aim) * (.55 + mv * .7 + (f.ground ? 0 : .8) + f.bloom * .5 - (f.crouch ? .2 : 0)) + w.ads * aim * (1 + mv) : w.pellets ? w.spread : .012;
+    const spread = f.me ? w.spread * (this.vm.laser ? .75 : 1) * (1 - aim) * (.55 + mv * .7 + (f.ground ? 0 : .8) + f.bloom * .5 - (f.crouch ? .2 : 0)) + w.ads * aim * (1 + mv) : w.pellets ? w.spread : .012;
     f.bloom = Math.min(1.6, f.bloom + .22);
     const mz = V().copy(A).addScaledVector(base, .7); mz.x += Math.cos(f.yaw) * .16 * (1 - aim); mz.z -= Math.sin(f.yaw) * .16 * (1 - aim); mz.y -= .13;
     const hits = new Map(); const show = this.view === 'me' || this.view === 'down';
@@ -316,7 +317,7 @@ export class Game {
   deadTick(dt) {
     this.deadT += dt;
     if (this.state === 'end') return;
-    if (this.view === 'down' && this.deadT > 1.25) { if (this.killer && !this.killer.me) { this.view = 'cam'; this.kt = Math.max(.1, this.dieAt - 3.1); this.vm.gun(this.killer.weapon, save.gunskin, true); this.fx.clear(); for (const f of this.fighters) f.char.heal(); this.hud.killcam(true); } else if (this.deadT > 2) { this.again(); return; } else this.hud.killcam(false); }
+    if (this.view === 'down' && this.deadT > 1.25) { if (this.killer && !this.killer.me) { this.view = 'cam'; this.kt = Math.max(.1, this.dieAt - 3.1); if (this.dot) this.dot.visible = false; this.vm.theirs = true; this.vm.gun(this.killer.weapon, save.gunskin, true); this.vm.shine(9, 9); this.fx.clear(); for (const f of this.fighters) f.char.heal(); this.hud.killcam(true); } else if (this.deadT > 2) { this.again(); return; } else this.hud.killcam(false); }
     const q = input.queue.splice(0); if ((q.includes('jump') || this.skip) && this.deadT > 1.3) { this.skip = false; if (this.view === 'spec') this.spec(1); else this.again(); return; } this.skip = false;
     if (this.view === 'spec') { if (!this.mate || !this.mate.alive || this.mate.gone) this.spec(0); return; }
     if (this.view === 'cam') { const was = this.kt; this.kt += dt; for (const s of this.shots) if (s.t > was && s.t <= this.kt) { this.fx.tracer(s.a, s.b); if (s.id === this.killer.id) { this.vm.fire(); snd.play('shot', .45, 0, WEAPONS[this.killer.weapon].sound); } } if (this.kt > this.dieAt + .45) this.again(); }
@@ -347,10 +348,15 @@ export class Game {
     const bc = S.cam ? 1 : 0, str = (me.v.x * Math.cos(me.yaw) - me.v.z * Math.sin(me.yaw)) / RUN, side = (me.slide > 0 ? .07 : 0) - bc * str * .035; this.lean += (side - this.lean) * Math.min(1, dt * 10); const sh = this.shake, j = () => (Math.random() - .5) * sh;
     cam.position.set(me.p.x + me.ox, me.p.y - me.stepY + this.eyeY - this.land + Math.abs(Math.cos(bt)) * (.026 + bc * .016) * bob - Math.abs(me.pk) * .05, me.p.z + me.oz); cam.rotation.set(clamp(me.pitch + j() + bc * Math.cos(bt * 2) * .0026 * bob * (1 - e), -1.55, 1.55), me.yaw + j() + bc * Math.sin(bt) * .0034 * bob * (1 - e), this.lean - me.pk * .16 + j() + Math.sin(bt) * (.004 + bc * .006) * bob);
     const spFov = me.sprinting || me.slide > 0 ? 5 : 0; this.sf = (this.sf || 0) + (spFov - (this.sf || 0)) * Math.min(1, dt * 8);
-    fov = base + this.sf + ((w.scope ? w.zoom : base * w.zoom / 70) - base) * e; this.setFov(fov);
+    const zm = this.vm.def?.zoom; fov = base + this.sf + ((zm === 'x6' ? 12.4 : zm ? 24.4 : base * (w.scope ? 54 : w.zoom) / 70) - base) * e; this.setFov(fov);
     this.lt = (this.lt || 0) - dt; if (this.lt <= 0) { this.lt = .14; me.eye(A); this.lit = this.world.ray(A, this.world.sunDir, 80).t >= 79; me.dir(D); const W = this.world.ray(A, D, 90), h = this.trace(A, D, W.t, me); this.aimed = h && !this.hazy(A, h.f.p) ? h.f : null; snd.inside(this.world.roofed(A)); if (me.hp < 30 && me.alive && (this.hb = (this.hb || 0) + 1) % 6 === 0) snd.play('heart', .5 * (1 - me.hp / 40)); if (this.aimed) this.aimed.spotted = Math.max(this.aimed.spotted, .4); }
-    this.scoped = !!w.scope && this.ads > .82;
-    this.vm.update({ ads: me.ads, sprint: me.sprinting, slide: me.slide > 0, speed: sp, ground: me.ground, dx: this.ldx || 0, dy: this.ldy || 0, reload: me.rl < 0 ? -1 : me.rl / w.reload, lit: this.lit, use: me.use, gait: me.gait * Math.PI, vy: me.v.y }, dt); this.white = Math.max(0, this.white - dt * (this.white > .6 ? .42 : .3));
+    this.scoped = zm && this.ads > .82 ? zm : '';
+    this.vm.update({ ads: me.ads, sprint: me.sprinting, slide: me.slide > 0, speed: sp, ground: me.ground, dx: this.ldx || 0, dy: this.ldy || 0, reload: me.rl < 0 ? -1 : me.rl / w.reload, lit: this.lit, use: me.use, gait: me.gait * Math.PI, vy: me.v.y, empty: me.ammo === 0 }, dt); this.laser(me); this.white = Math.max(0, this.white - dt * (this.white > .6 ? .42 : .3));
+  }
+  // the dot of the laser lies where the weapon points, on a wall or on a person
+  laser(me) {
+    const c = this.vm.laser, d = this.dot ||= this.fx.dot(); if (!c || !me.alive) { d.visible = false; this.vm.shine(9, 9); return; } const cam = this.cam; cam.updateMatrixWorld(); LQ.setFromEuler(LE.set(this.vm.devX, this.vm.devY, 0)); D.set(0, 0, -1).applyQuaternion(LQ).applyQuaternion(cam.quaternion); A.copy(cam.position);
+    const W = this.world.ray(A, D, 90), h = this.trace(A, D, W.t, me), t = h ? h.t : W.t; d.visible = t < 89; d.position.copy(A).addScaledVector(D, t - .03 - t * .006); d.scale.setScalar(.030 + t * .0088 * cam.fov / 66); d.material.color.set({ red: '#ff2010', green: '#20ff38', blue: '#3a6cff' }[c]).multiplyScalar(2.6); LP.copy(d.position).project(cam); this.vm.shine(LP.x, LP.y);
   }
   cull(cam, live) {
     if (this.state === 'menu' || !this.fighters.length) return; PV.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse.copy(cam.matrixWorld).invert()); FR.setFromProjectionMatrix(PV); this.cf = (this.cf || 0) + 1;

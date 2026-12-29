@@ -125,3 +125,7 @@ button:disabled{opacity:.6;cursor:default}#play:disabled{background:#3a4145;opac
 @media(prefers-reduced-motion:reduce){#view,#feed div,.bar i,.map img{transition:none}#stamp::before,.busy .map::after{animation:none}}
 @media(max-height:350px) and (min-aspect-ratio:21/20){.touch #radar{width:72px;height:72px}}
 @media(max-width:350px){.touch #radar{width:64px;height:64px}.sc{width:158px}#scoreBox{left:54%}}
+
+#scopeR{position:absolute;left:50%;top:50%;width:min(15vh,16vw);aspect-ratio:1;transform:translate(-50%,-50%)}#scope.x3 i{display:none}#scope.x3 #scopeR{width:min(24vh,26vw)}
+#fitW{margin-bottom:10px}#fit{display:grid;gap:12px}#fit .fr{display:grid;gap:5px}#fit .fr>small{opacity:.72}#fit .segs{flex-wrap:wrap}#fit .col{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:7px;vertical-align:-1px}
+.rets{display:flex;gap:8px;flex-wrap:wrap}.ret{width:58px;height:58px;padding:3px;border:0;border-radius:8px;background:#0b0e10;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.16);cursor:pointer}.ret canvas{width:100%;height:100%;display:block}.ret[aria-pressed=true]{box-shadow:inset 0 0 0 2.5px var(--ink)}
