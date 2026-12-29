@@ -3,6 +3,7 @@ import { grasp, solidOf, OPEN, FLAT } from './hands.js';
 const TRIG = { // things the hands close around: [x, y, f, half sizes, pitch, rounding]
   wesp: { grip: [0, -.060, -.018, .0155, .052, .0215, .34, .007], trig: [0, -.024, .053], fore: [[0, .043, .26, .0265, .0335, .1, 0, .006]], mag: [[0, -.100, .1285, .0118, .078, .0290, -.2, .003], [0, -.186, .148, .0135, .006, .032, -.34, .002]] },
   kestrel: { grip: [0, -.060, -.018, .0155, .052, .0215, .34, .007], trig: [0, -.024, .053], fore: [[0, .044, .28, .0225, .036, .12, 0, .006]], mag: [[0, -.100, .1285, .0118, .078, .0290, -.2, .003], [0, -.186, .148, .0135, .006, .032, -.34, .002]] },
+  tokyo: { grip: [0, -.052, -.022, .0150, .05, .0220, .42, .008], trig: [0, -.016, .057], fore: [[0, .044, .255, .0215, .0225, .07, 0, .008]], mag: [[0, -.105, .1525, .0125, .096, .0190, -.23, .003]] },
   swallow: { grip: [0, -.052, -.022, .0155, .05, .0225, .42, .008], trig: [0, -.016, .057], fore: [[0, .055, .26, .0265, .036, .07, 0, .006]], mag: [[0, -.105, .1535, .0138, .096, .0230, -.19, .003]] },
   anvil: { grip: [0, -.060, -.018, .0155, .052, .0215, .34, .007], trig: [0, -.024, .055], fore: [[0, .014, .34, .0275, .026, .1, 0, .005], [0, -.024, .37, .0235, .012, .13, .05, .004]], mag: [[-.006, -.079, .173, .0435, .060, .0745, 0, .015]] },
   donder: { grip: [0, -.046, -.066, .0175, .062, .0215, .74, .010], trig: [0, -.017, .055], fore: [[0, .022, .352, .0225, .0225, .078, 0, .0215]], mag: [[0, .002, .064, .0088, .0088, .030, 0, .0085]] },
@@ -16,16 +17,16 @@ export function grips(id, S) {
   if (cache[id]) return cache[id]; const T = TRIG[id], P = {}, s = v => v.map(q => q * S), at = (x, y, f) => [x * S, y * S, -f * S];
   // right hand: the web high behind the grip, middle to little finger around it, index finger on the trigger
   const g = T.grip, a = g[6], ca = Math.cos(a), sa = Math.sin(a), ph = id === 'donder' || id === 'naald' ? .16 : .72, fw = [0, -sa, -ca], cp = Math.cos(ph), sp = Math.sin(ph), n = [-cp, sp * fw[1], sp * fw[2]], d = [sp, cp * fw[1], cp * fw[2]];
-  const top = { klik: -.030, donder: -.050, naald: -.060, swallow: -.041 }[id] ?? -.046, u = (top - g[1]) / ca, f0 = g[2] + u * sa, v = -g[5] * (ph < .5 ? .30 : .80), grip = solidOf([g, [T.trig[0], T.trig[1], T.trig[2], .0035, .013, .0045, 0, .002]], S), guard = solidOf([g, [T.trig[0], T.trig[1], T.trig[2], .0035, .013, .0045, 0, .002]], S);
+  const top = { klik: -.030, donder: -.050, naald: -.060, swallow: -.041, tokyo: -.041 }[id] ?? -.046, u = (top - g[1]) / ca, f0 = g[2] + u * sa, v = -g[5] * (ph < .5 ? .30 : .80), grip = solidOf([g, [T.trig[0], T.trig[1], T.trig[2], .0035, .013, .0045, 0, .002]], S), guard = solidOf([g, [T.trig[0], T.trig[1], T.trig[2], .0035, .013, .0045, 0, .002]], S);
   P.R = grasp('right', at(g[3] * (ph < .5 ? 1 : .72), top - v * sa, f0 + v * ca), n, d, grip, { th: [1.1, -.05], thMax: [.9, .9, .8], start: { 0: [.02, .25, .2] }, max: { 0: [.95, 1.2, .8] } });
   P.Rx = { ...P.R, a: P.R.a.map((q, i) => i > 0 && i < 4 ? [.06, .16, .1][i - 1] : q) }; // finger straight along the frame while reloading
   const fore = solidOf(T.fore, S), mag = solidOf(T.mag, S), under = (y, f, o = {}) => grasp('left', at(.004, y, f), [.22, .97, 0], [.80, 0, -.60], fore, { th: [.25, .1], thMax: [1, .9, .7], ...o });
-  if (id === 'wesp') P.L = under(.0095, .232); if (id === 'kestrel') P.L = under(.0085, .224); if (id === 'swallow') P.L = under(.0190, .246); if (id === 'anvil') P.L = under(-.0365, .335); if (id === 'naald') P.L = under(-.0125, .262); if (id === 'donder') P.L = under(-.0005, .345);
+  if (id === 'wesp') P.L = under(.0095, .232); if (id === 'kestrel') P.L = under(.0085, .224); if (id === 'swallow') P.L = under(.0190, .246); if (id === 'tokyo') P.L = under(.0215, .246); if (id === 'anvil') P.L = under(-.0365, .335); if (id === 'naald') P.L = under(-.0125, .262); if (id === 'donder') P.L = under(-.0005, .345);
   if (id === 'valk') P.L = grasp('left', at(-.0152, -.052, .264), [.97, 0, -.24], [-.24, 0, -.97], fore, { th: [.75, 0], thMax: [.9, .8, .7] }); if (id === 'condor') P.L = under(.0045, .270);
   const side = (y, f, x, ph2 = .22, o = {}) => { const k = T.mag[0][6], c = Math.cos(k), q = Math.sin(k), w = [0, -q, -c], A = Math.cos(ph2), B = Math.sin(ph2); return grasp('left', at(-x, y, f), [A, B * w[1], B * w[2]], [-B, A * w[1], A * w[2]], mag, { th: [.75, .0], thMax: [.8, .8, .7], ...o }); };
   if (id === 'wesp' || id === 'kestrel') P.M = side(-.106, .118, .0122);
   if (id === 'valk') P.M = side(-.108, .128, .0144);
-  if (id === 'swallow') P.M = side(-.112, .144, .0142);
+  if (id === 'swallow') P.M = side(-.112, .144, .0142); if (id === 'tokyo') P.M = side(-.108, .146, .0130);
   if (id === 'naald') P.M = grasp('left', at(-.002, -.0905, .142), [.12, 1, 0], [.86, 0, -.5], mag, { th: [.35, .1], thMax: [1.1, .9, .7] });
   if (id === 'condor') P.M = grasp('left', at(-.002, -.1260, .146), [.12, 1, 0], [.86, 0, -.5], mag, { th: [.35, .1], thMax: [1.1, .9, .7] });
   if (id === 'klik') P.M = grasp('left', at(-.002, -.1075, -.052), [.05, .98, .2], [.80, 0, -.60], mag, { th: [.35, .1], thMax: [1.1, .9, .7], palm: [-.004, -.0155, -.066] });
@@ -34,7 +35,7 @@ export function grips(id, S) {
   // pressing the bolt catch, racking a slide, the cocking handle and the bolt knob
   const slap = OPEN.map((q, i) => i > 15 ? [.15, .1, .1, .1, .1][i - 16] : q * .55);
   if (id === 'wesp' || id === 'kestrel' || id === 'valk') { const q = grasp('left', at(id === 'valk' ? -.0235 : -.0205, .010, .074), [1, 0, 0], [0, .42, -.9], fore, { palm: [-.010, -.0165, -.066] }); P.B = { ...q, a: slap }; }
-  if (id === 'swallow') P.B = grasp('left', at(-.036, .0775, .262), [.25, -.97, 0], [.55, .1, -.83], solidOf([[-.034, .07, .262, .006, .0065, .011, 0, .003]], S), { palm: [-.006, -.0125, -.094], th: [.6, 0], start: { all: [.15, .3, .2] }, max: { all: [.9, 1.1, .7] } });
+  if (id === 'swallow' || id === 'tokyo') P.B = grasp('left', at(-.036, .0775, .262), [.25, -.97, 0], [.55, .1, -.83], solidOf([[-.034, .07, .262, .006, .0065, .011, 0, .003]], S), { palm: [-.006, -.0125, -.094], th: [.6, 0], start: { all: [.15, .3, .2] }, max: { all: [.9, 1.1, .7] } });
   if (id === 'klik') { const sl = solidOf([[0, .049, -.040, .0128, .0165, .045, 0, .003]], S); P.L = grasp('left', at(-.0265, -.044, -.030), [.97, 0, -.22], [.20, -.30, -.93], solidOf([[0, -.045, -.034, .0250, .046, .0400, .26, .014]], S), { th: [.05, .1], thumb: [.12, .05, .10, .12, .1], palm: [.002, -.0165, -.056] }); P.B = grasp('left', at(-.002, .0662, -.046), [.10, -.99, 0], [.97, 0, .24], sl, { palm: [0, -.0135, -.080], th: [.45, 0], thMax: [1.1, .9, .8] }); }
   if (id === 'anvil') {
     P.C = grasp('left', at(-.004, .0870, .010), [.12, -.99, 0], [.90, 0, -.43], solidOf([[0, .072, .055, .0262, .0145, .115, 0, .004]], S), { palm: [0, -.0145, -.074], th: [.45, 0], thMax: [1.1, .9, .8] });
@@ -54,6 +55,7 @@ const rifle = (m, B) => ({
   bolt: r => r < .175 ? null : r < .832 ? 1 : Math.max(0, 1 - (r - .832) / .012), lock: true, hit: [[.633, .06, 1], [.832, .05, .7]], pull: [.170, .06],
 });
 export const MOVES = {
+  get tokyo() { return MOVES.swallow; },
   wesp: rifle(), kestrel: rifle(), valk: rifle(),
   condor: { hand: [[0, 'L', 0, O, 0], [.06, 'L', 0, [-.03, -.05, .02], .5], [.115, 'M', 'mag', [-.02, -.05, .02], .7], [.155, 'M', 'mag', O, 0], [.655, 'M', 'mag', O, 0], [.70, 'M', 'mag', [-.03, -.05, .0], .7], [.80, 'L', 0, O, 0], [1, 'L', 0, O, 0]],
     right: [[0, 'R', 0, O, 0], [.735, 'R', 0, O, 0], [.795, 'K', 'bolt', [.02, 0, .012], .5], [.812, 'K', 'bolt', O, 0], [.872, 'K', 'bolt', O, 0], [.892, 'K', 'bolt', [.02, 0, .012], .5], [1, 'R', 0, O, 0]],

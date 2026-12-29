@@ -12,7 +12,7 @@ export const cfgOf = L => isRaid(L) ? { ...L, map: 'house', time: Math.min(N, Ma
 export const levelOf = n => { const k = (n - 1) / (N - 1); return { name: 'Mission ' + n, react: .95 - .73 * k, err: .085 - .06 * k, dmg: .5 + .75 * k, turn: 4.5 + 6.5 * k, burst: [2 + Math.round(3 * k), 5 + Math.round(6 * k)], pause: [.45 - .3 * k, .9 - .55 * k] }; };
 // players first, then team mates, hostiles and hostages: [connection, name, team, weapon, finish, outfit]
 export function rosterOf(n, humans, help = true) {
-  const r = [...humans], names = [...BOT_NAMES].sort(() => Math.random() - .5), guns = n < 3 ? ['swallow', 'donder', 'wesp'] : n < 6 ? ['swallow', 'wesp', 'kestrel', 'donder'] : ['kestrel', 'wesp', 'valk', 'anvil', 'donder', 'swallow'];
+  const r = [...humans], names = [...BOT_NAMES].sort(() => Math.random() - .5), guns = n < 3 ? ['swallow', 'donder', 'wesp'] : n < 6 ? ['swallow', 'wesp', 'kestrel', 'donder'] : ['kestrel', 'wesp', 'valk', 'anvil', 'donder', 'swallow', 'tokyo'];
   if (help) while (r.length < 3) r.push([null, names.pop(), 0, pick(['kestrel', 'wesp', 'swallow']), 'staal', 'bouw']);
   for (let i = 0; i < ease(FOES, n); i++) r.push([null, 'Hostile', 1, pick(guns), 'staal', n > 6 ? 'ninja' : pick(['straat', 'ninja'])]); for (let i = 0; i < ease(HOST, n); i++) r.push([null, 'Hostage', 2, 'klik', 'staal', 'civ']); return r;
 }

@@ -47,7 +47,7 @@ function clip(dst, t, file, at, { rate = 1, vol = 1, cut } = {}) {
 // one of the recorded variants of a small sound, never the same one twice in a row, never at exactly the same speed
 const fx = (d, t, k, { rate = 1, ...o } = {}) => { const v = SOUND.fx[k]; return clip(d, t, 'fx', v[pick('fx' + k, v.length)], { rate: rate * (.965 + Math.random() * .07), ...o }); };
 
-const FAR = { smg: ['far', 0], rifle: ['far', 2], shotgun: ['far', 4], sniper: ['far', 6], pistol: ['far', 8], lmg: ['far2', 0], ump: ['far2', 2] }, LOUD = { smg: 1, rifle: .62, shotgun: 1.15, sniper: 1.2, pistol: .92, lmg: 1.08, ump: 1.04 };
+const FAR = { smg: ['far', 0], rifle: ['far', 2], shotgun: ['far', 4], sniper: ['far', 6], pistol: ['far', 8], lmg: ['far2', 0], ump: ['far2', 2], buzz: ['far', 0] }, LOUD = { smg: 1, rifle: .62, shotgun: 1.15, sniper: 1.2, pistol: .92, lmg: 1.08, ump: 1.04, buzz: .66 };
 const FX = {
   // own weapon: full recording; the echo of the previous round ducks under the next one, so automatic fire stays clear
   shot(d, t, k) { const f = 'shot-' + k; duck.gain.cancelScheduledValues(t); duck.gain.setTargetAtTime(.35, t, .008); duck.gain.setTargetAtTime(1, t + .16, .3); // rain and wind step back for your own shots

@@ -10,15 +10,17 @@ export const WEAPONS = {
   swallow: { name: 'Swallow 45', kind: 'Submachine gun', dmg: 29, rpm: 600, mag: 25, spare: 150, reload: 2.15, auto: true, spread: .028, ads: .0055, recoil: [.0084, .0036], range: [13, 32, .55], zoom: 56, adsT: .14, move: 1.04, level: 1, sound: 'ump', near: 8 },
   valk: { name: 'Falcon 17', kind: 'Battle rifle', dmg: 41, rpm: 440, mag: 20, spare: 100, reload: 2.7, auto: true, spread: .040, ads: .0032, recoil: [.0160, .0058], range: [30, 65, .78], zoom: 46, adsT: .23, move: .93, level: 1, sound: 'rifle', near: 17 },
   condor: { name: 'Condor 50', kind: 'Heavy sniper rifle', dmg: 125, rpm: 58, mag: 10, spare: 30, reload: 3.8, auto: false, spread: .12, ads: .0003, recoil: [.068, .014], range: [120, 150, 1], zoom: 17, adsT: .38, move: .8, level: 1, sound: 'sniper', scope: true, semi: true, near: 30 },
+  tokyo: { name: 'Tokyo 9', kind: 'Submachine gun', dmg: 16, rpm: 1400, mag: 50, spare: 300, reload: 1.95, auto: true, spread: .036, ads: .0085, recoil: [.0040, .0030], range: [10, 26, .5], zoom: 57, adsT: .12, move: 1.07, level: 1, sound: 'buzz', near: 6 },
 };
 export const SIZE = { h: 1.98, low: 1.36, eye: .24, scale: 1.1 }; // standing, crouched, eyes below the top of the head, model scale
-export const PRIMARIES = ['wesp', 'kestrel', 'valk', 'swallow', 'anvil', 'donder', 'naald', 'condor'];
+export const PRIMARIES = ['wesp', 'kestrel', 'valk', 'swallow', 'tokyo', 'anvil', 'donder', 'naald', 'condor'];
 export const ICONS = {
   wesp: 'M2 9h9V6h3v3h15v-2h8v2h11v3H37v3h-4v9h-5v-9h-6l-2 7h-5l2-7H9l-2 3H2z',
   kestrel: 'M1 9h11l2-3h12v3h12V7h2v2h9v3H38v3h-8l-3 9h-5l2-9h-6l-3 6h-4l1-6H8l-3 4H1z',
   donder: 'M1 11l9-3h18v-1h21v3H28v1h15v4H27v-1h-8l-3 4h-4l1-4-8 6H1z',
   naald: 'M1 12l8-3h7V7h-2V3h16v4h-3v2h5v1h18v2H32v3H20l-2 6h-4l1-6-8 2-3 4H1z',
   anvil: 'M0 10h9V5h2v5h8l2-3h13v4h4l1-2h9v11h-6l-4-6h-3l2 9h-5l-2-7h-3v8H16v-8H9v-2H0z',
+  tokyo: 'M1 9h9V7h22v2h13V6h3v7h-4v2H32l1 3 3 8h-5l-4-11h-3l-4 9h-5l3-9h-5v-2H3v4H1z',
   swallow: 'M1 11h7V7h26v3h15v8h-3l-10-4h-2l-3 9h-5l3-9h-4l-2 12h-5l1-12H8v-1H1z',
   valk: 'M0 10h9V7h10V4h9v3h3v2h16v8h-9l-5 5h-3l1-5h-7l-1 9h-6l1-9h-3l-4 8h-4l2-8H12l-7 6H1z',
   condor: 'M0 11h9V9h6V7h-2V3h13v4h-2v2h8v2h16v2H33v2h-9l-1 7h-6l1-7h-3l-3 6H9l2-6-6 2-1 2H1z',
