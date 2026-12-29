@@ -148,3 +148,7 @@ nav button{position:relative}#frDot{position:absolute;right:6px;top:6px;width:9p
 
 /* on a phone held sideways the messages go to the free corner, clear of the buttons */
 @media(max-height:480px) and (min-aspect-ratio:21/20){.touch #feed{position:fixed;left:auto;right:calc(18px + var(--sr));top:calc(62px + var(--st));justify-items:end;pointer-events:none}.touch #feed div{font-size:12.5px;padding:1px 8px}.touch #feed div:nth-child(n+3){display:none}}
+
+/* airstrike */
+#air{position:absolute;left:calc(22px + var(--sl));bottom:calc(84px + var(--sb));display:none;align-items:center;gap:8px;padding:5px 11px 7px 6px;border-radius:var(--r);background:rgba(12,15,17,.55);font-size:13px;font-weight:600;color:var(--mute)}#air.on{display:flex}#air kbd{opacity:.45}#air .bar{position:absolute;left:0;right:0;bottom:0;height:3px;border-radius:0 0 var(--r) var(--r)}#air .bar i{background:#c98a4a}#air.ready{color:#fff;background:rgba(150,38,16,.82);animation:airp 1.1s ease-in-out infinite alternate}#air.ready kbd{opacity:1}#hud.dead #air{visibility:hidden}
+#touch [data-t=air]{display:none;background:rgba(170,44,18,.78)}#touch [data-t=air].on{display:grid;animation:airp 1.1s ease-in-out infinite alternate}@keyframes airp{to{box-shadow:inset 0 0 0 2px #ffb27a,0 0 18px rgba(255,110,50,.55)}}@media(prefers-reduced-motion:reduce){#air.ready,#touch [data-t=air].on{animation:none}}

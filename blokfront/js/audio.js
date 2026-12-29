@@ -75,6 +75,7 @@ const FX = {
   // menu and match: parts of a rifle and shots far away
   ui(d, t) { fx(d, t, 'ui', { vol: .3 }); }, no(d, t) { fx(d, t, 'no', { vol: .5 }); }, play(d, t) { fx(d, t, 'start', { vol: .8 }); }, buy(d, t) { fx(d, t, 'buy', { vol: .55 }); },
   tick(d, t) { fx(d, t, 'tick', { vol: .5 }); }, go(d, t) { fx(d, t, 'go', { vol: .75 }); }, win(d, t) { fx(d, t, 'win', { vol: .8 }); }, lose(d, t) { fx(d, t, 'lose', { vol: .85 }); }, round(d, t) { fx(d, t, 'round', { vol: .75 }); },
+  jet(d, t) { clip(d, t, 'jet', SOUND.jet[0], { vol: 1.15 }); },
   radio(d, t) { fx(d, t, 'radio', { vol: .3 }); }, thunder(d, t) { fx(d, t, 'thunder', { vol: .9, rate: .9 + Math.random() * .2 }); },
 };
 const KEEP = { shot: 1, hit: 1, head: 1, kill: 1, hurt: 1, boom: 1, die: 1, magin: 1, magout: 1, bolt: 1, step: 1 };

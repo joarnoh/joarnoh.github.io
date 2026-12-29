@@ -25,6 +25,7 @@ export const ICONS = {
   valk: 'M0 10h9V7h10V4h9v3h3v2h16v8h-9l-5 5h-3l1-5h-7l-1 9h-6l1-9h-3l-4 8h-4l2-8H12l-7 6H1z',
   condor: 'M0 11h9V9h6V7h-2V3h13v4h-2v2h8v2h16v2H33v2h-9l-1 7h-6l1-7h-3l-3 6H9l2-6-6 2-1 2H1z',
   klik: 'M12 7h24v6H25l-1 3h-4l-3 9h-7l3-12h-2z',
+  lucht: 'M23 1l3 0 2 8 18 10v3l-18-4-1 5 5 3v2l-8-1-8 1v-2l5-3-1-5-18 4v-3l18-10z',
   granaat: 'M20 5h8v3h5l3 7h-3l-2-4h-2c4 2 5 5 5 8a9 9 0 0 1-18 0c0-4 1-6 4-8z',
   flash: 'M19 2h9v3h5l2 8h-3l-1-4h-2v15a2 2 0 0 1-2 2h-7a2 2 0 0 1-2-2V7h1zM21 11h5v2h-5zM21 15h5v2h-5zM21 19h5v2h-5z',
   smoke: 'M19 1h8v3h5l2 7h-3l-1-4h-2v17a2 2 0 0 1-2 2h-7a2 2 0 0 1-2-2V6h2zM18.500 10v3h8v-3z',
