@@ -66,13 +66,22 @@ function gun(s) {
   const Y = MG.sight; s.box(0, .098, -.160, .044, .016, .060, L, PH, b); for (const x of [-.020, .020]) s.side([[-.186, .100, .003], [-.134, .100, .003], [-.150, Y - .012, .004], [-.172, Y - .012, .004]], .006, L, PH, { x, ...b }); s.turn([[-.1655, .0165], [-.1655, .0195], [-.1560, .0195], [-.1560, .0165], [-.1590, .0100], [-.1625, .0100], [-.1655, .0165]], 'dark', K, { y: Y, seg: 30, wear: .5 }); s.pin(-.161, .120, .0100, .020, .038, 'dark', K); for (let k = 0; k < 10; k++) { const a = k / 10 * 6.283; s.pin(-.161 + Math.cos(a) * .0100, .120 + Math.sin(a) * .0100, .0014, .023, .038, 'dark', K); }
   s.box(0, .092, .146, .030, .016, .044, L, PH, b); s.side([[.132, .098, .002], [.160, .098, .002], [.150, Y - .016, .002], [.142, Y - .016, .002]], .010, L, PH, b); s.box(0, Y - .009, .146, .0024, .018, .004, 'steel', '#c9ccd0', {}); s.turn([[.138, .0205], [.138, .0225], [.154, .0225], [.154, .0205], [.138, .0205]], 'dark', K, { y: Y, seg: 30, wear: .5 });
   // ammunition box with an open lid and stencil bars
-  s.side([[-.062, -.152, .006], [.112, -.152, .006], [.112, .000, .003], [-.062, .000, .003]], .150, 'coat', OD, { x: -.180, bevel: .004, wear: .35 }); s.side([[-.052, -.006], [.102, -.006], [.102, .0012], [-.052, .0012]], .132, 'dark', '#0a0b09', { x: -.180 }); for (const y of [-.130, -.026]) s.side([[-.066, y - .005, .002], [.116, y - .005, .002], [.116, y + .005, .002], [-.066, y + .005, .002]], .156, 'coat', OD, { x: -.180, bevel: .002, wear: .45 });
+  // hollow, so the belt can lie folded inside; the back has a cut-out through which the shooter sees how much is left
+  s.box(-.180, -.148, .025, .150, .008, .174, 'coat', OD, { bevel: .003, wear: .35 }); s.box(-.180, -.142, .025, .140, .004, .164, 'dark', '#0a0b09'); for (const x of [-.2525, -.1075]) s.side([[-.062, -.152, .006], [.112, -.152, .006], [.112, 0, .003], [-.062, 0, .003]], .005, 'coat', OD, { x, bevel: .0015, wear: .4 }); s.box(-.180, -.076, .1095, .150, .152, .005, 'coat', OD, { bevel: .0015, wear: .35 });
+  s.front([[-.255, -.152, .004], [-.105, -.152, .004], [-.105, 0, .003], [-.118, 0, .003], [-.124, -.062, .010], [-.236, -.062, .010], [-.242, 0, .003], [-.255, 0, .003]], .005, -.062, 'coat', OD, { bevel: .0015, wear: .45 });
+  for (const y of [-.130, -.082]) s.side([[-.066, y - .005, .002], [.116, y - .005, .002], [.116, y + .005, .002], [-.066, y + .005, .002]], .156, 'coat', OD, { x: -.180, bevel: .002, wear: .45 });
   s.side([[-.064, 0, .002], [.114, 0, .002], [.114, .148, .004], [-.064, .148, .004]], .005, 'coat', OD, { x: -.262, bevel: .0016, wear: .45 }); s.side([[-.03, .03, .002], [.08, .03, .002], [.08, .034, .002], [-.03, .034, .002]], .002, 'steel', '#b7a23a', { x: -.2588 }); s.box(-.2585, -.07, .025, .006, .05, .024, 'steel', '#5d6165', b); s.box(-.2575, -.062, .062, .0012, .010, .040, 'coat', '#b7a23a', { wear: 0 }); s.box(-.2575, -.082, .062, .0012, .010, .040, 'coat', '#b7a23a', { wear: 0 });
 }
 // one cartridge with its link
 function round(s) { s.turn([[-.050, 0], [-.050, .0096], [-.0485, .0100], [-.0465, .0100], [-.0455, .0086], [-.0440, .0098], [.018, .0094], [.028, .0066], [.036, .0063], [.036, 0]], 'steel', BR, { seg: 14, wear: 0 }).turn([[.034, .0060], [.050, .0050], [.064, .0022], [.067, 0]], 'steel', CU, { seg: 14, wear: 0 }); s.turn([[-.020, .0098], [-.020, .0108], [-.008, .0108], [-.008, .0098]], 'steel', '#4d5054', { seg: 14 }); s.turn([[.006, .0096], [.006, .0106], [.016, .0104], [.016, .0092]], 'steel', '#4d5054', { seg: 14 }); s.box(.012, 0, -.002, .012, .0022, .030, 'steel', '#4d5054', {}); }
 
-let set = null; const N = 15, PATH = new THREE.CubicBezierCurve3(V(-.215, -.045, 0), V(-.262, .085, 0), V(-.150, .128, 0), V(-.030, .064, 0));
+// the way of the belt: folded to and fro in the box, out over the edge and into the feed. Measured in equal steps, so every link keeps its distance.
+const ROWS = [-.073, -.054, -.035, -.016], LEFT = -.236, RIGHT = -.122, LINK = .0212, WAY = (() => {
+  const P = []; ROWS.forEach((y, r) => { const go = r % 2 === ROWS.length % 2, a = go ? RIGHT : LEFT, b = go ? LEFT : RIGHT, last = r === ROWS.length - 1, end = last ? -.222 : b; for (let k = 0; k <= 12; k++) P.push([a + (end - a) * k / 12, y]); if (!last) { const m = (y + ROWS[r + 1]) / 2, h = (ROWS[r + 1] - y) / 2, o = Math.sign(b - a) * .006; for (let k = 1; k < 6; k++) { const q = k / 6 * Math.PI; P.push([b + Math.sin(q) * o, m - Math.cos(q) * h]); } } });
+  const c = new THREE.CubicBezierCurve3(V(-.222, -.016, 0), V(-.262, .030, 0), V(-.205, .150, 0), V(-.030, .064, 0)); for (let k = 1; k <= 40; k++) { const q = c.getPoint(k / 40); P.push([q.x, q.y]); }
+  const D = [0]; for (let k = 1; k < P.length; k++) D.push(D[k - 1] + Math.hypot(P[k][0] - P[k - 1][0], P[k][1] - P[k - 1][1])); const L = D[D.length - 1], n = 400, out = new Float32Array((n + 1) * 2); let k = 1; for (let i = 0; i <= n; i++) { const d = i / n * L; while (k < P.length - 1 && D[k] < d) k++; const u = (d - D[k - 1]) / (D[k] - D[k - 1] || 1); out[i * 2] = P[k - 1][0] + (P[k][0] - P[k - 1][0]) * u; out[i * 2 + 1] = P[k - 1][1] + (P[k][1] - P[k - 1][1]) * u; } return { out, n, L };
+})(), N = Math.floor(WAY.L / LINK);
+const TINT = new THREE.Color(); let set = null;
 export function mgParts() {
   if (set) return set; const make = (fn, lo) => { const s = new Solid(!!lo); fn(s); const g = s.build(KINDS); if (lo) g.clearGroups(); g.computeBoundingSphere(); return g; }; set = { base: make(base), yoke: make(yoke), gun: make(gun), round: make(round), lo: [base, yoke, gun].map(f => make(f, true)) }; set.mBase = fixedMats(set.base, .011); set.mYoke = fixedMats(set.yoke, .005); set.vGun = fixedMats(set.gun, .0052); set.mRound = fixedMats(null); return set;
 }
@@ -81,15 +90,21 @@ const mesh = (g, mats) => { const gg = new THREE.Mesh(g, mats); gg.castShadow = 
 
 export class Emplacement {
   constructor(o, i) {
-    const P = mgParts(); this.i = i; this.o = o; this.yaw0 = o.yaw; this.yaw = 0; this.pitch = -.04; this.ty = 0; this.tp = -.04; this.heat = 0; this.locked = false; this.kick = 0; this.feed = 0; this.by = null; this.hot = { value: 0 };
+    const P = mgParts(); this.i = i; this.o = o; this.yaw0 = o.yaw; this.yaw = 0; this.pitch = -.04; this.ty = 0; this.tp = -.04; this.heat = 0; this.locked = false; this.kick = 0; this.feed = 0; this.beat = 0; this.past = 0; this.by = null; this.hot = { value: 0 };
     this.p = V(o.x, o.y + MG.bore, o.z); const R = this.root = new THREE.Group(); R.position.copy(this.p); R.rotation.y = o.yaw; R.userData.keep = true;
     const near = this.near = new THREE.Group(), far = this.far = new THREE.Group(); R.add(near, far); const mg = P.vGun.slice(); this.steel = P.vGun[2].clone(); this.steel.onBeforeCompile = p => { P.vGun[2].onBeforeCompile(p); p.uniforms.uHot = this.hot; p.fragmentShader = 'uniform float uHot;\n' + p.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nfloat hz=smoothstep(-.24,-.42,gP.z)*(1.-smoothstep(-.70,-1.02,gP.z)*.7);totalEmissiveRadiance+=vec3(1.9,.26,.03)*uHot*uHot*hz;'); }; this.steel.customProgramCacheKey = () => 'wornhot'; mg[2] = this.steel;
     const fit = (g, m) => mesh(g, m), H = .14; const b = fit(P.base, P.mBase); b.position.y = -H; near.add(b); this.turn = new THREE.Group(); near.add(this.turn); const y = fit(P.yoke, P.mYoke); y.position.y = -H; this.turn.add(y); this.tilt = new THREE.Group(); this.turn.add(this.tilt); this.body = fit(P.gun, mg); this.tilt.add(this.body);
     this.belt = new THREE.InstancedMesh(P.round, P.mRound, N); this.belt.frustumCulled = false; this.belt.userData.keep = true; this.belt.castShadow = false; this.belt.receiveShadow = true; this.tilt.add(this.belt); this.links();
     const lm = material('gun'); const fb = fit(P.lo[0], lm), fy = fit(P.lo[1], lm), fg = fit(P.lo[2], lm); fb.position.y = -H; this.fturn = new THREE.Group(); fy.position.y = -H; this.ftilt = new THREE.Group(); this.ftilt.add(fg); this.fturn.add(fy, this.ftilt); far.add(fb, this.fturn); far.visible = false;
   }
-  // cartridges along a curve from the box into the feed
-  links() { for (let i = 0; i < N; i++) { const t = Math.min(1, (i + this.feed) / (N - .5)); PATH.getPointAt(t, T); PATH.getTangentAt(t, T2); T.z = -.022; M.compose(T, Q.setFromEuler(E.set(0, 0, Math.atan2(T2.y, T2.x), 'XYZ')), ONE); this.belt.setMatrixAt(i, M); } E.order = 'YXZ'; this.belt.instanceMatrix.needsUpdate = true; }
+  // every shot pulls the whole belt one link further: the layers in the box slide to and fro and new links keep coming from the bottom
+  links() {
+    const W = WAY.out, n = WAY.n; for (let i = 0; i < N; i++) {
+      const id = (i - this.past) % 997, u = Math.min(1, (i + this.feed) / N) * n, k = Math.min(n - 1, u | 0), f = u - k, x0 = W[k * 2], y0 = W[k * 2 + 1], x1 = W[k * 2 + 2], y1 = W[k * 2 + 3], y = y0 + (y1 - y0) * f, box = y < -.005 && x0 < -.1, j = this.kick * (box ? .0016 : .0030);
+      T.set(x0 + (x1 - x0) * f + Math.sin(id * 7.3 + this.beat * 5) * j * .6, y + Math.sin(id * 4.1 + this.beat * 9) * j, -.022 + Math.sin(id * 12.9) * .0012); M.compose(T, Q.setFromEuler(E.set(0, 0, Math.atan2(y1 - y0, x1 - x0) + (box ? Math.sin(id * 3.7) * .05 : 0), 'XYZ')), ONE); this.belt.setMatrixAt(i, M); this.belt.setColorAt(i, TINT.setScalar(box ? Math.max(.22, 1 + (y + .016) * 13) * .9 : 1));
+    }
+    E.order = 'YXZ'; this.belt.instanceMatrix.needsUpdate = this.belt.instanceColor.needsUpdate = true;
+  }
   hands(col, sleeve) {
     if (this.hand?.userData.k !== col + sleeve) { if (this.hand) this.tilt.remove(this.hand); const g = this.hand = new THREE.Group(); g.userData.k = col + sleeve; const hm = material('model'); for (const s of [-1, 1]) { const h = new THREE.Mesh(bakedHand(s > 0 ? 'right' : 'left', col), hm); h.userData.keep = true; h.position.set(s * .066, -.010, .436); h.rotation.set(0, 0, 0); g.add(h); } this.tilt.add(g); } this.hand.visible = true; }
   noHands() { if (this.hand) this.hand.visible = false; }
@@ -104,7 +119,7 @@ export class Emplacement {
   fired() { this.kick = 1; this.heat = Math.min(1.02, this.heat + .0135); if (this.heat >= 1) this.locked = true; }
   tick(dt, cam) {
     const k = this.by ? 1 : 1 - Math.exp(-dt * 5); if (!this.by) { this.ty *= Math.exp(-dt * .6); } this.yaw += (this.ty - this.yaw) * k; this.pitch += (this.tp - this.pitch) * k; this.heat = Math.max(0, this.heat - dt * (this.locked ? .20 : this.kick > .1 ? 0 : .13)); if (this.locked && this.heat < .3) this.locked = false; this.hot.value = Math.max(0, (this.heat - .35) / .65);
-    const d = cam ? this.p.distanceTo(cam) : 0, lo = d > 15, was = this.kick; this.kick *= Math.exp(-dt * 24); if (was > .02) { this.feed = (this.feed + dt * 9) % 1; this.links(); } this.root.visible = d < 75; this.near.visible = !lo; this.far.visible = lo;
+    const d = cam ? this.p.distanceTo(cam) : 0, lo = d > 15, was = this.kick; this.kick *= Math.exp(-dt * 24); if (was > .02) { this.feed += dt * 9; while (this.feed >= 1) { this.feed--; this.past++; } this.beat += dt * 9; this.links(); } this.root.visible = d < 75; this.near.visible = !lo; this.far.visible = lo;
     (lo ? this.fturn : this.turn).rotation.y = this.yaw; const q = lo ? this.ftilt : this.tilt; q.rotation.x = this.pitch; q.position.set(0, 0, 0); (lo ? this.ftilt : this.body).position.z = this.kick * .010;
   }
   dispose() { this.belt.dispose(); this.steel.dispose(); }
