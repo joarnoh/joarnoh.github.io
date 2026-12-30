@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<title>NORÐVAL</title>
+<meta name="claude:search" content="A 3D open-world driving simulator that runs in the browser. NORÐVAL. The player picks one of eight fictional cars in a garage, then drives freely through forests, a mountain pass, tunnels, bridges and a ring highway, with nitro, traffic, weather, a map with fast travel and navigation, and touch controls for phones. Scandinavian landscape with morning haze. Also: car game, racing game, driving game, sim.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0b1011">
+<meta name="description" content="Open-world driving in a Nordic valley, in your browser. Phone and computer.">
+<meta property="og:title" content="NORÐVAL"><meta property="og:description" content="Open-world driving in a Nordic valley, in your browser."><meta property="og:type" content="website"><meta property="og:url" content="https://joarnoh.github.io/nordval/"><meta property="og:image" content="https://joarnoh.github.io/nordval/img/preview.jpg"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" sizes="48x48" href="img/icon-48.png"><link rel="icon" type="image/png" sizes="192x192" href="img/icon-192.png"><link rel="apple-touch-icon" sizes="180x180" href="img/icon-180.png">
+<link rel="manifest" href="manifest.webmanifest"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="NORÐVAL">
+<link rel="stylesheet" href="./style.css">
+<script type="importmap">{"imports":{"three":"./lib/three/three.module.min.js","three/addons/":"./lib/three/addons/"}}</script>
+</head>
+<body>
+<div id="probe" aria-hidden="true"></div>
+<div id="app">
+<canvas id="view" aria-label="Game view"></canvas>
+<div id="fade"></div>
+
+<section id="load" class="screen on">
+  <div class="mark">NORÐVAL</div>
+  <div class="bar"><i id="loadBar"></i></div>
+  <p id="loadTxt">Loading</p>
+</section>
+
+<section id="menu" class="screen">
+  <div class="mcol">
+    <div class="mark">NORÐVAL</div>
+    <p class="tag">Open roads of the north</p>
+    <nav>
+      <button id="mPlay" class="mi">PLAY</button>
+      <button id="mGarage" class="mi">GARAGE</button>
+      <button id="mMap" class="mi">MAP</button>
+      <button id="mSettings" class="mi">SETTINGS</button>
+    </nav>
+  </div>
+  <footer><div><b id="mCar"></b><span id="mCls"></span></div><div><span id="mPlace"></span></div></footer>
+</section>
+
+<section id="hud" class="screen">
+  <div class="tl"><b>NORÐVAL</b><span id="place"></span></div>
+  <div class="tr"><button id="bCam" class="ic" aria-label="Change camera"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.4"/></svg><em id="camName"></em></button><button id="bMap" class="ic" aria-label="Map"><svg viewBox="0 0 24 24"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14"/></svg></button><button id="bPause" class="ic" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button></div>
+  <div id="navPill"><svg viewBox="0 0 24 24"><path d="M12 3l7 17-7-4-7 4z"/></svg><span id="navTxt"></span><button id="navX" aria-label="Stop navigation">Stop</button></div>
+  <canvas id="mini" width="320" height="320" aria-label="Mini-map"></canvas>
+  <div id="dash">
+    <div class="row"><span id="gear">1</span><span id="spd">0</span><small>km/h</small></div>
+    <div id="rpm"><i></i></div>
+    <div id="nos"><i></i></div>
+    <p id="carName"></p>
+  </div>
+  <p id="hint"></p><p id="toast" role="status"></p>
+  <div id="touch">
+    <button data-k="left" class="t st l" aria-label="Steer left"><svg viewBox="0 0 24 24"><path d="M15 4l-8 8 8 8"/></svg></button>
+    <button data-k="right" class="t st r" aria-label="Steer right"><svg viewBox="0 0 24 24"><path d="M9 4l8 8-8 8"/></svg></button>
+    <button data-k="nitro" class="t nt" aria-label="Nitro">N₂O</button>
+    <button data-k="hand" class="t hb" aria-label="Handbrake">Drift</button>
+    <button data-k="brake" class="t br" aria-label="Brake or reverse">Brake</button>
+    <button data-k="gas" class="t gs" aria-label="Accelerate">Gas</button>
+  </div>
+</section>
+
+<section id="garage" class="screen">
+  <button class="back" data-back>Back</button>
+  <div class="spec">
+    <p id="gCls"></p><h1 id="gName"></h1><p id="gBlurb"></p>
+    <dl id="gFacts"></dl><div id="gBars"></div>
+    <div id="gCols" role="group" aria-label="Paint colour"></div>
+    <button id="gDrive" class="go">Drive</button>
+  </div>
+  <button id="gPrev" class="arr p" aria-label="Previous car"><svg viewBox="0 0 24 24"><path d="M15 4l-8 8 8 8"/></svg></button>
+  <button id="gNext" class="arr n" aria-label="Next car"><svg viewBox="0 0 24 24"><path d="M9 4l8 8-8 8"/></svg></button>
+  <div id="gList"></div>
+</section>
+
+<section id="map" class="screen panel">
+  <button class="back" data-back>Back</button>
+  <div class="mapSide"><h1>Map</h1><div class="seg" id="mapMode"><button data-v="travel">Fast travel</button><button data-v="nav">Navigate</button></div><ol id="mapList"></ol><button id="mapGo" class="go"></button></div>
+  <div class="mapBox"><canvas id="mapC" width="1024" height="1024" aria-label="Map of the valley"></canvas></div>
+</section>
+
+<section id="settings" class="screen panel">
+  <button class="back" data-back>Back</button>
+  <div class="set"><h1>Settings</h1>
+    <h2>Graphics</h2>
+    <div class="f"><span>Quality</span><div class="seg" id="sQ"></div></div>
+    <div class="f"><span>Adaptive resolution</span><div class="seg" id="sA"><button data-v="1">On</button><button data-v="0">Off</button></div></div>
+    <div class="f"><span>Motion blur</span><div class="seg" id="sM"><button data-v="0">Off</button><button data-v="1">On</button></div></div>
+    <div class="f"><span>Weather and light</span><div class="seg" id="sW"></div></div>
+    <h2>Sound</h2>
+    <label class="f"><span>Sound volume</span><input id="sVol" type="range" min="0" max="100"></label>
+    <label class="f"><span>Music volume</span><input id="sMus" type="range" min="0" max="100"></label>
+    <h2>Driving</h2>
+    <label class="f"><span>Camera sensitivity</span><input id="sCam" type="range" min="20" max="200"></label>
+    <div class="f"><span>Stability assist</span><div class="seg" id="sS"><button data-v="1">On</button><button data-v="0">Off</button></div></div>
+    <div class="f"><span>Touch controls</span><div class="seg" id="sT"><button data-v="auto">Auto</button><button data-v="on">On</button><button data-v="off">Off</button></div></div>
+    <div class="f"><span>Play sideways on an upright phone</span><div class="seg" id="sR"><button data-v="1">On</button><button data-v="0">Off</button></div></div>
+    <h2>Keyboard</h2><div id="keys"></div><button id="keyReset" class="link">Restore default keys</button>
+    <h2>Credits</h2>
+    <p class="cr">Aera One is adapted from “Car Concept” by Eric Chadwick and Unity Fan (Khronos glTF Sample Assets, CC BY 4.0). Bronson 440 is adapted from the CC0 Muscle Car by tevy.dev. The other cars, the roads and the world were made for this game. Trees, grass and rocks use textures from EZ-Tree by Daniel Greenheck (MIT). Engine and nature recordings come from Freesound via ESC-50: lonemonk, Corsica_S, dobroide and Ali@k (CC BY), Polmantz and ianjuby (CC0). Built with three.js.</p>
+  </div>
+</section>
+
+<section id="pause" class="screen">
+  <div class="box"><h1>Paused</h1><button id="pResume" class="go">Resume</button><button id="pReset">Reset car to road</button><button id="pGarage">Garage</button><button id="pMap">Map</button><button id="pSettings">Settings</button><button id="pMenu">Main menu</button></div>
+</section>
+<div id="turn"><svg viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M20 9a9 9 0 0 1-1 8M4 15a9 9 0 0 1 1-8"/></svg><span>Turn your phone sideways</span></div>
+<div id="err" role="alert"></div>
+</div>
+<script type="module" src="./js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,55 @@
+// Sky dome, sun, fog, weather presets and the reflection environment.
+import * as T from 'three';
+import { lerp, damp } from './util.js';
+
+// Height-aware exponential fog for every material in the scene.
+T.ShaderChunk.fog_pars_vertex = '#ifdef USE_FOG\n varying float vFogDepth; varying float vFogY;\n#endif';
+T.ShaderChunk.fog_vertex = '#ifdef USE_FOG\n vFogDepth=length(mvPosition.xyz); vFogY=dot(viewMatrix[1].xyz,mvPosition.xyz)+cameraPosition.y;\n#endif';
+T.ShaderChunk.fog_pars_fragment = '#ifdef USE_FOG\n uniform vec3 fogColor; varying float vFogDepth; varying float vFogY;\n #ifdef FOG_EXP2\n uniform float fogDensity;\n #else\n uniform float fogNear; uniform float fogFar;\n #endif\n#endif';
+T.ShaderChunk.lights_pars_begin += '\n#define HAS_SUN\n';
+T.ShaderChunk.fog_fragment = '#ifdef USE_FOG\n #ifdef FOG_EXP2\n #ifdef FRAG_VIEW\n float fogD=length(vViewPosition); /* per pixel: exact on very large triangles such as the lake */\n #else\n float fogD=vFogDepth;\n #endif\n float fh=max(.5*(vFogY+cameraPosition.y)-12.,0.); float fogFactor=1.-exp(-fogDensity*fogD*mix(.36,1.22,exp(-fh*.0095)));\n #else\n float fogFactor=0.;\n #endif\n vec3 fogC=fogColor;\n #if defined(HAS_SUN) && defined(FRAG_VIEW)\n #if NUM_DIR_LIGHTS>0\n { float sd=max(dot(-normalize(vViewPosition),directionalLights[0].direction),0.); vec3 sc=directionalLights[0].color; float wm=clamp(1.-sc.b/max(sc.r,.001),0.,1.); float sf=dot(-normalize(vViewPosition),directionalLights[0].direction)*.5+.5; fogC*=mix(vec3(1.),mix(vec3(.76,.88,1.16),vec3(1.24,1.02,.78),smoothstep(.10,.95,sf)),wm); fogC+=sc*(pow(sd,5.)*.05+pow(sd,28.)*.10); }\n #endif\n #endif\n gl_FragColor.rgb=mix(gl_FragColor.rgb,fogC,fogFactor);\n#endif';
+
+// mark fragment shaders that carry the view position, so haze can glow towards the sun
+for (const k of ['meshlambert_frag', 'meshstandard_frag', 'meshphysical_frag']) if (T.ShaderChunk[k]) T.ShaderChunk[k] = '#define FRAG_VIEW\n' + T.ShaderChunk[k];
+for (const k of ['lambert', 'standard', 'physical']) T.ShaderLib[k].fragmentShader = '#define FRAG_VIEW\n' + T.ShaderLib[k].fragmentShader;
+const C = (r, g, b) => new T.Color().setRGB(r, g, b);
+export const WEATHER = {
+  mist: { label: 'After rain', fog: C(.64, .655, .60), dens: .00105, zen: C(.36, .38, .37), hor: C(.96, .975, .93), cloud: C(.52, .54, .52), cover: .34, sun: C(1, .95, .84), sunI: 2.6, el: 40, az: 62, amb: 2.70, wet: .18, rain: 0, exp: 1.02, night: 0, disc: 0, sat: .74, warm: 1, coat: 1.9 },
+  haze: { label: 'Morning haze', fog: C(.47, .535, .585), dens: .00046, zen: C(.13, .245, .42), hor: C(.60, .66, .70), cloud: C(.90, .89, .87), cover: .60, sun: C(1, .83, .60), sunI: 8.6, el: 25, az: 62, amb: 1.75, wet: .05, rain: 0, exp: 1.26, night: 0, disc: .9 },
+  over: { label: 'Overcast', fog: C(.50, .525, .52), dens: .00072, zen: C(.40, .45, .49), hor: C(.60, .625, .63), cloud: C(.70, .72, .73), cover: .92, sun: C(1, .95, .86), sunI: 4.2, el: 36, az: 128, amb: 2.2, wet: .06, rain: 0, exp: 1.55, night: 0, disc: .25 },
+  clear: { label: 'Clear day', fog: C(.50, .60, .70), dens: .00030, zen: C(.10, .22, .46), hor: C(.50, .62, .74), cloud: C(.95, .95, .96), cover: .42, sun: C(1, .94, .82), sunI: 7.4, el: 40, az: 140, amb: 1.40, wet: 0, rain: 0, exp: 1.02, night: 0, disc: 1 },
+  golden: { label: 'Golden hour', fog: C(.68, .52, .38), dens: .00046, zen: C(.17, .26, .43), hor: C(.98, .70, .43), cloud: C(.98, .72, .54), cover: .46, sun: C(1, .66, .36), coat: 1.7, sunI: 14, el: 15, az: 238, amb: 1.85, wet: 0, rain: 0, exp: 1.22, night: 0, disc: 1 },
+  rain: { label: 'Rain', fog: C(.30, .33, .35), dens: .00125, zen: C(.17, .19, .21), hor: C(.36, .39, .41), cloud: C(.33, .35, .37), cover: 1.05, sun: C(.8, .87, .95), sunI: .7, el: 50, az: 120, amb: 2.3, wet: 1, rain: 1, exp: 1.7, night: .25, disc: 0 },
+  dusk: { label: 'Night drive', fog: C(.030, .040, .062), dens: .00072, zen: C(.012, .018, .042), hor: C(.075, .085, .13), cloud: C(.05, .055, .085), cover: .6, sun: C(.55, .66, 1), sunI: .8, el: 38, az: 60, amb: 1.8, wet: .35, rain: 0, exp: 1.9, night: 1, disc: .5 },
+};
+
+const SKY_FRAG = /* glsl */`
+uniform vec3 uZen,uHor,uFog,uCloud,uSun,uDir,uGlow; uniform float uCover,uTime,uDisc,uNight,uEnv; uniform sampler2D tNoise; varying vec3 vD;
+float n(vec2 p){ return texture2D(tNoise,p).r; }
+void main(){ vec3 d=normalize(vD); float h=max(d.y,0.); float sd=max(dot(d,uDir),0.), wm=clamp(1.-uSun.b/max(uSun.r,.001),0.,1.), sf=dot(d,uDir)*.5+.5; vec3 wt=mix(vec3(1.),mix(vec3(.76,.88,1.16),vec3(1.24,1.02,.78),smoothstep(.10,.95,sf)),wm); vec3 c=mix(uHor*wt,uZen,pow(h,.50));
+ c+=uSun*(pow(sd,6.)*.10+pow(sd,60.)*.25)*uDisc; if(d.y>0.){ vec2 p=d.xz/(d.y+.16); vec2 w=vec2(uTime*.0006,uTime*.0003); float f=n(p*.045+w)*.52+n(p*.12-w*1.7)*.28+texture2D(tNoise,p*.33+w*2.).g*.14+texture2D(tNoise,p*.9).b*.06; f=(f-.5)*2.2+.5; float cv=smoothstep(1.-uCover,1.-uCover+.55,f); float lit=n(p*.045+w+uDir.xz*.02)*.52+.24; vec3 cc=uCloud*mix(vec3(1.),wt,.6)*(.72+.55*smoothstep(.75,.25,lit))+uSun*pow(sd,10.)*.35*uDisc; c=mix(c,cc,cv*smoothstep(0.,.14,d.y)); c+=uSun*smoothstep(.99965,.9998,sd)*14.*uDisc*(1.-cv*.93);
+  if(uNight>.6){ vec2 q=floor(d.xz/(d.y+.3)*220.); float s=fract(sin(dot(q,vec2(12.98,78.23)))*43758.5); c+=vec3(.8,.9,1.)*step(.9975,s)*(1.-cv)*smoothstep(.05,.3,d.y)*fract(s*913.)*.5; } }
+ c=mix(uFog*wt+uGlow*(pow(sd,5.)*.05+pow(sd,28.)*.10),c,smoothstep(-.01,.17,d.y));
+ if(uEnv>.5){ float a=atan(d.x,d.z)*3.; float ht=.055+.05*n(vec2(a*.11,.3))+.03*n(vec2(a*.9,.7)); vec3 gr=uFog*vec3(.10,.105,.09); c=mix(c,uFog*vec3(.13,.155,.11),smoothstep(ht+.03,ht,d.y)); c=mix(c,gr,smoothstep(.01,-.06,d.y)); }
+ gl_FragColor=vec4(c,1.);
+ #include <tonemapping_fragment>
+ #include <colorspace_fragment>
+}`;
+
+export class Sky {
+  constructor(renderer, scene, tex) {
+    this.r = renderer; this.scene = scene; this.tex = tex; const u = this.u = { uZen: { value: C(0, 0, 0) }, uHor: { value: C(0, 0, 0) }, uFog: { value: C(0, 0, 0) }, uCloud: { value: C(0, 0, 0) }, uSun: { value: C(0, 0, 0) }, uDir: { value: new T.Vector3(0, 1, 0) }, uGlow: { value: C(0, 0, 0) }, uCover: { value: .5 }, uTime: { value: 0 }, uDisc: { value: 1 }, uNight: { value: 0 }, uEnv: { value: 0 }, tNoise: { value: tex.noise } };
+    const mk = (env) => new T.ShaderMaterial({ uniforms: env ? { ...u, uEnv: { value: 1 } } : u, side: T.BackSide, depthWrite: false, depthTest: !env, fog: false, vertexShader: 'varying vec3 vD; void main(){ vD=position; vec4 p=projectionMatrix*mat4(mat3(modelViewMatrix))*vec4(position,1.); gl_Position=p.xyww; }', fragmentShader: SKY_FRAG });
+    const g = new T.SphereGeometry(10, 48, 32); this.dome = new T.Mesh(g, mk(false)); this.dome.frustumCulled = false; this.dome.renderOrder = 10; /* drawn after everything solid, so hidden sky costs nothing */ scene.add(this.dome);
+    this.envScene = new T.Scene(); const em = mk(true); em.vertexShader = 'varying vec3 vD; void main(){ vD=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }'; this.envScene.add(new T.Mesh(g, em));
+    scene.fog = new T.FogExp2(0xffffff, .001); this.sun = new T.DirectionalLight(0xffffff, 1); this.sun.castShadow = true; scene.add(this.sun, this.sun.target); this.hemi = new T.HemisphereLight(0xffffff, 0x445533, 1); scene.add(this.hemi);
+    this.pm = new T.PMREMGenerator(renderer);
+  }
+  shadows(size, ext) { const s = this.sun.shadow; this.ext = ext; this.sun.castShadow = size > 0; if (!size) return; s.mapSize.set(size, size); s.map?.dispose(); s.map = null; Object.assign(s.camera, { left: -ext, right: ext, top: ext, bottom: -ext, near: 1, far: 420 }); s.camera.updateProjectionMatrix(); s.bias = -.0006; s.normalBias = .05; s.radius = 2.5; }
+  set(name) {
+    const w = this.w = WEATHER[name] || WEATHER.mist; this.name = name; const u = this.u; u.uZen.value.copy(w.zen); u.uHor.value.copy(w.hor); u.uFog.value.copy(w.fog); u.uCloud.value.copy(w.cloud); u.uSun.value.copy(w.sun); u.uCover.value = w.cover; u.uDisc.value = w.disc; u.uGlow.value.copy(w.sun).multiplyScalar(w.sunI); u.uNight.value = w.night; const e = w.el * Math.PI / 180, a = w.az * Math.PI / 180; u.uDir.value.set(Math.cos(e) * Math.sin(a), Math.sin(e), Math.cos(e) * Math.cos(a));
+    this.scene.fog.color.copy(w.fog); this.scene.fog.density = w.dens; this.sun.color.copy(w.sun); this.sun.intensity = w.sunI; this.hemi.color.copy(w.zen).lerp(w.hor, .5).lerp(C(1, 1, 1), .15); this.hemi.groundColor.setRGB(w.fog.r * .34, w.fog.g * .36, w.fog.b * .26); this.hemi.intensity = w.amb * 1.35; this.tex.uWet.value = w.wet;
+    const o = this.env; this.env = this.pm.fromScene(this.envScene, .0, .1, 100); this.scene.environment = this.env.texture; this.scene.environmentIntensity = w.night > .6 ? 1.1 : 1.0; o?.dispose();
+  }
+  update(p, time) { this.u.uTime.value = time; const d = this.u.uDir.value, s = this.ext * 2 / (this.sun.shadow.mapSize.x || 1024); const X = this.sx ||= new T.Vector3(), Y = this.sy ||= new T.Vector3(); X.set(0, 1, 0).cross(d).normalize(); Y.copy(d).cross(X); const a = Math.round(X.dot(p) / s) * s, b = Math.round(Y.dot(p) / s) * s, c = d.dot(p); /* snap in the light's own grid: shadows stay put while driving */ this.sun.target.position.set(0, 0, 0).addScaledVector(X, a).addScaledVector(Y, b).addScaledVector(d, c); this.sun.position.copy(this.sun.target.position).addScaledVector(d, 200); this.sun.target.updateMatrixWorld(); }
+}
