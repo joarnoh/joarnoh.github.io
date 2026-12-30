@@ -1,7 +1,7 @@
 // Wereld: opbouw van een map, botsingen, raycasts en het navigatienet voor bots.
 import * as THREE from '../lib/three.module.min.js';
 import { rgb } from './geom.js';
-import { surface, scaleOf, flick, freeTextures, land, detail } from './textures.js';
+import { surface, simple, air, scaleOf, flick, freeTextures, land, detail } from './textures.js';
 import { buildProps, wind } from './props.js';
 import { Weather } from './weather.js';
 import { buildGlow } from './glow.js';
@@ -19,10 +19,11 @@ export const RADIUS = .36;
 // Directions in four bytes, and on a phone the copy in the memory goes once the video card has its own
 const gone = matchMedia('(pointer:coarse)').matches ? function () { this.array = new this.array.constructor(0); } : null;
 function once(g) { const n = g.attributes.normal, N = n.count, d = new Int8Array(N * 4); for (let i = 0; i < N; i++) { d[i * 4] = Math.round(n.array[i * 3] * 127); d[i * 4 + 1] = Math.round(n.array[i * 3 + 1] * 127); d[i * 4 + 2] = Math.round(n.array[i * 3 + 2] * 127); } g.setAttribute('normal', new THREE.BufferAttribute(d, 4, true)); g.computeBoundingBox(); if (gone) for (const a of [...Object.values(g.attributes), g.index]) a.onUpload(gone); }
+const AIR = .2;
 export class World {
-  constructor(map, low) { this.map = map; this.half = map.half; this.wide = map.wide || map.half; this.low = low; this.group = new THREE.Group(); for (const d of map.doors || []) if (!map.items.some(b => b.door === d)) map.items.push({ x: d.x, y: 0, z: d.z, w: d.ax === 'x' ? d.w : .08, h: 2.16, d: d.ax === 'x' ? .08 : d.w, c: '#7a5a3c', tex: 'plain', solid: true, hidden: true, snd: 'wood', door: d }); solidify(map); this.buildColliders(); for (let i = 0; i < (map.doors || []).length; i++) this.shut(i, false); }
+  constructor(map, low) { this.map = map; this.half = map.half; this.wide = map.wide || map.half; this.low = low; this.group = new THREE.Group(); for (const d of map.doors || []) if (!map.items.some(b => b.door === d)) map.items.push({ x: d.x, y: d.y || 0, z: d.z, w: d.ax === 'x' ? d.w : .08, h: 2.16, d: d.ax === 'x' ? .08 : d.w, c: '#7a5a3c', tex: 'plain', solid: true, hidden: true, snd: 'wood', door: d }); solidify(map); this.buildColliders(); for (let i = 0; i < (map.doors || []).length; i++) this.shut(i, false); }
   // a door is a block that can be taken away: open doors sink out of reach
-  shut(i, on) { const d = this.map.doors[i], k = (this.doorI ||= this.map.doors.map(q => this.solids.findIndex(b => b.door === q)))[i] * 6; this.C[k + 1] = on ? 0 : -90; this.C[k + 4] = on ? 2.16 : -88; this.solids[k / 6].snd = d.kind === 'steel' ? 'metal' : 'wood'; }
+  shut(i, on) { const d = this.map.doors[i], k = (this.doorI ||= this.map.doors.map(q => this.solids.findIndex(b => b.door === q)))[i] * 6; this.C[k + 1] = on ? d.y || 0 : -90; this.C[k + 4] = on ? (d.y || 0) + 2.16 : -88; this.solids[k / 6].snd = d.kind === 'steel' ? 'metal' : 'wood'; }
   // builds everything in small portions and reports how far it is (0 to 1)
   static *steps(map, gl, low, sky) {
     const w = new World(map, low); yield .02; for (const k of new Set(map.items.filter(b => !b.hidden).map(b => b.tex))) { if (k !== 'glow') surface(k, low); yield .06; }
@@ -76,14 +77,14 @@ export class World {
     const F = [['x', 1], ['x', -1], ['y', 1], ['y', -1], ['z', 1], ['z', -1]];
     // long pieces are cut up so that each chunk of the map can be skipped when it is off screen
     const parts = []; for (const b of this.map.items) { if (b.hidden) continue; const h = Math.abs(Math.sin(b.x * 12.98 + b.z * 78.2 + b.y * 3.7) * 43758.5) % 1, nx = b.w > 90 || b.rot ? 1 : Math.ceil(b.w / (b.fine ? 11 : 15)), nz = b.w > 90 || b.rot ? 1 : Math.ceil(b.d / (b.fine ? 11 : 15)); for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) parts.push(nx * nz === 1 ? { ...b, hash: h } : { ...b, hash: h, w: b.w / nx, d: b.d / nz, x: b.x - b.w / 2 + b.w * (i + .5) / nx, z: b.z - b.d / 2 + b.d * (j + .5) / nz }); }
-    let count = 0; const glowing = this.lamps.length > 0, LV = [0, 0, 0, 0], fineL = detail.lamps && glowing;
+    let count = 0; const CS = this.map.rooms ? 32 : CH, glowing = this.lamps.length > 0, LV = [0, 0, 0, 0], fineL = detail.lamps && glowing;
     for (const b of parts) {
       if (++count % 40 === 0) yield .22 + .56 * count / parts.length;
-      const cell = b.w > 90 ? '' : '|' + Math.floor((b.x + 60) / CH) + '|' + Math.floor((b.z + 60) / CH), k = b.tex || 'plain', cy = b.y + b.h / 2, onGround = b.y <= .02, big = b.w > 90, dim = { x: b.w, y: b.h, z: b.d }, col = rgb(b.c), hash = b.hash;
+      const cell = b.w > 90 ? '' : '|' + Math.floor((b.x + 64) / CS) + '|' + Math.floor((b.z + 64) / CS), k = b.tex || 'plain', cy = b.y + b.h / 2, onGround = b.y <= .02, big = b.w > 90, dim = { x: b.w, y: b.h, z: b.d }, col = rgb(b.c), hash = b.hash;
       const long = b.w >= b.h && b.w >= b.d ? 'x' : b.h >= b.d ? 'y' : 'z', wood = k === 'pine' || k === 'old'; if (b.rot) q.setFromAxisAngle(ax[b.rot[0]], b.rot[1]); const LB = fineL ? this.best(b) : [], near = LB.length && LB[0][2] < 16 && !b.fine, IDS = [0, 1, 2, 3].map(i => LB[i] ? LB[i][1].id : 0);
       for (const [a, sg] of F) {
         if (a === 'y' && sg < 0 && onGround && !b.rot) continue; const tex = k === 'glow' ? k : a === 'y' && sg > 0 && b.top ? b.top : k === 'stud' ? 'plain' : a === 'y' && ['brick', 'facade', 'ribs', 'stucco', 'stone'].includes(k) ? (k === 'stucco' ? 'plaster' : k === 'stone' ? 'stone' : 'plain') : k, G = B[tex + cell] || (B[tex + cell] = { p: [], n: [], u: [], c: [], i: [], l: [], o: [], li: [], lv: [] }), S = scaleOf(tex);
-        const u = a === 'x' ? 'z' : 'x', v = a === 'y' ? 'z' : 'y', cu = big ? [0, dim[u]] : cuts(dim[u], b.fine, near), cv = big ? [0, dim[v]] : cuts(dim[v], b.fine, near), base = G.p.length / 3, off = b.fine ? 0 : tex === 'osb' ? Math.round(hash * 9) * 1.22 : tex === 'pine' ? Math.round(hash * 40) * .15625 : tex === 'old' ? hash * 6.3 : 0;
+        const u = a === 'x' ? 'z' : 'x', v = a === 'y' ? 'z' : 'y', cu = big || b.lite ? [0, dim[u]] : cuts(dim[u], b.fine, near), cv = big || b.lite ? [0, dim[v]] : cuts(dim[v], b.fine, near), base = G.p.length / 3, off = b.fine ? 0 : tex === 'osb' ? Math.round(hash * 9) * 1.22 : tex === 'pine' ? Math.round(hash * 40) * .15625 : tex === 'old' ? hash * 6.3 : 0;
         for (const t of cv) for (const s of cu) {
           P.set(0, 0, 0); P[a] = sg * dim[a] / 2; P[u] = s - dim[u] / 2; P[v] = t - dim[v] / 2; N.set(0, 0, 0); N[a] = sg; let lu = P[u], lv = P[v]; if (b.rot) { P.applyQuaternion(q); N.applyQuaternion(q); } P.x += b.x; P.y += cy; P.z += b.z;
           if (b.rot) { lu += b.x; lv += cy; } else { lu = P[u]; lv = P[v]; } let U = lu, W = lv; if (wood) { if (long === v) { U = lv; W = lu; } W = (long === v ? s : t) + off; if (W - off > .3) W = off + (W - off) % .625; U += hash * 3; } else U += off;
@@ -186,20 +187,21 @@ export class World {
     if (!d) return;
     const p = e.p, old = p[a], o = a === 'x' ? 0 : 2; p[a] += d;
     for (let n = 0; n < 4; n++) {
-      const i = this.overlap(p.x, p.z, p.y + .001, p.y + e.h); if (i < 0) return;
+      const i = this.overlap(p.x, p.z, p.y + .001, p.y + e.h); if (i < 0) break;
       const top = this.C[i * 6 + 4];
       if (e.ground && top - p.y <= STEP && this.free(p.x, p.z, top + .002, top + e.h)) { e.stepY = (e.stepY || 0) + top - p.y; p.y = top; continue; }
       p[a] = d > 0 ? this.C[i * 6 + o] - RADIUS - .002 : this.C[i * 6 + o + 3] + RADIUS + .002;
       e.v[a] = 0; e.blocked = true;
     }
+    const B = (a === 'x' ? this.wide : this.half) - RADIUS - .02; if (p[a] > B) p[a] = B; else if (p[a] < -B) p[a] = -B; // never push somebody over the edge of the map
     if (!this.free(p.x, p.z, p.y + .001, p.y + e.h)) p[a] = old;
   }
   fall(e, d) {
-    const p = e.p, was = e.ground; e.ground = false;
+    const p = e.p, was = e.ground, from = p.y; e.ground = false;
     p.y += d;
     const i = this.overlap(p.x, p.z, p.y, p.y + e.h);
     if (i >= 0) {
-      if (d <= 0) { p.y = this.C[i * 6 + 4]; e.ground = true; e.v.y = 0; }
+      if (d <= 0) { const f = this.floor(p.x, p.z, from + .02); p.y = f > p.y ? f : this.C[i * 6 + 4]; e.ground = true; e.v.y = 0; } // the highest thing under the feet, not the first
       else { p.y = this.C[i * 6 + 1] - e.h - .002; e.v.y = 0; }
     }
     if (p.y <= 0) { p.y = 0; e.ground = true; if (e.v.y < 0) e.v.y = 0; }
@@ -290,6 +292,9 @@ export class World {
   }
   // far away details are switched off; checked a few times a second
   detail(cam, far = 1) { for (const o of this.group.children) { const R = o.userData.range, L = o.userData.lod; if (!R && !L) continue; const d = o.userData.mid.distanceTo(cam) / far; o.visible = (!R || d < R) && (!L || (d > L[0]) === !!L[1]); } }
+  // phones on Low: everything that stands in the world gets the simple light the walls already have
+  cheap(on) { const Z = this.map.light; if (on) air.value.set(Z.sky).lerp(new THREE.Color(Z.ground), .3).multiplyScalar(Z.hemi * AIR);
+    if (!!this.chp === on) return; this.chp = on; this.group.traverse(o => { if (!o.material || o.userData.tex) return; if (on) { const l = [o.material].flat(), n = l.map(simple); if (n.some((m, i) => m !== l[i])) { o.userData.rich = o.material; o.material = Array.isArray(o.material) ? n : n[0]; } } else if (o.userData.rich) { o.material = o.userData.rich; delete o.userData.rich; } }); }
   setLow(low) { if (this.low === low) return; this.low = low; this.group.traverse(o => { if (o.userData.tex) o.material = surface(o.userData.tex, low); }); this.hemi.intensity = this.map.light.hemi * (low ? 1 : .16); this.lit0 = null; }
 
   dispose() { this.group.traverse(o => { if (o.userData.keep && o.isInstancedMesh) { const g = o.geometry; g.index = null; for (const k of Object.keys(g.attributes)) if (k !== 'iOpen' && k !== 'iLum') g.deleteAttribute(k); g.dispose(); } if (o.geometry && !o.userData.keep && !o.isSprite) o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); }); this.dome.dispose(); this.sunS.material.map.dispose(); this.sunS.material.dispose(); this.dust.material.dispose(); this.weather?.dispose(); this.pud?.dispose(); this.lampT?.dispose(); this.sun.shadow.map?.dispose(); freeTextures(); }

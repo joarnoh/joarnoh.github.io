@@ -18,7 +18,7 @@ function normalFrom(h, k) {
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const dx = (at(x + 1, y) - at(x - 1, y)) * k, dy = (at(x, y - 1) - at(x, y + 1)) * k, l = Math.hypot(dx, dy, 128), o = ((n - 1 - y) * n + x) * 4; N[o] = 128 - dx / l * 127; N[o + 1] = 128 - dy / l * 127; N[o + 2] = 128 / l * 127 + 128; N[o + 3] = 255; }
   const t = new THREE.DataTexture(N, n, n); t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; return wrap(t);
 }
-function wrap(t) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = detail.tex === 'low' ? 2 : detail.tex === 'high' ? 16 : detail.sharp ? 12 : 6; t.needsUpdate = true; return t; }
+function wrap(t) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = detail.tex === 'low' ? 2 : detail.tex === 'high' ? 16 : detail.sharp ? 12 : detail.calm ? 3 : 6; t.needsUpdate = true; return t; }
 // teken op kleur- en hoogtecanvas tegelijk, ook over de rand zodat de tegel naadloos is
 function pair(n, fn) { const a = canvas(n), b = canvas(n), g = a.getContext('2d', { willReadFrequently: true }), h = b.getContext('2d', { willReadFrequently: true }); fn(g, h, n); return [a, b]; }
 function tint(g, n, N, lo, hi) { const im = g.getImageData(0, 0, n, n), d = im.data; for (let i = 0; i < n * n; i++) { const k = lo + (hi - lo) * N[i]; d[i * 4] *= k; d[i * 4 + 1] *= k; d[i * 4 + 2] *= k; } g.putImageData(im, 0, 0); }
@@ -164,7 +164,7 @@ export const weathered = (m, o = {}) => {
       diffuseColor.rgb*=${inst ? '.9+.16*nn' : '.82+.36*nn'};
       float creep=wSide*smoothstep(uUp,0.,vW.y+(n2-.5)*uUp*.9)*(.35+.65*n1);diffuseColor.rgb=mix(diffuseColor.rgb,uDust*wao*(.75+.4*n2),creep*${inst ? '.55' : '.72'});
       float wetK=uWet*out_;diffuseColor.rgb*=1.-wetK*(wUp*.34+wSide*.14*(1.-smoothstep(0.,2.4,vW.y)*.5));float pool=wetK*wUp*smoothstep(.5,.64,nn);
-      float snowK=uSnow*wUp*out_*smoothstep(.12,.42,nn+vWN.y-.9);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.74,.79,.86)*max(wao,.55)*(.72+.45*dot(texture2D(map,vW.xz*.21).rgb,vec3(.333))),snowK*.9);`)
+      float snowK=uSnow*wUp*out_*smoothstep(.12,.42,nn+vWN.y-.9);if(uSnow>0.)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.74,.79,.86)*max(wao,.55)*(.72+.45*dot(texture2D(map,vW.xz*.21).rgb,vec3(.333))),snowK*.9);`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,mix(.42,.07,pool),wetK*(wUp*.8+wSide*(.35+.35*smoothstep(.45,.7,n1))));roughnessFactor=mix(roughnessFactor,.85,snowK);')
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal=normalize(mix(normal,normalize(vNormal)*(gl_FrontFacing?1.:-1.),clamp(pool*.92+snowK*.6,0.,1.)));');
     if (o.ground) { // earth: puddles take the place of the general wetness
@@ -184,6 +184,13 @@ const LAMP = `
 const lit = (m, k) => weathered(m, { ...(k === 'mud' ? { ground: 1 } : {}), ...(detail.lamps ? { lamps: 1 } : {}) });
 export function surface(k, low, plain) {
   if (plain) return raw(k, low); const key = 'L' + k + (low ? '-' : ''); return mats[key] || (mats[key] = k === 'glow' ? raw(k, low) : low ? weathered(raw(k, low).clone()) : lit(raw(k, low).clone(), k));
+}
+// the same material with plain light: no reflections, no relief
+const twin = new WeakMap(); export const air = { value: new THREE.Color(0, 0, 0) }; // the light of the sky from all around, as one colour
+export function simple(m) {
+  if (!m.isMeshStandardMaterial || !/^(we|mv|onBeforeC)/.test(m.customProgramCacheKey())) return m; let n = twin.get(m); if (n) return n;
+  n = new THREE.MeshLambertMaterial({ map: m.map, vertexColors: m.vertexColors, side: m.side, alphaTest: m.alphaTest, transparent: m.transparent, opacity: m.opacity, depthWrite: m.depthWrite, emissive: m.emissive, emissiveIntensity: m.emissiveIntensity, emissiveMap: m.emissiveMap }); n.color.copy(m.color); n.polygonOffset = m.polygonOffset; n.polygonOffsetFactor = m.polygonOffsetFactor; n.polygonOffsetUnits = m.polygonOffsetUnits;
+  const own = Object.hasOwn(m, 'onBeforeCompile'), key = own ? m.customProgramCacheKey() : ''; n.onBeforeCompile = (s, r) => { if (own) m.onBeforeCompile.call(n, s, r); s.uniforms.uAir = air; s.fragmentShader = 'uniform vec3 uAir;\n' + s.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=uAir*' + (m.alphaTest > 0 ? '(diffuseColor.rgb*2.2+.075)' : 'diffuseColor.rgb') + ';'); }; n.customProgramCacheKey = () => 'tw' + key + (m.alphaTest > 0 ? 'c' : ''); twin.set(m, n); return n;
 }
 function raw(k, low) {
   const key = k + (low ? '-' : ''); if (mats[key]) return mats[key];

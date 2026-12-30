@@ -16,6 +16,7 @@ export class Brain {
       if (!o.alive || o.team === f.team || o.civ || o.safe > 0) continue;
       const dx = o.p.x - f.p.x, dz = o.p.z - f.p.z, d = Math.hypot(dx, dz), off = Math.abs(wrap(Math.atan2(-dx, -dz) - f.yaw));
       if (off > (this.target === o || this.alert > 0 ? 2.6 : 1.05) && d > 3) continue;
+      if (g.raid && !this.mate && d > (this.alert > 0 || this.target === o ? 40 : 26)) continue;
       const s = d - (o === this.target ? 6 : 0); if (s > bs) continue;
       if (g.hazy(eye, V.set(o.p.x, o.p.y + o.h * .7, o.p.z))) continue;
       if (g.world.sees(eye, V.set(o.p.x, o.p.y + o.h * .62, o.p.z)) || g.world.sees(eye, V.set(o.p.x + o.ox, o.p.y + o.h * .92, o.p.z + o.oz))) { best = o; bs = s; }

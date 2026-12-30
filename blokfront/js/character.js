@@ -18,8 +18,10 @@ const heldHand = (side, col) => HANDS[side + col] ||= bakedHand(side, col);
 // so weave, folds and dirt stay on the clothes while the body moves.
 // light that the ground and the sky throw back onto people; set per map
 export const bounce = { lo: { value: new THREE.Color(.2, .17, .13) }, hi: { value: new THREE.Color(.2, .22, .25) } };
-let opm = null; const OPM = () => {
-  if (opm) return opm; const m = opm = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .9, metalness: 0 }); m.defines = { USE_UV: '' };
+let opm = null, lite = false; // on Low the small folds, stitches and threads are only worked out close by
+export function liteOps(on) { if (lite === on) return; lite = on; if (opm) { on ? opm.defines.LITE = '' : delete opm.defines.LITE; opm.needsUpdate = true; } }
+const OPM = () => {
+  if (opm) return opm; const m = opm = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .9, metalness: 0 }); m.defines = { USE_UV: '' }; if (lite) m.defines.LITE = '';
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, { uWet: land.uWet, uDust: land.uDust, uN: { value: stainTex() }, uLo: bounce.lo, uHi: bounce.hi }); s.vertexShader = 'varying vec3 oP,oN;varying float oK,oB;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\noP=position;oN=normal;oK=uv.x;oB=skinIndex.x;');
     s.fragmentShader = 'uniform float uWet;uniform vec3 uDust;uniform sampler2D uN;uniform vec3 uLo,uHi;varying vec3 oP,oN;varying float oK,oB;\nfloat oH(vec2 q){return texture2D(uN,q).r;}\n' + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
@@ -41,6 +43,9 @@ let opm = null; const OPM = () => {
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
       roughnessFactor=cloth_*.94+nyl*.80+skn*.56+lea*.66+hrd*.55+lens*.10;roughnessFactor*=.88+.2*n1;float wetT=uWet*smoothstep(.0,.8,normalize(oN).y*.5+.5)*(1.-skn*.3);diffuseColor.rgb*=1.-wetT*(cloth_*.30+nyl*.24+lea*.18);roughnessFactor=mix(roughnessFactor,roughnessFactor*.55,wetT*.75);roughnessFactor=mix(roughnessFactor,.72,mudK);`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+      #ifdef LITE
+      if(length(vViewPosition)<4.5)
+      #endif
       {vec2 e=vec2(.006,0.);float fr=cloth_*1.+nyl*.13;
       // folds run slantwise in two directions, the way cloth hangs and is pulled at a joint
       #define FO(q) (oH(vec2((q).x*.55+(q).y*.42,(q).y*.62-(q).x*.30)+oB*.21)*.62+oH(vec2((q).x*.62-(q).y*.80,(q).y*.95+(q).x*.70)+.37+oB*.13)*.38)

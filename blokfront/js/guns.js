@@ -372,22 +372,35 @@ else if(uCm<3.5){float a=p.z*2.6+p.y*1.2+cf(p*.9)*5.2+cn(p*3.)*.5;float s=abs(fr
 else if(uCm<4.5){vec3 q=p*vec3(.75,.75,.5),b=floor(q);float d=9.,k=0.;for(int x=-1;x<2;x++)for(int y=-1;y<2;y++)for(int z=-1;z<2;z++){vec3 o=vec3(x,y,z),r=o+vec3(ch(b+o),ch(b+o+31.),ch(b+o+67.))-fract(q);float e=abs(r.x)*.8+abs(r.y)*1.1+abs(r.z)*.7;if(e<d){d=e;k=ch(b+o+11.);}}c=k<.28?uC1:k<.55?uC2:k<.80?uC3:uC4;}
 else{float a=abs(cf(p*.8)-.5),b=abs(cf(p*1.9+13.)-.5);float g=smoothstep(.030,.0,a)+smoothstep(.020,.0,b)*.6;c=mix(mix(uC1,uC4,cn(p*2.)),uC3,smoothstep(.10,.0,a));c=mix(c,uC2*1.5,clamp(g,0.,1.));}return c;}
 `;
-function worn(m, kind, U = SH) { // kind 0 painted metal, 1 plastic, 2 bare steel, 3 dark parts, 4 leather and cloth
+const all = []; let lite = false; // on Low on a phone: one look into the contact shadow in place of three, and no beads of water
+export function liteGuns(on) { if (lite === on) return; lite = on; for (const m of all) { on ? m.defines.LITE = '' : delete m.defines.LITE; m.needsUpdate = true; } }
+function worn(m, kind, U = SH) {
+  all.push(m); if (lite) m.defines.LITE = '';
+  // kind 0 painted metal, 1 plastic, 2 bare steel, 3 dark parts, 4 leather and cloth
   m.onBeforeCompile = p => {
     speck(); if (U !== SH) U.uN.value = SH.uN.value; if (!U.uAO.value) U.uAO.value = empty(); Object.assign(p.uniforms, U); if (!U.uCm) Object.assign(p.uniforms, { uCm: { value: 0 }, uCs: { value: 1 }, uC1: SH.uC1, uC2: SH.uC2, uC3: SH.uC3, uC4: SH.uC4 }); const own = kind < 4, paint = kind < 2;
     p.vertexShader = p.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 gP,gN;${own ? 'attribute float worn;varying float gW;' : 'uniform mat4 uG;'}`).replace('#include <project_vertex>', `#include <project_vertex>\n${own ? 'gP=position;gN=normal;gW=worn;' : 'vec4 gq=uG*modelMatrix*vec4(transformed,1.);gP=gq.xyz;gN=mat3(uG)*mat3(modelMatrix)*objectNormal;'}`);
     p.fragmentShader = p.fragmentShader.replace('#include <common>', `#include <common>\nprecision highp sampler3D;uniform sampler3D uAO;uniform sampler2D uN;uniform vec3 uLo,uIn;uniform float uK,uDrop;varying vec3 gP,gN;${own ? 'varying float gW;' : ''}${paint ? CM : ''}float gA;
       float gO(vec3 n,float d,float l){vec3 q=(gP+n*d-uLo)*uIn;if(any(lessThan(q,vec3(0.)))||any(greaterThan(q,vec3(1.))))return 0.;return textureLod(uAO,q,l).r;}`)
     .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
-      vec3 gn=normalize(gN);gA=1.;if(uK>0.){float o=gO(gn,.0075,.6)*.9+gO(gn,.016,1.6)*1.0+gO(gn,.032,2.6)*.9;gA=clamp(1.18-o*${own ? '1.15' : '1.55'},.12,1.);}
+      vec3 gn=normalize(gN);gA=1.;if(uK>0.){
+#ifdef LITE
+float o=gO(gn,.016,1.7)*2.5;
+#else
+float o=gO(gn,.0075,.6)*.9+gO(gn,.016,1.6)*1.0+gO(gn,.032,2.6)*.9;
+#endif
+gA=clamp(1.18-o*${own ? '1.15' : '1.55'},.12,1.);}
       ${own ? `vec3 gb=abs(gn);vec2 gu=gb.x>gb.y&&gb.x>gb.z?gP.zy:gb.y>gb.z?gP.xz:gP.xy;vec3 g1=texture2D(uN,gu*7.).rgb,g2=texture2D(uN,gu*31.+.37).rgb;
       ${paint ? 'if(uCm>.5)diffuseColor.rgb=camo(gP*uCs)*(.82+.30*g2.r);' : ''}
       float ed=${kind === 0 ? 'smoothstep(.70,1.04,gW*1.15+(g2.g-.5)*1.1+(g1.r-.5)*1.1)*step(.02,gW)' : kind === 3 ? '.55*smoothstep(.62,1.,gW*1.1+(g2.g-.5)*1.3+(g1.r-.5)*.9)*step(.02,gW)' : kind === 1 ? '.32*smoothstep(.35,.9,gW*1.2+(g2.g-.5)*.9)*step(.02,gW)' : '0.'};
       ${kind === 0 || kind === 3 ? 'float sc=smoothstep(.80,.86,g2.g*.55+g1.b*.52)*.16;ed=max(ed,sc);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.29,.285,.28),ed);roughnessFactor=mix(roughnessFactor,.34+g2.g*.2,ed);' : kind === 1 ? 'diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*1.7+.02,ed);' : ''}
       roughnessFactor=clamp(roughnessFactor*(.80+g1.r*.42),.08,1.);diffuseColor.rgb*=.86+g1.r*.28;
       float du=clamp((.95-gA)*1.3,0.,1.)*(.35+g1.b*.8)*.34+max(gn.y,0.)*smoothstep(.45,.8,g1.r)*.07;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.115,.098,.076),du*(1.-uDrop*.7));roughnessFactor=mix(roughnessFactor,.95,du*(1.-uDrop*.8));
+      #ifndef LITE
       if(uDrop>.02){float dr=0.;for(int k=0;k<2;k++){vec2 q=gu*(k==0?230.:120.)+float(k)*7.3,id=floor(q);float h=fract(sin(dot(id,vec2(12.99,78.23)))*43758.5),h2=fract(h*57.3);vec2 f=fract(q)-.5-(vec2(h,h2)-.5)*.5;dr=max(dr,step(h2,uDrop*.55)*(1.-smoothstep(.10+.16*h,.16+.18*h,length(f*vec2(1.,.8)))));}
-        float up=.35+.65*smoothstep(-.3,.5,gn.y);dr*=up;roughnessFactor=mix(roughnessFactor*(1.-uDrop*.28*up),.06,dr);diffuseColor.rgb*=1.-uDrop*.18*up+dr*.35;}` : ''}`)
+        float up=.35+.65*smoothstep(-.3,.5,gn.y);dr*=up;roughnessFactor=mix(roughnessFactor*(1.-uDrop*.28*up),.06,dr);diffuseColor.rgb*=1.-uDrop*.18*up+dr*.35;}
+      #endif
+` : ''}`)
     .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>\n${kind === 0 || kind === 3 ? 'metalnessFactor=mix(metalnessFactor*(1.-du),.95,ed*.9);' : ''}`)
     .replace('#include <aomap_fragment>', `reflectedLight.indirectDiffuse*=gA;reflectedLight.indirectSpecular*=gA*gA;reflectedLight.directDiffuse*=mix(1.,gA,.62);reflectedLight.directSpecular*=mix(1.,gA,.8);`);
   }; m.customProgramCacheKey = () => 'worn' + kind; return m;
@@ -405,7 +418,7 @@ export function gunMats() {
 }
 // the same worn metal for things that stand in the world, with their own contact shadow
 export function fixedMats(geo, cell) {
-  const [normalMap, roughnessMap] = grain(), v = geo ? volume([geo], cell) : null, U = { uAO: { value: v?.t || null }, uLo: { value: v ? v.lo : new THREE.Vector3() }, uIn: { value: v ? v.inv : new THREE.Vector3(1, 1, 1) }, uG: { value: new THREE.Matrix4() }, uK: { value: v ? 1 : 0 }, uN: { value: null }, uDrop: { value: 0 } };
+  const [normalMap, roughnessMap] = fixedMats.t ||= grain(), v = geo ? volume([geo], cell) : null, U = { uAO: { value: v?.t || null }, uLo: { value: v ? v.lo : new THREE.Vector3() }, uIn: { value: v ? v.inv : new THREE.Vector3(1, 1, 1) }, uG: { value: new THREE.Matrix4() }, uK: { value: v ? 1 : 0 }, uN: { value: null }, uDrop: { value: 0 } };
   const m = (roughness, metalness, k) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness, metalness, normalMap, roughnessMap, normalScale: new THREE.Vector2(k, k), envMapIntensity: 1.7 });
   const L = [worn(m(.56, .55, .34), 0, U), worn(m(.80, 0, .62), 1, U), worn(m(.32, .96, .22), 2, U), worn(m(.62, .45, .40), 3, U)];
   return L;
