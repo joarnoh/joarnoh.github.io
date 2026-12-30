@@ -6,6 +6,7 @@
 **Car models**
 - Aera One is adapted from [Car Concept](https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept) in the Khronos glTF Sample Assets, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Changed: parts, materials and size.
 - Bronson 440 is adapted from the [Muscle Car](https://tevy.dev/models/muscle-car) by tevy.dev, CC0.
+- Nattfall S4 is based on ["2021 BMW M3 Competition"](https://sketchfab.com/3d-models/2021-bmw-m3-competition-a9027a26b7ee4da4b564d939b6c27559) by [supercarmodels](https://sketchfab.com/supercarmodels), licensed under [CC BY 4.0](http://creativecommons.org/licenses/by/4.0/). Changed: repainted, badges, tyre lettering and plates removed, interior and engine removed, materials and mesh density adapted, own plate and cockpit added. The intro film shows the same model. Not affiliated with or endorsed by BMW.
 - All other cars are original designs made for this game.
 
 **Trees, plants, rocks and ground textures**

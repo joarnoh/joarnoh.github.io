@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>NORÐVAL</title>
-<meta name="claude:search" content="A 3D open-world driving simulator that runs in the browser. NORÐVAL. The player picks one of eight fictional cars in a garage, then drives freely through forests, a mountain pass, tunnels, bridges and a ring highway, with nitro, traffic, weather, a map with fast travel and navigation, and touch controls for phones. Scandinavian landscape with morning haze. Also: car game, racing game, driving game, sim.">
+<meta name="claude:search" content="A 3D open-world driving simulator that runs in the browser. NORÐVAL. The player picks one of nine cars in a garage, then drives freely through forests, a mountain pass, tunnels, bridges and a ring highway, with nitro, traffic, weather, a map with fast travel and navigation, and touch controls for phones. Scandinavian landscape with morning haze. Also: car game, racing game, driving game, sim.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0b1011">
 <meta name="description" content="Open-world driving in a Nordic valley, in your browser. Phone and computer.">
@@ -18,6 +18,26 @@
 <div id="app">
 <canvas id="view" aria-label="Game view"></canvas>
 <div id="fade"></div>
+
+<div id="intro" hidden>
+  <video id="introV" playsinline preload="auto" aria-label="Intro film: a black car drives through a storm into a tunnel"></video>
+  <div class="mark">NORÐVAL</div>
+  <button id="introS" class="ib" hidden>Tap for sound</button><button id="introX" class="ib">Skip</button>
+</div>
+<script>
+// The intro starts at once, while the world is still being built behind it.
+(function () {
+  var S = {}; try { S = JSON.parse(localStorage.getItem('nordval-1')) || {}; } catch (e) { }
+  if (S.intro === 0 || matchMedia('(prefers-reduced-motion: reduce)').matches || /[?&]nointro/.test(location.search)) return;
+  var d = document, box = d.getElementById('intro'), v = d.getElementById('introV'), snd = d.getElementById('introS'), over = false;
+  function end() { if (over) return; over = true; box.classList.add('off'); d.body.classList.remove('intro'); var g = v.volume, t = setInterval(function () { g -= .1; if (g <= 0) { clearInterval(t); v.pause(); v.removeAttribute('src'); v.load(); box.hidden = true; } else try { v.volume = g; } catch (e) { } }, 60); dispatchEvent(new Event('introend')); }
+  function quiet() { v.muted = true; snd.hidden = false; v.play().catch(end); }
+  v.src = 'vid/intro_' + (innerHeight > innerWidth ? 'p' : 'l') + '.mp4'; box.hidden = false; d.body.classList.add('intro'); v.addEventListener('ended', end); v.addEventListener('error', end); var p = v.play(); if (p) p.catch(quiet);
+  box.addEventListener('click', function (e) { if (e.target.id === 'introX') return end(); if (v.muted) { v.muted = false; snd.hidden = true; v.currentTime = 0; v.play().catch(quiet); } });
+  addEventListener('keydown', function (e) { if (!over && (e.code === 'Escape' || e.code === 'Enter' || e.code === 'Space')) { e.preventDefault(); e.stopPropagation(); end(); } }, true);
+  setTimeout(function () { if (!v.videoWidth) end(); }, 9000);
+})();
+</script>
 
 <section id="load" class="screen on">
   <div class="mark">NORÐVAL</div>
@@ -37,7 +57,7 @@
       <button id="mSettings" class="mi">SETTINGS</button>
     </nav>
   </div>
-  <footer><div><b id="mCar"></b><span id="mCls"></span></div><div><span id="mPlace"></span> <span id="mVer">Version 11</span></div></footer>
+  <footer><div><b id="mCar"></b><span id="mCls"></span></div><div><span id="mPlace"></span> <span id="mVer">Version 12</span></div></footer>
 </section>
 
 <section id="hud" class="screen">
@@ -100,6 +120,7 @@
     <div class="f"><span>Quality</span><div class="seg" id="sQ"></div></div>
     <div class="f"><span>Adaptive resolution</span><div class="seg" id="sA"><button data-v="1">On</button><button data-v="0">Off</button></div></div>
     <div class="f"><span>Motion blur</span><div class="seg" id="sM"><button data-v="0">Off</button><button data-v="1">On</button></div></div>
+    <div class="f"><span>Intro film</span><div class="seg" id="sI"><button data-v="0">Off</button><button data-v="1">On</button></div></div>
     <div class="f"><span>Weather and light</span><div class="seg" id="sW"></div></div>
     <h2>Sound</h2>
     <label class="f"><span>Sound volume</span><input id="sVol" type="range" min="0" max="100"></label>
@@ -111,7 +132,7 @@
     <div class="f"><span>Play sideways on an upright phone</span><div class="seg" id="sR"><button data-v="1">On</button><button data-v="0">Off</button></div></div>
     <h2>Keyboard</h2><div id="keys"></div><button id="keyReset" class="link">Restore default keys</button>
     <h2>Credits</h2>
-    <p class="cr">Aera One is adapted from “Car Concept” by Eric Chadwick and Unity Fan (Khronos glTF Sample Assets, CC BY 4.0). Bronson 440 is adapted from the CC0 Muscle Car by tevy.dev. The other cars, the roads and the world were made for this game. Trees, grass and rocks use textures from EZ-Tree by Daniel Greenheck (MIT). Engine and nature recordings come from Freesound via ESC-50: lonemonk, Corsica_S, dobroide and Ali@k (CC BY), Polmantz and ianjuby (CC0). Built with three.js.</p>
+    <p class="cr">Aera One is adapted from “Car Concept” by Eric Chadwick and Unity Fan (Khronos glTF Sample Assets, CC BY 4.0). Bronson 440 is adapted from the CC0 Muscle Car by tevy.dev. Nattfall S4 is based on “2021 BMW M3 Competition” by supercarmodels on Sketchfab (CC BY 4.0), changed: repainted, badges and plates removed, own cockpit. The other cars, the roads and the world were made for this game. Trees, grass and rocks use textures from EZ-Tree by Daniel Greenheck (MIT). Engine and nature recordings come from Freesound via ESC-50: lonemonk, Corsica_S, dobroide and Ali@k (CC BY), Polmantz and ianjuby (CC0). Built with three.js.</p>
   </div>
 </section>
 

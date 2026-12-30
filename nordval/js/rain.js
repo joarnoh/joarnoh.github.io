@@ -1,6 +1,7 @@
 // Water on the car: standing beads, rivulets that run down the panels, and a windscreen with working wipers.
 import * as T from 'three';
 import { clamp, lerp, rng } from './util.js';
+import { LAMP } from './night.js';
 
 /** one tile of drops: rg = surface normal, b = drop, a = random number per drop (thins them out) */
 let dropT = null;
@@ -12,7 +13,7 @@ function dropTexture() {
   dropT = new T.DataTexture(d, N, N, T.RGBAFormat); dropT.wrapS = dropT.wrapT = T.RepeatWrapping; dropT.magFilter = T.LinearFilter; dropT.minFilter = T.LinearMipmapLinearFilter; dropT.generateMipmaps = true; dropT.anisotropy = 4; dropT.needsUpdate = true; return dropT;
 }
 /** x amount 0..1, y how far the water has run (m), z direction it runs in, w unused; colour of the light seen through a drop */
-export const RAIN = { tDrop: { value: null }, uRn: { value: new T.Vector4() }, uRc: { value: new T.Color() } };
+export const RAIN = { tDrop: { value: null }, uRn: { value: new T.Vector4() }, uRc: { value: new T.Color() }, uCut: { value: 1e3 } };
 const GLSL = /* glsl */`uniform sampler2D tDrop; uniform vec4 uRn; uniform vec3 uRc;
 float rh(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
 /* one rivulet per column: a drop runs along a fixed crooked path and leaves a thinning trail. returns normal.xy, amount */
@@ -22,9 +23,10 @@ vec3 rivulet(vec2 p,float w,float len,float seed){ float cx=p.x/w,id=floor(cx),h
 `;
 /** beads and rivulets on lacquer, gloss trim and glass; call inside onBeforeCompile */
 export function wetShell(s, glass = false) {
-  RAIN.tDrop.value ||= dropTexture(); Object.assign(s.uniforms, RAIN);
+  RAIN.tDrop.value ||= dropTexture(); Object.assign(s.uniforms, RAIN, { uLpV: LAMP.uLpV, uLpC: LAMP.uLpC });
   s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vRo,vRm;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvRo=position; vRm=normal;');
-  s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vRo,vRm; uniform mat3 normalMatrix;\n' + GLSL).replace('#include <clearcoat_normal_fragment_maps>', /* glsl */`#include <clearcoat_normal_fragment_maps>
+  s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vRo,vRm; uniform mat3 normalMatrix; uniform vec3 uLpV,uLpC; uniform float uCut;\n' + GLSL).replace('#include <clearcoat_normal_fragment_maps>', /* glsl */`#include <clearcoat_normal_fragment_maps>
+    if(vRo.y>uCut) discard; /* seen from the driver's seat: the outer pillars give way to the cabin's own */
     float rM=0.,rE=0.,rS=0.,rI=0.; vec2 rN=vec2(0.); if(uRn.x>.01){ vec3 rn=normalize(vRm),ra=abs(rn); float rD=length(vViewPosition); if(rD<16.){ vec3 gX=dFdx(vRo),gY=dFdy(vRo); vec2 rp,rx,ry; vec3 A,B; if(ra.y>.62){ rp=vRo.xz; rx=gX.xz; ry=gY.xz; A=vec3(1.,0.,0.); B=vec3(0.,0.,1.); } else if(ra.x>ra.z){ rp=vRo.zy; rx=gX.zy; ry=gY.zy; A=vec3(0.,0.,1.); B=vec3(0.,1.,0.); } else { rp=vRo.xy; rx=gX.xy; ry=gY.xy; A=vec3(1.,0.,0.); B=vec3(0.,1.,0.); }
       float sc=${glass ? '2.7' : '2.25'}; vec4 dr=textureGrad(tDrop,rp*sc,rx*sc,ry*sc); float on=smoothstep(-.02,.02,uRn.x*1.02-dr.a)*step(.05,dr.a+dr.b); vec2 nn=(dr.rg-.502)*2.1*on; float am=dr.b*on;
       if(ra.y<.80){ vec3 r1=rivulet(rp,.052,.34,1.); vec3 r2=rivulet(rp+.031,.085,.52,5.); if(r2.z>r1.z) r1=r2; r1.z*=1.-smoothstep(7.,15.,rD); rS=r1.z*smoothstep(.55,.0,abs(r1.x+.25)); nn=mix(nn,r1.xy,r1.z); am=max(am,r1.z); }
@@ -34,7 +36,8 @@ export function wetShell(s, glass = false) {
       #ifdef USE_CLEARCOAT
       clearcoatNormal=normalize(clearcoatNormal+po*1.15*am);
       #endif
-    } }`).replace('#include <opaque_fragment>', /* glsl */`outgoingLight+=uRc*rI*.40; if(rM>.001){ float up=smoothstep(-.35,.80,-rN.y); outgoingLight*=1.-rM*(.18+.42*rE); outgoingLight+=uRc*rM*(${glass ? '.02+.26*up*(1.-.7*rE)' : '.17*up*(1.-.8*rE)'}+1.05*smoothstep(.40,.08,length(rN-vec2(-.24,.40)))*(1.-rS)+.46*rS); diffuseColor.a=mix(diffuseColor.a,max(diffuseColor.a,.62),rM${glass ? '' : '*0.'}); }
+    } }`).replace('#include <opaque_fragment>', /* glsl */`if(uLpC.r>.004){ /* the street lamp the car is passing: soft light and a long highlight sliding over the body */ vec3 pV=-vViewPosition,L=uLpV-pV; float d2=dot(L,L); L/=sqrt(d2); vec3 vD=normalize(vViewPosition),H=normalize(L+vD); float at=52./(d2+12.); float nh=max(dot(normal,H),0.); outgoingLight+=uLpC*at*(diffuseColor.rgb*max(dot(normal,L),0.)*.9+vec3(.9*pow(nh,900.)*6.+.34*pow(nh,70.)+.075*pow(nh,11.))); }
+    outgoingLight+=uRc*rI*.40; if(rM>.001){ float up=smoothstep(-.35,.80,-rN.y); outgoingLight*=1.-rM*(.18+.42*rE); outgoingLight+=uRc*rM*(${glass ? '.02+.26*up*(1.-.7*rE)' : '.17*up*(1.-.8*rE)'}+1.05*smoothstep(.40,.08,length(rN-vec2(-.24,.40)))*(1.-rS)+.46*rS); diffuseColor.a=mix(diffuseColor.a,max(diffuseColor.a,.62),rM${glass ? '' : '*0.'}); }
     #include <opaque_fragment>`);
 }
 
@@ -80,7 +83,7 @@ export class Lens {
       #include <colorspace_fragment>
       }` })); this.spl.frustumCulled = false; this.spl.renderOrder = 4; this.spl.visible = false; scene.add(this.spl);
   }
-  update(raining, outside, aspect, phys, dry) {
-    this.lens.visible = raining && outside && !dry; this.u.uA.value = aspect; this.u.uK.value = 1; const q = phys.qc, on = raining && !dry && q.road && phys.surface === 0 && phys.q?.[0]?.gh !== undefined; this.spl.visible = !!on; if (!on) return;
+  update(raining, outside, aspect, phys, dry, heavy) {
+    this.lens.visible = raining && outside && !dry; this.u.uA.value = aspect; this.u.uK.value = heavy ? .62 : 1; const q = phys.qc, on = raining && !dry && q.road && phys.surface === 0 && phys.q?.[0]?.gh !== undefined; this.spl.visible = !!on; if (!on) return;
     const [a, b, c, d] = phys.q.map(e => e.gh), s = Math.sin(phys.yaw), k = Math.cos(phys.yaw), L = phys.L, sl = ((a + b) - (c + d)) / 2 / L, ro = ((a + c) - (b + d)) / 2 / (2 * phys.tr); const f = q.tx * s + q.tz * k > 0 ? 1 : -1; this.su.o.value.set(phys.x, (a + b + c + d) / 4, phys.z); this.su.ny.value.set(s, sl, k); this.su.nx.value.set(k, ro, -s); this.su.hw.value.set(-(q.half + q.lat * f) * .98, (q.half - q.lat * f) * .98); }
 }
