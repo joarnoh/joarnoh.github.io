@@ -23,6 +23,7 @@ function chain(i, a, out) { // points of one finger or the thumb in hand space
 
 /* ---- the mesh, made once ---- */
 let base = null;
+export const BONES = { F, TH, chain }; // for the fitting tool
 export function handGeo(fine = .0020) {
   if (base) return base; const rest = F.map((d, i) => chain(i, [0, .10, .06, .04], [])), th = chain(4, [0, 0, 0, .04, .04], []), A = v => [v.x, v.y, v.z], R = rest.map(c => c.map(A)), T = th.map(A);
   const pads = [[[-.012, -.001, -.004], R[0][0], .0135, .0118], [[-.003, .001, -.004], R[1][0], .0135, .0122], [[.006, 0, -.004], R[2][0], .0135, .0118], [[.013, -.002, -.004], R[3][0], .013, .0108], [[.020, -.0085, -.014], [.0275, -.0075, -.058], .013, .0118], [[-.013, -.008, -.012], T[1], .0135, .0128], [[-.022, -.004, -.060], [.018, -.005, -.056], .0115, .0110]], wr = [[0, 0, .012], [0, 0, -.006], .0215, .0205];

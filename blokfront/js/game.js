@@ -334,7 +334,7 @@ export class Game {
     if (!e.own) { if (by?.own) { this.net.send('h', by.id, e.id, d, head ? 1 : 0, weapon); if (by.me) this.tally(e, Math.min(d, Math.max(1, e.hp)), head); } return; } if (e.me && this.mode.practice) d = Math.ceil(d * .7);
     if (e.armor > 0) { const a = Math.min(e.armor, Math.ceil(d * .7)); e.armor -= a; d -= a; if (e.me && e.armor <= 0) this.hud.note('Plate broken'); } const real = Math.min(d, Math.ceil(e.hp)); e.hp -= d; e.hurtT = 0; if (by && by !== e) e.by.set(by.id, (e.by.get(by.id) || 0) + real); e.brain?.hurtBy(by);
     if (by?.me && e !== by) this.tally(e, real, head);
-    if (e.me) { snd.play('hurt', .8); this.shake = Math.min(.06, this.shake + d * .0007); if (by) this.hud.from(by.p); }
+    if (e.me) { snd.play('hurt', .8); this.shake = Math.min(.06, this.shake + d * .0007); if (by) this.hud.from(by.p); this.vm.flinch(by && by !== e ? Math.sin(Math.atan2(by.p.x - e.p.x, by.p.z - e.p.z) - e.yaw) : 0, Math.min(1.1, .25 + d * .016)); }
     if (e.hp <= 0) this.kill(e, by, weapon, head);
   }
   tally(e, real, head) { if (!this.combo) this.combo = { d: 0, kills: 0, pts: 0 }; Object.assign(this.combo, { name: e.name, t: 2.4 }); this.combo.d += real; snd.play(head ? 'head' : 'hit', .7); this.hud.hit(e.hp - (e.own ? 0 : real) <= 0, head); }
@@ -377,7 +377,7 @@ export class Game {
         this.scene.remove(n.m); this.nades.splice(this.nades.indexOf(n), 1); const c = p.clone(); c.y += .15;
         if (n.k === 'flash') { c.y += .2; if (this.view !== 'cam') this.fx.burst(c); this.at('bang', c, 1.1, 80); this.dazzle(c, n.by); continue; }
         if (n.k === 'smoke') { const s = { p: V().set(c.x, c.y + 1.1, c.z), r: 4.1, t: 15, a: 15 }; this.smokes.push(s); this.fx.smoke(s); this.at('hissing', c, 1, 30); continue; }
-        if (this.view !== 'cam') this.fx.explode(c, this.world.under(c.x, c.z, c.y)); this.at('boom', c, 1.3, 120); const q = this.me.p.distanceTo(c); if (q < 14) this.shake = Math.min(.09, this.shake + (14 - q) * .008);
+        if (this.view !== 'cam') this.fx.explode(c, this.world.under(c.x, c.z, c.y)); this.at('boom', c, 1.3, 120); const q = this.me.p.distanceTo(c); if (q < 14) { this.shake = Math.min(.09, this.shake + (14 - q) * .008); if (this.me.alive) this.vm.flinch(0, (14 - q) / 11); }
         if (!n.ghost) for (const e of this.fighters) { if (!e.alive || e.team === n.by.team && e !== n.by) continue; const d = B.set(e.p.x, e.p.y + e.h * .5, e.p.z).distanceTo(c); if (d < 6.5 && (d < 1.2 || this.world.sees(c, B))) this.damage(e, 135 * (1 - d / 6.5) ** .8 * (e === n.by ? .6 : 1), n.by, 'granaat', false); }
       }
     }

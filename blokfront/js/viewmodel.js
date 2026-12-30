@@ -6,6 +6,7 @@ import { gearGeo, gearMat } from './gear.js';
 import { gunGeo, gunMats, cloth, allMats, environment, reticle, shade, wetGun, fixedMats, plainMats, paintGun, beltAt, PITCH, LINKS, beltLen } from './guns.js';
 import { tune, pickOf, SLOTS } from './parts.js';
 import { Hand, OPEN, grasp, solidOf, lerpPose } from './hands.js';
+import { HOLDS } from './holds.js';
 import { label } from './emplace.js';
 import { grips, MOVES, knob, lift } from './grips.js';
 
@@ -15,9 +16,9 @@ const BRASS = { klik: [.86, .84], swallow: [1.04, .98], tokyo: [.86, .84], donde
 const brass = new THREE.MeshStandardMaterial({ color: '#c99a45', roughness: .28, metalness: 1 });
 const damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
 const ease = t => t * t * (3 - 2 * t), clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
-const P1 = id => id === 'klik' ? .75 : 1, A1 = new THREE.Vector3(), B1 = new THREE.Vector3(), QA = new THREE.Quaternion(), QB = new THREE.Quaternion(), QI = new THREE.Quaternion(), QL = new THREE.Quaternion(), X1 = new THREE.Vector3(), Y1 = new THREE.Vector3(), Z1 = new THREE.Vector3(), M1 = new THREE.Matrix4(), EL = { left: new THREE.Vector3(-.19, -.56, -.13), right: new THREE.Vector3(.27, -.50, .10), free: new THREE.Vector3(-.26, -.62, -.02), high: new THREE.Vector3(-.52, -.33, -.06) }, ELB = new THREE.Vector3();
+const P1 = id => id === 'klik' ? .75 : 1, A1 = new THREE.Vector3(), B1 = new THREE.Vector3(), QA = new THREE.Quaternion(), QB = new THREE.Quaternion(), QI = new THREE.Quaternion(), QL = new THREE.Quaternion(), X1 = new THREE.Vector3(), Y1 = new THREE.Vector3(), Z1 = new THREE.Vector3(), M1 = new THREE.Matrix4(), LAG = [.0, .06, .12, .18, .03], EL = { wide: new THREE.Vector3(-.52, -.42, -.16), pl: new THREE.Vector3(-.36, -.44, -.02), pr: new THREE.Vector3(.38, -.42, .10), left: new THREE.Vector3(-.19, -.56, -.13), right: new THREE.Vector3(.29, -.41, .20), free: new THREE.Vector3(-.26, -.62, -.02), high: new THREE.Vector3(-.52, -.33, -.06) }, ELB = new THREE.Vector3();
 const BEAM = { red: '#ff2010', green: '#30ff40', blue: '#3a6cff' };
-const O3 = [0, 0, 0];
+const O3 = [0, 0, 0], SH4 = [0, -.075, 0];
 const MOUTH = .100, BELT = LINKS, BM = new THREE.Matrix4(), BP = new THREE.Vector3(), BQ = new THREE.Quaternion(), BS = new THREE.Vector3(), BZ = new THREE.Vector3(0, 0, 1), BC = new THREE.Color();
 const clip = new THREE.CylinderGeometry(.0056, .0056, .012, 10, 1, true, 0, 4.4).rotateX(-Math.PI / 2), iron = new THREE.MeshStandardMaterial({ color: '#3a3d40', roughness: .42, metalness: .9, side: THREE.DoubleSide });
 const RIGHT = [[0, 'R', 0, O3, 0], [.05, 'R', 0, O3, 0], [.20, 'K', 'bolt', [.012, 0, .012], .5], [.24, 'K', 'bolt', O3, 0], [.78, 'K', 'bolt', O3, 0], [.82, 'K', 'bolt', [.012, -.005, .012], .5], [1, 'R', 0, O3, 0]];
@@ -67,7 +68,7 @@ export class ViewModel {
   gun(id, skin, now) {
     if (!now && this.def && this.id !== id) { this.next = [id, skin]; return; } this.next = null; this.rack = now ? 1 : 0;
 const fit = this.fit?.(id) || {}, G = this.G = gunGeo(id, skin, fit.sight, fit.laser, fit, !!fit.lite); this.id = id; this.def = G.def; this.w = tune(id, fit); this.camo = pickOf(id, 'camo', fit); const lk = pickOf(id, 'light', fit); this.torch = lk === 'none' ? null : SLOTS.light[1][lk][2]; this.more.visible = !!G.more; if (G.more) this.more.geometry = G.more; this.hang.visible = !!G.hang; if (G.hang) { this.hang.geometry = G.hang; this.hang.position.set(...G.def.hang); } if (this.torch) { this.lamp.position.set(...G.def.torch); this.lamp.position.z += .0046; this.lamp.scale.setScalar(G.def.torchR * .86); } this.ba = !!this.w.scope && !this.w.semi; // worked by hand after every shot
-  this.grip = grips(id, G.def.S, pickOf(id, 'grip', fit)); this.mv = MOVES[id];
+  this.grip = grips(id, G.def.S, pickOf(id, 'grip', fit)); this.mv = MOVES[id]; this.via = globalThis.RAWGRIP ? null : HOLDS[id]?.via;
     this.sel.visible = !!G.sel; if (G.sel) { this.sel.geometry = G.sel; this.sel.position.set(...this.def.sel); this.sel.rotation.x = this.def.selA[this.semis?.[this.id] ? 0 : 1]; }
     this.body.geometry = G.body; this.mag.geometry = G.mag; this.bolt.geometry = G.bolt; this.cover.visible = !!G.cover; if (G.cover) this.cover.geometry = G.cover; this.lid.visible = !!G.lid; this.print.visible = !!G.lid; if (G.lid) { this.lid.geometry = G.lid; this.print.position.set(-.046, -.080, -.0885).multiplyScalar(G.def.S); } for (const m of [this.cover, this.mag, this.bolt]) { m.position.set(0, 0, 0); m.rotation.set(0, 0, 0); m.quaternion.identity(); }
     const on = { g: this.g, bolt: this.bolt, cover: this.cover }; this.optic.visible = !!G.optic; if (G.optic) this.optic.geometry = G.optic; on[this.def.sightOn].add(this.optic); this.beam.visible = !!G.beam; if (G.beam) this.beam.geometry = G.beam; this.laser = G.beam ? fit.laser : null; if (this.laser) this.ray.material.color.set(BEAM[this.laser]); this.text.removeFromParent(); this.text = G.text; on[G.text.userData.on].add(G.text);
@@ -97,16 +98,25 @@ const fit = this.fit?.(id) || {}, G = this.G = gunGeo(id, skin, fit.sight, fit.l
   turnLid(a) { const [hx, hy] = this.def.lidAt, c = Math.cos(a), s = Math.sin(a); this.lid.rotation.z = a; this.lid.position.set(hx - hx * c + hy * s, hy - hx * s - hy * c, 0); }
   reach(h, K, r, pose) {
     let i = 0; while (i < K.length - 2 && r > K[i + 1][0]) i++; const a = K[i], b = K[i + 1], u = ease(clamp((r - a[0]) / (b[0] - a[0]))), pa = this.hold(a[1], a[2], a[3], A1, QA), pb = this.hold(b[1], b[2], b[3], B1, QB); h.root.position.lerpVectors(A1, B1, u); h.root.quaternion.slerpQuaternions(QA, QB, u);
-    const o = a[4] + (b[4] - a[4]) * u; for (let n = 0; n < 21; n++) { const q = pa[n] + (pb[n] - pa[n]) * u; pose[n] = q + (OPEN[n] - q) * o; } h.set(pose);
+    // a hand does not slide in a straight line: it swings out round the weapon, and the fingers follow one after the other
+    const far = A1.distanceTo(B1), side = h === this.hL ? -1 : 1; let o = a[4] + (b[4] - a[4]) * u; const t = clamp((r - a[0]) / (b[0] - a[0])); const via = K === this.mv?.hand ? this.via?.L?.[i] : K === this.mv?.right ? this.via?.R?.[i] : null; if (via) { const k = Math.sin(u * Math.PI); h.root.position.x += via[0] * k; h.root.position.y += via[1] * k; h.root.position.z += via[2] * k; o = clamp(o + via[3] * k); } else if (!this.noArc && a[1] !== b[1] && far > .02) { const k = Math.sin(u * Math.PI) * Math.min(.030, far * .20); h.root.position.x += side * k; h.root.position.y -= k * .25; h.root.position.z += k * .35; }
+    for (let n = 0; n < 21; n++) { const f = Math.min(4, n >> 2), v = ease(clamp(t * 1.24 - LAG[f])), q = pa[n] + (pb[n] - pa[n]) * v; pose[n] = q + (OPEN[n] - q) * (o + (a[4] + (b[4] - a[4]) * v - o) * .8 * (via ? 0 : 1)); } h.set(pose);
   }
-  still(h, k, pose, dt) { const a = this.hold(k, 0, null, h.root.position, h.root.quaternion); for (let n = 0; n < 21; n++) pose[n] = damp(pose[n], a[n], 26, dt); h.set(pose); }
+  // holding on: the fingers live a little, let go for a moment now and then to take a better hold, and open when you are startled
+  still(h, k, pose, dt) {
+    const a = this.hold(k, 0, null, h.root.position, h.root.quaternion), L = h === this.hL, t = this.age, g = L ? this.regrip || 0 : 0, loose = g > 0 ? Math.sin((1 - g) * Math.PI) * .34 : 0, st = (this.startle || 0) * (L ? .5 : 0);
+    for (let n = 0; n < 21; n++) { const f = Math.min(4, n >> 2), j = n < 16 ? n & 3 : n - 17, live = j > 0 ? Math.sin(t * (1.1 + f * .23) + f * 1.9 + (L ? 2 : 0)) * .012 : 0, op = clamp(loose * (1 - .16 * f) + st * .55), trig = !L && f === 0 && n > 0 && k === 'R' ? (this.fl > 0 || this.cyc > .3 ? .05 : -.09) : 0; pose[n] = damp(pose[n], a[n] + (OPEN[n] - a[n]) * op - Math.abs(live) + trig, st > .1 || trig > 0 ? 40 : 22, dt); }
+    if (L && loose > 0 && !this.def.pump) { h.root.position.x -= loose * .012; h.root.position.y -= loose * .010; } h.set(pose);
+  }
+  // hit, or a blast close by: the arms jerk, the weapon dips and comes back
+  flinch(x, k = 1) { this.rv -= 1.5 * k; this.ry += (x || (Math.random() - .5)) * 2.4 * k; this.lv -= .5 * k; this.roll += (x || .4) * -.10 * k; this.startle = Math.min(1, (this.startle || 0) + .8 * k); }
   // the forearm runs from the wrist to an elbow that stays beside the body
   forearm(h, elbow, space) { const w = h.root.position, q = h.root.quaternion; A1.copy(elbow); if (space) A1.sub(space.position).applyQuaternion(QI.copy(space.quaternion).invert()); Z1.subVectors(A1, w).normalize(); X1.set(1, 0, 0).applyQuaternion(q); X1.addScaledVector(Z1, -X1.dot(Z1)).normalize(); Y1.crossVectors(Z1, X1); h.arm.position.copy(w); h.arm.quaternion.setFromRotationMatrix(M1.makeBasis(X1, Y1, Z1)); }
   // shotgun: shells one by one, each pushed up into the tube
   shells4(r) {
     const n = 4, u = clamp((r - .07) / .72) * n, i = Math.min(n - 1, u | 0), v = u - i, K = [[0, -.17, -.40, .20, .5, 0], [.44, -.004, -.060, .055, .22, 0], [.52, 0, -.046, .040, .16, 0], [.68, 0, -.006, -.018, .0, 0], [1, 0, -.006, -.018, 0, 0]], T = this.track(K, v, this.tr ||= []); this.seat(this.mag, this.def.magAt, ...T); this.mag.visible = r > .02 && r < .79 && v < .66;
     const back = v > .70 ? ease((v - .70) / .30) : 0, far = [-.166 * back, -.394 * back, .218 * back], H = i === n - 1 && v > .70 ? [[0, 'M', 'mag', O3, .5], [1, 'L', 0, O3, 0]] : null, t0 = clamp(r / .07);
-    if (r < .07) this.reach(this.hL, [[0, 'L', 0, O3, 0], [1, 'M', 'mag', O3, .2]], t0, this.poseL); else if (H) this.reach(this.hL, H, (v - .70) / .30, this.poseL); else if (r < .79) this.reach(this.hL, [[0, 'M', 'mag', far, v > .66 && v < .95 ? .45 : 0], [1, 'M', 'mag', far, 0]], v > .66 && v < .95 ? 0 : 1, this.poseL); else this.still(this.hL, 'L', this.poseL, .1);
+    if (r < .07) this.reach(this.hL, [[0, 'L', 0, O3, 0], [1, 'M', 'mag', O3, .2]], t0, this.poseL); else if (H) { const u = (v - .70) / .30, k = Math.sin(u ** 1.6 * Math.PI); this.reach(this.hL, H, u, this.poseL); const w = this.sh4 || SH4; this.hL.root.position.x += k * w[0]; this.hL.root.position.y += k * w[1]; this.hL.root.position.z += k * w[2]; } else if (r < .79) this.reach(this.hL, [[0, 'M', 'mag', far, v > .66 && v < .95 ? .45 : 0], [1, 'M', 'mag', far, 0]], v > .66 && v < .95 ? 0 : 1, this.poseL); else this.still(this.hL, 'L', this.poseL, .1);
   }
   eject() { const s = this.shells[this.si++ % 16]; s.material = brass; this.g.updateMatrixWorld(); s.position.set(...this.def.eject).applyMatrix4(this.g.matrixWorld); s.quaternion.copy(this.g.quaternion); { const [r, l] = BRASS[this.id] || [1.05, 1.05]; s.geometry = this.w.side || this.id === 'swallow' || this.id === 'tokyo' ? straight : shell; s.scale.set(r, r, l); }; s.v.set(.85 + Math.random() * .5, 1 + Math.random() * .45, .1 + Math.random() * .25); s.w.set(9, 14 * Math.random(), 11); s.visible = true; s.t = 0; }
   // ---- belt of the machine gun: every shot pulls it one round further, out of the bag and into the feed
@@ -145,7 +155,7 @@ const fit = this.fit?.(id) || {}, G = this.G = gunGeo(id, skin, fit.sight, fit.l
   // s: {ads, sprint, slide, crouch, speed, ground, dx, dy, reload(0..1 of -1), lit}
   update(s, dt) {
     if (!this.def) return; wetGun(s.rain ? s.rain * (s.lit2 ?? 1) : 0);
-    const w = this.w, busy = s.reload >= 0;
+    const w = this.w, busy = s.reload >= 0; this.age = (this.age || 0) + dt; this.startle = Math.max(0, (this.startle || 0) - dt * 2.6); if (this.regrip > 0) this.regrip = Math.max(0, this.regrip - dt / .55); this.nextGrip = (this.nextGrip ?? 7) - dt; if (this.nextGrip < 0) { this.nextGrip = 8 + Math.random() * 9; if (!busy && !s.ads && !(this.cyc > 0) && !s.use) this.regrip = 1; }
     this.ads = clamp(this.ads + (s.ads ? dt : -dt) / w.adsT); const A = ease(this.ads);
     this.spr = damp(this.spr, s.sprint ? 1 : 0, 11, dt); this.sld = damp(this.sld, s.slide ? 1 : 0, 12, dt);
     if (this.next) { this.eq -= dt / .21; if (this.eq <= 0) { const n = this.next; this.def = null; this.gun(n[0], n[1]); return this.update(s, .001); } } else this.eq = Math.min(1, this.eq + dt / .36);
@@ -190,8 +200,9 @@ const fit = this.fit?.(id) || {}, G = this.G = gunGeo(id, skin, fit.sight, fit.l
       this.turnLid(busy && H ? H.lid(s.reload) : damp(this.lid.rotation.z, .24, 14, dt)); const q = busy && s.reload > H.full ? 1 - H.reach(s.reload) : 0, S = this.def.S; this.late0 = q * MOUTH; const [x, y] = beltAt(this.late0 * .70 + .034), [x0, y0] = beltAt(.079); this.tip.set((x - x0) * S, (y - y0 + Math.sin(Math.min(1, q * 1.4) * Math.PI) * .010) * S, 0);
     } else this.late0 = 0;
     if (busy && H) this.reach(this.hL, H.hand, s.reload, this.poseL); else if (busy) this.shells4(s.reload); else { this.still(this.hL, 'L', this.poseL, dt); if (N > .02) { this.hL.root.position.y -= N * .5; this.hL.root.position.x -= N * .12; } }
-    if (busy && H?.right) this.reach(this.hR, H.right, s.reload, this.poseR); else if (this.ba && this.cyc > 0) this.reach(this.hR, RIGHT, ct, this.poseR); else { this.still(this.hR, busy || S > .4 ? 'Rx' : 'R', this.poseR, dt); if (this.fl > 0 || this.cyc > .3) { this.poseR[2] += .10; this.hR.set(this.poseR); } }
-    this.forearm(this.hR, EL.right, this.g); A1.copy(this.hL.root.position).applyQuaternion(this.g.quaternion).add(this.g.position); this.forearm(this.hL, ELB.copy(EL.left).lerp(EL.high, ease(clamp((A1.y + .17) / .17))), this.g);
+    if (busy && H?.right) this.reach(this.hR, H.right, s.reload, this.poseR); else if (this.ba && this.cyc > 0) this.reach(this.hR, RIGHT, ct, this.poseR); else { this.still(this.hR, busy || S > .4 ? 'Rx' : 'R', this.poseR, dt);  }
+    const pi = this.w.side && !busy, wd = !!this.def.lidAt && !busy; { const e = 1 - Math.exp(-13 * dt); (this.eR ||= EL.right.clone()).lerp(pi ? EL.pr : EL.right, e); (this.eL ||= EL.left.clone()).lerp(pi ? EL.pl : wd ? EL.wide : EL.left, e); } this.forearm(this.hR, this.eR, this.g); // elbows move over, they never jump
+    A1.copy(this.hL.root.position).applyQuaternion(this.g.quaternion).add(this.g.position); this.forearm(this.hL, ELB.copy(this.eL).lerp(EL.high, ease(clamp((A1.y + .17) / .17))), this.g);
     this.belt(s, dt, busy); paintGun(this.camo);
     // the charm is a small pendulum: it hangs down whatever the weapon does, lags behind and dances with every shot
     if (this.hang.visible) { const g = this.g.rotation, a = this.hz = this.hz || 0, b = this.hxr = this.hxr || 0; this.hvz = (this.hvz || 0) + (-120 * (a + g.z * .9) - 5 * (this.hvz || 0) - this.swX * 90 + Math.sin(this.bob) * this.amp * 16) * dt; this.hvx = (this.hvx || 0) + (-120 * (b + g.x * .9) - 5 * (this.hvx || 0) + this.kv * 9 + Math.cos(this.bob * 2) * this.amp * 9) * dt; this.hz = clamp(a + this.hvz * dt, -1.1, .55); this.hxr = clamp(b + this.hvx * dt, -1.2, 1.2); this.hang.rotation.set(this.hxr, 0, this.hz); }
