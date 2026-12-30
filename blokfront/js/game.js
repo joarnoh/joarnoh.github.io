@@ -4,11 +4,13 @@ import { World, RADIUS } from './world.js';
 import { getMap } from './maps.js';
 import { bounce, Character } from './character.js';
 import { Effects } from './effects.js';
+import { Fall, TRAINED, REST } from './fall.js';
 import { Brain, wrap } from './bots.js';
 import { WEAPONS, PRIMARIES, MODES, LEVELS, OUTFITS, GUNSKINS, BOT_NAMES, PTS, SIZE, GEAR, USE } from './config.js';
 import { input, poll, dropAds } from './input.js';
 import { save, addXP, store } from './save.js';
 import * as snd from './audio.js';
+import { tune } from './parts.js';
 import { Emplacement, MG } from './emplace.js';
 import { Air } from './airstrike.js';
 import { Artillery } from './artillery.js';
@@ -20,40 +22,57 @@ const CASE = { klik: [.95, .62], swallow: [1.12, .72], tokyo: [.95, .62], donder
 const V = () => new THREE.Vector3(), A = V(), B = V(), D = V(), N = V(), pick = a => a[Math.random() * a.length | 0], clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const PV = new THREE.Matrix4(), FR = new THREE.Frustum(), SP = new THREE.Sphere();
 const H = SIZE.h, HC = SIZE.low, EYE = SIZE.eye, HZ = 30, RING = 170, THROW = Object.keys(USE);
+const TICK = 1 / 120; // bodies and grenades always move in steps of this length, whatever the screen does; the picture shows the moment in between
+const WID = Object.keys(WEAPONS), WAT = Object.fromEntries(WID.map((k, i) => [k, i]));
 const RUN = 6.1, WALK = 4, LOW = 2, AIM = 2.6; // metres per second
 
 class Fighter {
   constructor(o) {
-    Object.assign(this, { p: V(), v: V(), want: { x: 0, z: 0 }, yaw: 0, pitch: 0, h: H, ground: true, hp: 100, alive: false, kills: 0, deaths: 0, score: 0, assists: 0, cool: 0, rl: -1, bloom: 0, spotted: 0, safe: 0, stepD: 0, hurtT: 9, by: new Map(), stepY: 0, slide: 0, slideCd: 0, use: null, tac: 'flash', tacN: 0, armor: 0, blind: 0, gait: 0, pk: 0, pkTo: 0, pkL: 0, ox: 0, oz: 0 }, o);
+    Object.assign(this, { p: V(), v: V(), r: V(), l: V(), lg: 0, rg: 0, want: { x: 0, z: 0 }, yaw: 0, pitch: 0, h: H, ground: true, hp: 100, alive: false, kills: 0, deaths: 0, score: 0, assists: 0, cool: 0, rl: -1, bloom: 0, spotted: 0, safe: 0, stepD: 0, hurtT: 9, by: new Map(), stepY: 0, slide: 0, slideCd: 0, use: null, tac: 'flash', tacN: 0, armor: 0, blind: 0, gait: 0, pk: 0, pkTo: 0, pkL: 0, ox: 0, oz: 0 }, o);
     this.arm(this.primary);
   }
-  arm(id) { this.weapon = id; const w = WEAPONS[id]; this.bag = this.bag || {}; if (!this.bag[id]) this.bag[id] = { ammo: w.mag, spare: w.spare }; }
+  // the numbers of the weapon in hand, with the parts that you put on it
+  spec(id) { return this.me ? tune(id, save.att[id]) : WEAPONS[id]; }
+  get w() { return this.spec(this.weapon); }
+  arm(id) { this.weapon = id; const w = this.w; this.bag = this.bag || {}; if (!this.bag[id]) this.bag[id] = { ammo: w.mag, spare: w.spare }; }
   get ammo() { return this.bag[this.weapon].ammo; } set ammo(v) { this.bag[this.weapon].ammo = v; }
   get spare() { return this.bag[this.weapon].spare; } set spare(v) { this.bag[this.weapon].spare = v; }
   eyeH() { return this.h - EYE; }
   eye(o) { if (this.mount) return this.mount.eye(o); return o.set(this.p.x + this.ox, this.p.y + this.eyeH() - Math.abs(this.pk) * .05, this.p.z + this.oz); }
+  // one or more fixed steps are done: remember where the last one began
+  keep() { this.l.set(this.p.x, this.p.y - this.stepY, this.p.z); this.lg = this.gait; }
+  // where the body is drawn: k of the way through the running step. A jump to another place is not smeared out
+  draw(k) { const l = this.l, p = this.p, y = p.y - this.stepY; if (Math.abs(p.x - l.x) + Math.abs(y - l.y) + Math.abs(p.z - l.z) > 1.2) this.keep(); this.r.set(l.x + (p.x - l.x) * k, l.y + (y - l.y) * k, l.z + (p.z - l.z) * k); this.rg = this.lg + (this.gait - this.lg) * k; }
   dir(o) { const c = Math.cos(this.pitch); return o.set(-Math.sin(this.yaw) * c, Math.sin(this.pitch), -Math.cos(this.yaw) * c); }
 }
 
+const DOOR = [.0275, .040]; // the two faces of a door leaf; the panels stand out on one side
 const FUSE = { frag: 2, flash: 1.35, smoke: 1.3 }, HEAR = V();
 
 const LQ = new THREE.Quaternion(), LE = new THREE.Euler(0, 0, 0, 'YXZ'), LP = new THREE.Vector3();
 export class Game {
-  constructor(app) { this.app = app; this.scene = app.scene; this.cam = app.cam; this.vm = app.vm; this.hud = app.hud; this.fx = new Effects(this.scene); this.fx.eye = app.cam.position; const LQ = []; this.fx.bright = (p, n) => { const w = this.world; if (!w) return .7; w.lamp(p.x + n.x * .1, p.y + n.y * .1, p.z + n.z * .1, n.x, n.y, n.z, LQ); return this.fx.lum * (.35 + .75 * w.open(p.x + n.x * .3, p.y + .1, p.z + n.z * .3)) + (LQ[0] + LQ[1] + LQ[2]) * .22; }; this.fx.pond(); this.air = new Air(this); this.art = new Artillery(this); this.fx.onBrass = p => { if (Math.random() < .55) this.at('brass', p, .8, 9, this.world.under(p.x, p.z, p.y)); }; this.state = 'menu'; this.fighters = []; this.nades = []; this.packs = []; this.smokes = []; this.time = 0; this.budget = 0; }
+  constructor(app) { this.app = app; this.scene = app.scene; this.cam = app.cam; this.vm = app.vm; this.hud = app.hud; this.fx = new Effects(this.scene); this.fx.eye = app.cam.position; const LQ = []; this.fx.bright = (p, n) => { const w = this.world; if (!w) return .7; w.lamp(p.x + n.x * .1, p.y + n.y * .1, p.z + n.z * .1, n.x, n.y, n.z, LQ); return this.fx.lum * (.35 + .75 * w.open(p.x + n.x * .3, p.y + .1, p.z + n.z * .3)) + (LQ[0] + LQ[1] + LQ[2]) * .22; }; this.fx.pond(); this.fx.floor = (x, z, y) => { const w = this.world; if (!w || w.map.earth || Math.abs(x) > w.wide || Math.abs(z) > w.half) return null; return w.floor(x, z, y + .05, .01); }; this.air = new Air(this); this.art = new Artillery(this); this.fx.onBrass = p => { if (Math.random() < .55) this.at('brass', p, .8, 9, this.world.under(p.x, p.z, p.y)); }; this.state = 'menu'; this.fighters = []; this.nades = []; this.packs = []; this.smokes = []; this.time = 0; this.budget = 0; }
 
   // builds the map in small steps, so the loading screen keeps moving; without a callback it runs in one go
   async prepare(id, say) {
-    if (this.world?.map.id === id) return; const w = World.steps(getMap(id), this.app.gl, this.app.quality() === 'low', this.app.touch() ? 512 : 1024), run = this.building = {}; let r, t = performance.now();
+    if (this.world?.map.id === id && !this.world.stale) return; const w = World.steps(getMap(id), this.app.gl, this.app.quality() === 'low', this.app.touch() ? 512 : 1024), run = this.building = {}; let r, t = performance.now();
     while (!(r = w.next()).done) if (performance.now() - t > 24) { say?.(r.value); await new Promise(q => setTimeout(q, 0)); if (this.building !== run) { r.value; return false; } t = performance.now(); }
     this.useWorld(r.value); return true;
   }
   loadMap(id) {
-    if (this.world?.map.id === id) return; this.building = null; const w = World.steps(getMap(id), this.app.gl, this.app.quality() === 'low', this.app.touch() ? 512 : 1024); let r; while (!(r = w.next()).done); this.useWorld(r.value);
+    if (this.world?.map.id === id && !this.world.stale) return; this.building = null; const w = World.steps(getMap(id), this.app.gl, this.app.quality() === 'low', this.app.touch() ? 512 : 1024); let r; while (!(r = w.next()).done); this.useWorld(r.value);
   }
   useWorld(w) {
     if (this.world) { this.scene.remove(this.world.group); for (const e of this.guns || []) { this.scene.remove(e.root); e.dispose(); } this.world.dispose(); }
     this.guns = (w.map.guns || []).map((o, i) => { const e = new Emplacement(o, i); this.scene.add(e.root); return e; });
     const m = w.map; this.world = w; for (const o of w.group.children) if (o.userData.tex || o.isInstancedMesh) { o.updateMatrixWorld(true); o.matrixAutoUpdate = o.matrixWorldAutoUpdate = false; } this.scene.add(this.world.group); this.fx.clear(); this.air0(); this.app.applyQuality();
+  }
+  // A browser runs code slowly the first time. Do the heavy things once behind the loading screen: finding routes, a falling body, explosions
+  *rehearse() {
+    const W = this.world, n = W.nav, F = this.fx, up = V().set(0, 1, 0), c = V(); if (!n) return;
+    for (let i = 0; i < 48; i++) { W.path(W.node(n.good[Math.random() * n.good.length | 0]), n.good[Math.random() * n.good.length | 0]); if (i % 6 === 5) yield; }
+    for (const k of ['leg', 'chest', 'head']) { const f = new Fall(REST, [1, 0, 1], .4, [0, 1], 1, TRAINED[k], (f, i, r) => { const p = f.p, j = i * 3; if (i % 3 === 0) f.fl[i] = W.floor(p[j], p[j + 2], p[j + 1] + .12, .04); W.free(p[j], p[j + 2], p[j + 1] - r * .4, p[j + 1] + r * .4, r * .8); }); for (let i = 0; i < 160; i++) { f.step(1 / 90); if (i % 20 === 19) yield; } }
+    c.copy(this.cam.position); c.y -= 30; for (let r = 0; r < 3; r++) { F.explode(c, 'mud'); F.shell(c, 1); F.burst(c); F.blood(c, up); F.muzzle(c, up); F.tracer(c, V().copy(c).addScaledVector(up, 9), r); for (const k of ['mud', 'wood', 'metal', 'concrete', 'water']) { F.impact(c, up, k); F.hole(c, up, k); } yield; for (let i = 0; i < 24; i++) { F.update(1 / 60); if (i % 8 === 7) yield; } } F.clear();
   }
   // sky, haze and light that bounces back, from the weather of this moment
   air0() { const m = this.world.map, l = m.light; this.scene.background = this.world.dome.cube; this.scene.backgroundIntensity = 1; this.scene.environment = this.world.dome.env; this.scene.fog = new THREE.Fog(...m.fog); this.fx.tone(m); bounce.lo.value.set(l.ground).multiplyScalar(l.hemi * .17); bounce.hi.value.set(l.sky).multiplyScalar(l.hemi * .075); }
@@ -67,8 +86,10 @@ export class Game {
     if (!roster) { const names = [...BOT_NAMES].sort(() => Math.random() - .5), bot = t => roster.push([null, names.pop(), t, Math.random() < .45 ? 'kestrel' : pick(PRIMARIES), pick(['staal', 'staal', 'staal', 'zand']), pick(Object.keys(OUTFITS))]); roster = [['me', save.name || 'Player', 0, save.weapon, save.gunskin, save.outfit]]; if (m.raid) roster = rosterOf(time, roster); else { for (let i = 0; i < m.allies; i++) bot(0); for (let i = 0; i < m.enemies; i++) bot(m.teams ? 1 : i + 1); } }
     this.raid = m.raid ? new Raid(this, time) : null; for (const e of roster) this.add(e);
     this.teamScore = [0, 0]; this.ring = Array.from({ length: RING }, () => ({ t: -1, d: new Float32Array(28 * 9) })); this.ri = 0; this.rt = 0; this.shots = [];
+    { const has = ['weapon', 'klik'].some(k => { const id = k === 'weapon' ? this.me.weapon : k, c = save.att[id]?.light; return c && c !== 'none'; }); if (has && !this.spot) { const L = this.spot = new THREE.SpotLight('#ffffff', 0, 46, .36, .75, 1.25); this.scene.add(L, L.target); } else if (!has && this.spot) { this.scene.remove(this.spot, this.spot.target); this.spot.dispose(); this.spot = null; } this.vm.torchOn = !!this.world.map.dark; }
     this.vm.dull = this.world.map.dark ? .2 : this.world.map.dull ? .55 : 1; this.vm.outfit(this.me.outfit, m.teams ? TEAM[this.me.team] : null); this.heads = 0; this.streak = 0; this.best = 0; this.combo = null; this.view = 'me'; this.shake = 0; this.lean = 0; this.eyeY = H - EYE; this.fov = save.set.fov;
     for (const f of this.fighters) if (f.own) this.spawn(f);
+    { const n = this.world.nav, G = n.good; for (let i = 0; i < 6 && G.length; i++) this.world.path(this.world.node(G[(i * 97) % G.length]), G[(i * 389 + 50) % G.length]); } // the first search on a new map is the slow one: do it before the countdown
     this.warmed = 0; this.state = 'count'; this.count = 3.2; this.lastTick = 4; this.hud.begin(this); snd.ambient(this.world.map.ambient); this.hud.note(WX[this.wx].name);
   }
   add([peer, name, team, primary, skin, outfit]) {
@@ -83,9 +104,9 @@ export class Game {
   lead(f, w) { return w.scope ? 2 : f.mount || w.belt ? ((f.trc = (f.trc || 0) + 1) % 3 ? 0 : 1) : w.auto ? ((f.trc = (f.trc || 0) + 1) % 4 ? 0 : 1) : 0; }
   brass(f) { const c = Math.cos(f.yaw), n = Math.sin(f.yaw), p = V().set(f.p.x - n * .32 + c * .2, f.p.y - f.stepY + f.h - .4, f.p.z - c * .32 - n * .2), k = 1.4 + Math.random(), v = V().set(c * k + n * .3 + f.v.x * .6, 1.5 + Math.random() * .9, -n * k + c * .3 + f.v.z * .6); const [r, l] = CASE[f.weapon] || [1, 1]; this.fx.casing(p, v, this.world.floor(p.x, p.z, f.p.y + .1, .05), r, l); }
   brassAt(e) { const p = e.at(V(), .07, .02, -.03), q = e.at(V(), 1, .2, -.03).sub(e.at(V(), 0, 0, -.03)), k = 1.1 + Math.random() * .7; this.fx.casing(p, V().set(q.x * k, .5 + Math.random() * .5, q.z * k), this.world.floor(p.x, p.z, e.o.y + .1, .05), 1.15, 1.5); }
-  netShot(f, p) { const b = V().copy(p); f.eye(A); f.dir(D); const mz = V().copy(A).addScaledVector(D, .7); mz.y -= .13; if (f.mount) { f.mount.mouth(mz); f.mount.fired(); } f.char.shot(); f.spotted = 1.6; this.shots.push({ t: this.time, a: mz, b, id: f.id }); if (this.shots.length > 500) this.shots.shift(); if (this.view !== 'cam') { this.fx.tracer(mz, b, this.lead(f, WEAPONS[f.weapon])); this.fx.puff(b, N.copy(D).negate(), '#e8e2d4', 3, 2.4, .055); this.fx.flame(f.mount ? A.copy(mz) : f.char.muzzle(A.copy(mz)), .5); if (f.p.distanceTo(this.cam.position) < 18) this.brass(f); if (f.p.distanceTo(this.cam.position) < 25) this.fx.flash(mz, 12); } this.gunAt(f); this.whizz(mz, b); }
+  netShot(f, p) { const b = V().copy(p); f.eye(A); f.dir(D); const mz = V().copy(A).addScaledVector(D, .7); mz.y -= .13; if (f.mount) { f.mount.mouth(mz); f.mount.fired(); } f.char.shot(); if (f.mount || !this.net?.quiet(f.peer, f.weapon)) f.spotted = 1.6; this.shots.push({ t: this.time, a: mz, b, id: f.id }); if (this.shots.length > 500) this.shots.shift(); if (this.view !== 'cam') { this.fx.tracer(mz, b, this.lead(f, WEAPONS[f.weapon])); this.fx.puff(b, N.copy(D).negate(), '#e8e2d4', 3, 2.4, .055); this.fx.flame(f.mount ? A.copy(mz) : f.char.muzzle(A.copy(mz)), .5); if (f.p.distanceTo(this.cam.position) < 18) this.brass(f); if (f.p.distanceTo(this.cam.position) < 25) this.fx.flash(mz, 12); } this.gunAt(f); this.whizz(mz, b); }
   netNade(f, p, v, k = 'frag') { const m = this.fx.mesh(k); m.position.copy(p); this.nades.push({ m, k, v: V().copy(v), t: (FUSE[k] || 2) - .1, by: f, ghost: true }); }
-  gunAt(f) { this.at('shotAt', f.p, 1, 130, f.mount ? 'lmg' : WEAPONS[f.weapon].sound); }
+  gunAt(f) { const q = !f.mount && f.human && !f.own && this.net?.quiet(f.peer, f.weapon); this.at('shotAt', f.p, q ? .8 : 1, q ? 45 : 130, f.mount ? 'lmg' : WEAPONS[f.weapon].sound, q ? { hush: 1 } : undefined); }
   // a round that passes close to your head cracks
   whizz(a, b) { if (this.view === 'cam') return; const c = this.cam.position; N.subVectors(b, a); const l = N.length(); if (l < 2) return; N.divideScalar(l); const t = B.subVectors(c, a).dot(N); if (t < 2 || t > l) return; B.copy(a).addScaledVector(N, t); const d = B.distanceTo(c); if (d < 1.7) this.at('crack', B, .5 * (1 - d / 2.4), 9); }
   clean() { this.air.clear(); this.art.clear(); this.raid?.dispose(); this.raid = null; for (const e of this.guns || []) { e.by = null; e.heat = 0; e.locked = false; e.noHands(); }
@@ -125,23 +146,23 @@ export class Game {
     if (this.state === 'end') { this.slow = Math.max(.12, this.slow - dt * 1.4); this.endT -= dt; if (this.endT <= 0 && !this.shown) { this.shown = true; this.app.showResults(this.result); return; } dt *= this.slow; }
     this.time += dt; this.budget = 2;
     if (this.state === 'play') { if (this.phase === 'live') this.left -= dt; if (this.left <= 0) { this.left = 0; if (this.host && !this.mode.rounds) { if (this.raid) { this.raid.why = 'Out of time'; this.raid.done = true; } this.finish(); } } if (this.mode.rounds) this.roundTick(dt); if (this.mode.hill) this.hillTick(dt); }
-    const frozen = this.state === 'count';
+    const frozen = this.state === 'count'; this.acc = Math.min(.1, (this.acc || 0) + dt); let ticks = 0; while (this.acc >= TICK) { this.acc -= TICK; ticks++; } this.part = this.acc / TICK;
     if (this.world.map.storm) this.scene.backgroundIntensity = 1 + (this.world.bolt || 0) * 1.6; poll(); this.raid?.tick(dt); this.air.tick(dt); this.art.tick(dt);
     for (const f of this.fighters) {
-      if (!f.own) { if (!f.gone) { this.net.move(f, dt); this.peek(f, dt); const s = Math.hypot(f.v.x, f.v.z); if (f.alive && f.ground && s > .5 && s < 12 && !f.slide) this.stride(f, s * dt / (s > 5 ? 1.82 : f.crouch ? 1.02 : 1.38), f.crouch); f.spotted -= dt; } continue; }
+      if (!f.own) { if (!f.gone) { this.net.move(f, dt); this.peek(f, dt); const s = Math.hypot(f.v.x, f.v.z); if (f.alive && f.ground && s > .5 && s < 12 && !f.slide) this.stride(f, s * dt / (s > 5 ? 1.82 : f.crouch ? 1.02 : 1.38), f.crouch); f.spotted -= dt; f.keep(); f.draw(1); } continue; }
       if (!f.alive) { if (!f.me && !this.mode.rounds && !this.raid && this.state === 'play' && (f.dead += dt) > 4.2) this.spawn(f); continue; }
       f.cool -= dt; f.safe -= frozen ? 0 : dt; f.spotted -= dt; f.hurtT += dt; f.slideCd -= dt; f.blind = Math.max(0, f.blind - dt * .36); f.bloom = Math.max(0, f.bloom - dt * 4.5);
       if (f.hurtT > 4.5 && f.hp < (this.raid ? 60 : 100)) f.hp = Math.min(100, f.hp + dt * (this.raid ? 12 : 28));
       if (f.me) this.control(f, dt, frozen); else if (f.civ) f.crouch = !f.free; else if (!frozen && this.state !== 'end') f.brain.update(dt); else { f.want.x = f.want.z = 0; f.trigger = false; }
-      this.motion(f, dt); this.peek(f, dt);
-      if (f.rl >= 0) { f.rl += dt; if (f.rl >= WEAPONS[f.weapon].reload) { const w = WEAPONS[f.weapon], n = Math.min(w.mag - f.ammo, f.spare); f.ammo += n; if (f.me && !this.mode.practice) f.spare -= n; f.rl = -1; } else if (f.me) this.reloadSounds(f); }
+      for (let i = 0; i < ticks; i++) { f.keep(); this.motion(f, TICK); } f.draw(this.part); this.peek(f, dt);
+      if (f.rl >= 0) { f.rl += dt; if (f.rl >= f.w.reload) { const w = f.w, n = Math.min(w.mag - f.ammo, f.spare); f.ammo += n; if (f.me && !this.mode.practice) f.spare -= n; f.rl = -1; } else if (f.me) this.reloadSounds(f); }
       if (f.use) this.useTick(f, dt);
       if (f.trigger && !frozen) this.fire(f);
     }
     if (this.lateB > 0 && (this.lateB -= dt) <= 0 && this.me.alive) this.brass(this.me);
-    this.nadeTick(dt); this.packTick(dt); for (const s of [...this.smokes]) if ((s.t -= dt) <= 0) this.smokes.splice(this.smokes.indexOf(s), 1); if (this.state === 'play' || this.state === 'end') this.record(dt);
+    this.nadeTick(ticks); if (this.packs.length) this.packTick(dt); for (let i = this.smokes.length; i--;) if ((this.smokes[i].t -= dt) <= 0) this.smokes.splice(i, 1); if (this.state === 'play' || this.state === 'end') this.record(dt);
     if (!this.me.alive) this.deadTick(dt);
-    this.visuals(dt); this.fx.update(dt); this.hud.update(this, dt);
+    this.visuals(dt); this.torch(dt); this.fx.update(dt); this.hud.update(this, dt);
     if (this.combo && (this.combo.t -= dt) <= 0) this.combo = null;
   }
 
@@ -191,7 +212,7 @@ export class Game {
   dazzle(p, by) { for (const f of this.fighters) { if (!f.own || !f.alive) continue; f.eye(A); const d = A.distanceTo(p); if (d > 26 || !this.world.sees(A, p) || this.hazy(A, p)) continue; f.dir(D); const face = D.dot(B.subVectors(p, A).divideScalar(d || 1)), k = clamp((1.25 - d / 26) * (face > .25 ? 1 : face > -.2 ? .55 : .22), 0, 1) * (by && by.team === f.team && by !== f ? .5 : 1); f.blind = Math.max(f.blind, k); if (f.me && this.view !== 'cam') { this.white = Math.max(this.white, k); snd.deafen(k); } } }
 
   control(f, dt, frozen) {
-    const w = WEAPONS[f.weapon], S = save.set, zoom = this.ads > .5 ? S.adsSens * (this.vm.def?.zoom === 'x6' ? .25 : this.vm.def?.zoom ? .46 : .85) : 1;
+    const w = f.w, S = save.set, zoom = this.ads > .5 ? S.adsSens * (this.vm.def?.zoom === 'x6' ? .25 : this.vm.def?.zoom ? .46 : .85) : 1;
     let k = zoom;
     if (input.touch) { // a finger reports in jumps; hand the movement out over the next few pictures
       this.px = (this.px || 0) + input.dx; this.py = (this.py || 0) + input.dy; const u = 1 - Math.exp(-dt * 38); input.dx = this.px * u; input.dy = this.py * u; this.px -= input.dx; this.py -= input.dy;
@@ -201,6 +222,7 @@ export class Game {
     const q = input.queue.splice(0); if (frozen || this.state === 'end') { f.want.x = f.want.z = 0; f.trigger = false; f.ads = false; f.sprint = false; f.jump = false; return; }
     for (const a of q) {
       if (a === 'air') { if (!this.raid) this.air.call(f); continue; }
+      if (a === 'light') { if (this.vm.torch) { this.vm.torchOn = !this.vm.torchOn; snd.play('tap', .7); } else this.hud.note('No flashlight on this weapon'); continue; }
       if (a === 'use' || a === 'jump' && f.mount) { if (f.mount) this.leave(f); else if (this.raid?.near(f)) this.raid.act(f, this.raid.near(f)); else { const e = this.nearGun(f); if (e) this.man(f, e); } continue; } if (f.mount) continue;
       if (a === 'reload') this.reload(f); if (a === 'nade') this.use(f, 'frag'); if (a === 'gear') this.use(f, f.tac);
       if (a === 'swap') this.swap(f, WEAPONS[f.weapon].side ? f.primary : 'klik'); if (a === 'primary') this.swap(f, f.primary); if (a === 'side') this.swap(f, 'klik');
@@ -234,7 +256,7 @@ export class Game {
 
   motion(f, dt) {
     if (f.mount) { f.mount.spot(f.p); f.v.set(0, 0, 0); f.ground = true; f.h = H; f.stepY = 0; return; }
-    const w = WEAPONS[f.weapon], mv = Math.hypot(f.want.x, f.want.z);
+    const w = f.w, mv = Math.hypot(f.want.x, f.want.z);
     if (f.slide > 0) { f.slide -= dt; if (f.slide <= 0 || !f.ground && f.slide < .5) { f.slide = 0; f.crouch = false; } }
     const low = f.crouch || f.slide > 0, th = low ? HC : H;
     if (th > f.h) { const nh = Math.min(H, f.h + dt * 5); if (this.world.free(f.p.x, f.p.z, f.p.y + .01, f.p.y + nh)) f.h = nh; else if (f.me && !f.slide) f.crouch = true; } else f.h = Math.max(th, f.h - dt * 6);
@@ -253,8 +275,8 @@ export class Game {
   // geluid op een plek in de wereld
   at(name, p, vol, range, arg, o) { const c = this.cam.position, d = c.distanceTo(p); if (d > range) return; const r = wrap(Math.atan2(-(p.x - c.x), -(p.z - c.z)) - this.cam.rotation.y), wall = d > 3 && !this.world.sees(c, HEAR.set(p.x, p.y + 1.3, p.z)); snd.play(name, vol * (1 - d / range) ** 1.6 * (wall ? .7 : 1), -Math.sin(r) * Math.min(.85, d / 6), arg, { ...o, dist: d, delay: d > 6 ? d / 343 : 0, low: wall ? name === 'shotAt' ? Math.max(1900, 5600 - d * 60) : Math.max(700, 2600 - d * 30) : 0 }); }
 
-  reload(f) { const w = WEAPONS[f.weapon]; if (f.rl >= 0 || f.use || f.ammo >= w.mag || f.spare <= 0) return; f.rl = 0; f.rs = 0; if (f.me) dropAds(); }
-  reloadSounds(f) { const t = f.rl / WEAPONS[f.weapon].reload, m = f.weapon === 'donder' ? [[.2, 'shellin'], [.38, 'shellin'], [.56, 'shellin'], [.74, 'shellin'], [.86, 'pump']] : f.weapon === 'anvil' ? [[.085, 'cover'], [.25, 'magout'], [.34, 'cloth'], [.6, 'magin'], [.68, 'belt'], [.82, 'cover'], [.835, 'tap'], [.89, 'bolt']] : [[.19, 'magout'], [.3, 'cloth'], [.63, 'magin'], [.7, 'tap'], [.86, 'bolt']]; while (f.rs < m.length && t > m[f.rs][0]) snd.play(m[f.rs++][1], .85, 0, { klik: 1.18, naald: .88, condor: .74, valk: .9, kestrel: .95, anvil: .82, swallow: 1.08, tokyo: 1.16 }[f.weapon]); }
+  reload(f) { const w = f.w; if (f.rl >= 0 || f.use || f.ammo >= w.mag || f.spare <= 0) return; f.rl = 0; f.rs = 0; if (f.me) dropAds(); }
+  reloadSounds(f) { const t = f.rl / f.w.reload, m = f.weapon === 'donder' ? [[.2, 'shellin'], [.38, 'shellin'], [.56, 'shellin'], [.74, 'shellin'], [.86, 'pump']] : f.weapon === 'anvil' ? [[.085, 'cover'], [.25, 'magout'], [.34, 'cloth'], [.6, 'magin'], [.68, 'belt'], [.82, 'cover'], [.835, 'tap'], [.89, 'bolt']] : [[.19, 'magout'], [.3, 'cloth'], [.63, 'magin'], [.7, 'tap'], [.86, 'bolt']]; while (f.rs < m.length && t > m[f.rs][0]) snd.play(m[f.rs++][1], .85, 0, { klik: 1.18, naald: .88, condor: .74, valk: .9, kestrel: .95, anvil: .82, swallow: 1.08, tokyo: 1.16 }[f.weapon]); }
   swap(f, id) { if (f.weapon === id || f.use) return; f.arm(id); f.rl = -1; f.cool = .56; f.char.setGun(id); if (f.me) { this.vm.gun(id, f.skin); dropAds(); snd.play('holster', .8); setTimeout(() => { if (f.alive && f.weapon === id) snd.play('swap', .8); }, 210); this.ads = 0; } }
 
   friendInLine(f) { f.eye(A); f.dir(D); for (const o of this.fighters) if (o !== f && o.alive && (o.team === f.team || o.civ)) { B.set(o.p.x - A.x, 0, o.p.z - A.z); const d = B.length(); if (d < 14 && B.dot(D) > 0 && Math.abs(B.x * D.z - B.z * D.x) < .5) return true; } return false; }
@@ -272,10 +294,10 @@ export class Game {
     e.hitP = { t: this.time, side: s < 0 ? -1 : 1, part: h.head ? 'head' : y < .47 ? 'leg' : Math.abs(s) > .19 ? 'arm' : y < .60 ? 'belly' : 'chest' }; if (!e.me && e.own) e.char.flinch(e.hitP.part, e.hitP.side, d.x * Math.sin(e.yaw) + d.z * Math.cos(e.yaw) < 0);
   }
   fire(f) {
-    if (f.cool > 0 || f.rl >= 0 || f.use) return; const e0 = f.mount, w = e0 ? MG : WEAPONS[f.weapon]; if (!e0 && f.ammo <= 0) { this.reload(f); return; }
+    if (f.cool > 0 || f.rl >= 0 || f.use) return; const e0 = f.mount, w = e0 ? MG : f.w; if (!e0 && f.ammo <= 0) { this.reload(f); return; }
     if (f.me && f.slide <= 0 && f.sprinting) return;
     f.cool = 60 / w.rpm + (w.auto && f.cool > -.04 ? f.cool : 0); // what a picture came too late is made up for, so the rate is right at every frame rate
-    if (e0) { e0.fired(); if (e0.locked && f.me) this.hud.note('Barrel too hot'); } else f.ammo--; f.safe = 0; f.spotted = 1.6; f.brain?.fired(); f.char.shot();
+    if (e0) { e0.fired(); if (e0.locked && f.me) this.hud.note('Barrel too hot'); } else f.ammo--; f.safe = 0; const hush = !e0 && f.me && w.quiet, calm = !e0 && f.me && w.steady < 1 && f.crouch && f.ground && Math.hypot(f.v.x, f.v.z) < .4 ? w.steady : 1; if (!hush) f.spotted = 1.6; f.brain?.fired(); f.char.shot();
     f.eye(A); const base = f.dir(V()), aim = f.me ? this.ads : f.ads ? 1 : 0, mv = Math.min(1, Math.hypot(f.v.x, f.v.z) / 5.4);
     const spread = f.me ? w.spread * (this.vm.laser ? .75 : 1) * (1 - aim) * (.55 + mv * .7 + (f.ground ? 0 : .8) + f.bloom * .5 - (f.crouch ? .2 : 0)) + w.ads * aim * (1 + mv) : w.pellets ? w.spread : .012;
     f.bloom = Math.min(1.6, f.bloom + .22);
@@ -284,15 +306,15 @@ export class Game {
     for (let i = 0; i < (w.pellets || 1); i++) {
       const a = Math.random() * 6.283, r = Math.sqrt(Math.random()) * spread; D.copy(base); const rx = Math.cos(f.yaw), rz = -Math.sin(f.yaw); N.set(rx, 0, rz).cross(base); D.addScaledVector(N, Math.sin(a) * r); D.x += rx * Math.cos(a) * r; D.z += rz * Math.cos(a) * r; D.normalize();
       const W = this.world.ray(A, D, 130), Fi = show ? this.world.fine(A, D, W) : null; if (Fi) W.t = Fi.t; const h = this.trace(A, D, W.t, f), t = h ? h.t : W.t, end = V().copy(A).addScaledVector(D, t);
-      if (show) this.fx.tracer(mz, end, this.lead(f, w)); if (this.shots.length > 500) this.shots.shift(); if (i < 3) { this.shots.push({ t: this.time, a: mz, b: end, id: f.id }); if (!i) this.net?.shot(f, end); }
+      if (show) this.fx.tracer(mz, end, this.lead(f, w), f.me && !e0 ? w.trace : 0); if (this.shots.length > 500) this.shots.shift(); if (i < 3) { this.shots.push({ t: this.time, a: mz, b: end, id: f.id }); if (!i) this.net?.shot(f, end); }
       if (h) { if (h.f.team === f.team || h.f.civ && !f.human) continue; const fall = t < w.range[0] ? 1 : t > w.range[1] ? w.range[2] : 1 + (w.range[2] - 1) * (t - w.range[0]) / (w.range[1] - w.range[0]); let d = w.dmg * fall * (h.head ? 1.6 : 1); const e = hits.get(h.f) || { d: 0, head: false }; this.mark(h, A, D); e.d += d; e.head ||= h.head; hits.set(h.f, e); if (show) this.fx.blood(end, N.copy(D).negate()); if (!i && !f.me) this.at('flesh', end, .5, 16); }
-      else if (W.axis >= 0 && show) { if (Fi) N.set(...Fi.n); else N.set(0, 0, 0).setComponent(W.axis, W.sign); const k = Fi ? Fi.k : W.id < 0 ? this.world.under(end.x, end.z, end.y) : this.world.sideOf(W.id); const n = N.clone(), q = w.dmg > 90 ? 1.7 : w.pellets ? .8 : 1; this.fx.land(t, () => { this.fx.hole(end, n, k, q); this.fx.impact(end, n, k); if (i < 2) this.at('impact', end, .5, 26, k); }); }
+      else if (W.axis >= 0 && show) { if (Fi) N.set(...Fi.n); else N.set(0, 0, 0).setComponent(W.axis, W.sign); const k = Fi ? Fi.k : W.id < 0 ? this.world.under(end.x, end.z, end.y) : this.world.sideOf(W.id); const n = N.clone(), q = w.dmg > 90 ? 1.7 : w.pellets ? .8 : 1; const dr = this.doorOf(W.id); this.fx.land(t, () => { if (dr) this.markDoor(dr, end, n, k, q); else this.fx.hole(end, n, k, q); this.fx.impact(end, n, k); if (i < 2) this.at('impact', end, .5, 26, k); }); }
       if (!f.me && i < 2) this.whizz(mz, end);
     }
     for (const [e, h] of hits) this.damage(e, h.d * (f.me ? 1 : (f.brain?.mate ? .9 : this.L.dmg) * (e.human ? 1 : .62)), f, e0 ? 'anvil' : f.weapon, h.head);
-    if (f.me) { snd.play('shot', .85, 0, w.sound); if (e0) this.fx.flame(mz, 1); else { this.vm.fire(); const big = w.pellets ? 1.7 : w.scope ? 1.5 : f.weapon === 'klik' || w.sound === 'buzz' ? .75 : 1; f.dir(D); this.fx.muzzle(this.vm.mouth(this.cam, .95, A), D, big, aim); } const k = 1 - aim * .25; this.rec = (this.rec || 0) + w.recoil[0] * k; f.pitch = Math.min(1.5, f.pitch + w.recoil[0] * k); f.yaw += (Math.random() - .5) * 2 * w.recoil[1] * k; this.shake = Math.min(.03, this.shake + w.recoil[0] * .35); this.fx.flash(mz, 20, .07); if (e0) this.brassAt(e0); else if (!w.pellets && (!w.scope || w.semi)) this.brass(f); else this.lateB = .34; }
+    if (f.me) { snd.play('shot', .85, 0, w.sound, hush ? { hush: 1 } : undefined); if (e0) this.fx.flame(mz, 1); else { this.vm.fire(); const big = (w.pellets ? 1.7 : w.scope ? 1.5 : f.weapon === 'klik' || w.sound === 'buzz' ? .75 : 1) * (w.flash < .2 ? .24 : Math.min(1.15, .4 + w.flash * .6)); f.dir(D); this.fx.muzzle(this.vm.mouth(this.cam, .95, A), D, big, aim); } const k = (1 - aim * .25) * calm; this.rec = (this.rec || 0) + w.recoil[0] * k; f.pitch = Math.min(1.5, f.pitch + w.recoil[0] * k); f.yaw += (Math.random() - .5) * 2 * w.recoil[1] * k; this.shake = Math.min(.03, this.shake + w.recoil[0] * .35 * calm); if (e0 || w.flash > .4) this.fx.flash(mz, 20 * (e0 ? 1 : Math.min(1.2, w.flash)), .07); if (e0) this.brassAt(e0); else if (!w.pellets && (!w.scope || w.semi)) this.brass(f); else this.lateB = .34; }
     else { this.gunAt(f); if (show) { this.fx.flame(e0 ? A.copy(mz) : f.char.muzzle(A.copy(mz)), f.weapon === 'kestrel' || f.weapon === 'valk' ? .3 : .55); if (f.p.distanceTo(this.cam.position) < 18) this.brass(f); if (f.p.distanceTo(this.cam.position) < 25) this.fx.flash(mz, 12); } for (const o of this.fighters) if (o.brain && o.alive && o.team !== f.team && !o.brain.target && Math.random() < .12 && o.p.distanceTo(f.p) < 20) o.brain.hear(f.p); }
-    if (f.me) for (const o of this.fighters) if (o.brain && o.alive && o.team !== f.team && Math.random() < .3 && o.p.distanceTo(f.p) < 22) o.brain.hear(f.p);
+    if (f.me) for (const o of this.fighters) if (o.brain && o.alive && o.team !== f.team && Math.random() < .3 && o.p.distanceTo(f.p) < (hush ? 7 : 22)) o.brain.hear(f.p);
   }
 
   damage(e, d, by, weapon, head) {
@@ -304,6 +326,9 @@ export class Game {
     if (e.hp <= 0) this.kill(e, by, weapon, head);
   }
   tally(e, real, head) { if (!this.combo) this.combo = { d: 0, kills: 0, pts: 0 }; Object.assign(this.combo, { name: e.name, t: 2.4 }); this.combo.d += real; snd.play(head ? 'head' : 'hit', .7); this.hud.hit(e.hp - (e.own ? 0 : real) <= 0, head); }
+  // a door that was hit, if it was one, and the hole in its own face, so that it turns along when the door opens
+  doorOf(id) { const q = id >= 0 && this.raid && this.world.solids[id]?.door; return q ? this.raid.doors.find(d => d.d === q) : null; }
+  markDoor(d, p, n, k, q) { if (d.open) return; const x = d.d.ax === 'x', s = Math.sign(x ? n.z : n.x); if (!s) return; const e = p.clone(); if (x) e.z = d.d.z + s * DOOR[s > 0 ? 0 : 1]; else e.x = d.d.x + s * DOOR[s > 0 ? 0 : 1]; this.fx.hole(e, n, k, q, d.root); }
   // which part of the body was hit, seen from the wounded one
   wound(e, dir, weapon, head) {
     const h = e.hitP && this.time - e.hitP.t < .3 ? e.hitP : null, r = Math.random(), back = -(dir.x * Math.sin(e.yaw) + dir.z * Math.cos(e.yaw)) > .25; let part = head ? 'head' : h ? h.part : r < .45 ? 'chest' : r < .65 ? 'belly' : r < .85 ? 'leg' : 'arm', side = h?.side || (r * 7 % 1 < .5 ? -1 : 1); if (weapon === 'granaat' || weapon === 'lucht') part = 'chest';
@@ -327,11 +352,15 @@ export class Game {
     const lim = this.host && !this.mode.rounds && !this.mode.hill ? this.mode.limit : 0; if (lim && (this.mode.teams ? Math.max(...this.teamScore) >= lim : by && by.kills >= lim)) this.finish();
   }
 
-  nadeTick(dt) {
+  nadeTick(ticks) {
+    if (!this.nades.length) return; const dt = TICK;
     for (const n of [...this.nades]) {
-      n.t -= dt; n.v.y -= 18 * dt; const sp = n.v.length(), p = n.m.position;
+      if (!n.p) { n.p = n.m.position.clone(); n.o = n.p.clone(); } const p = n.p; let sp = n.v.length();
+      for (let i = 0; i < ticks && n.t > 0; i++) { n.o.copy(p);
+      n.t -= dt; n.v.y -= 18 * dt; sp = n.v.length();
       if (sp > .05) { D.copy(n.v).divideScalar(sp); const r = this.world.ray(p, D, sp * dt + .1); if (r.axis >= 0) { p.addScaledVector(D, Math.max(0, r.t - .1)); const a = 'xyz'[r.axis]; if (Math.abs(n.v[a]) > 1.5) this.at('bounce', p, .7, 25); n.v[a] *= -.42; for (const b of 'xyz') if (b !== a) n.v[b] *= .72; } else p.addScaledVector(n.v, dt); }
-      if (p.y < .09) p.y = .09; n.m.rotation.x += sp * dt * 2; n.m.rotation.z += sp * dt;
+      if (p.y < .09) p.y = .09; n.m.rotation.x += sp * dt * 2; n.m.rotation.z += sp * dt; }
+      n.m.position.lerpVectors(n.o, p, this.part);
       if (n.t <= 0) {
         this.scene.remove(n.m); this.nades.splice(this.nades.indexOf(n), 1); const c = p.clone(); c.y += .15;
         if (n.k === 'flash') { c.y += .2; if (this.view !== 'cam') this.fx.burst(c); this.at('bang', c, 1.1, 80); this.dazzle(c, n.by); continue; }
@@ -343,14 +372,14 @@ export class Game {
   }
   packTick(dt) {
     for (const k of [...this.packs]) { k.t -= dt; k.m.rotation.y += dt * 1.4; k.m.visible = this.view !== 'cam'; const f = this.me; let gone = k.t <= 0;
-      if (f.alive && Math.hypot(f.p.x - k.m.position.x, f.p.z - k.m.position.z) < 1.1 && Math.abs(f.p.y - k.m.position.y) < 1.4) { gone = true; for (const id in f.bag) f.bag[id].spare = Math.min(WEAPONS[id].spare, f.bag[id].spare + WEAPONS[id].mag); if (f.nades < 2) f.nades++; if (f.tacN < GEAR[f.tac].n) f.tacN++; snd.play('pick'); this.hud.note('Ammo picked up'); }
+      if (f.alive && Math.hypot(f.p.x - k.m.position.x, f.p.z - k.m.position.z) < 1.1 && Math.abs(f.p.y - k.m.position.y) < 1.4) { gone = true; for (const id in f.bag) f.bag[id].spare = Math.min(f.spec(id).spare, f.bag[id].spare + f.spec(id).mag); if (f.nades < 2) f.nades++; if (f.tacN < GEAR[f.tac].n) f.tacN++; snd.play('pick'); this.hud.note('Ammo picked up'); }
       if (gone) { this.scene.remove(k.m); this.packs.splice(this.packs.indexOf(k), 1); } }
   }
 
   /* ---------- killcam ---------- */
   record(dt) {
     this.rt -= dt; if (this.rt > 0) return; this.rt = 1 / HZ; const s = this.ring[this.ri = (this.ri + 1) % RING]; s.t = this.time;
-    this.fighters.forEach((f, i) => s.d.set([f.p.x, f.p.y + f.stepY * -1, f.p.z, f.yaw, f.pitch, Math.hypot(f.v.x, f.v.z), f.h, (f.alive ? 1 : 0) | (f.crouch ? 2 : 0) | (f.slide > 0 ? 4 : 0) | (f.ground ? 8 : 0) | (f.rl >= 0 ? 16 : 0) | (f.ads ? 32 : 0) | (f.sprinting ? 64 : 0) | (f.use ? 256 : 0) | (f.pk < -.3 ? 512 : 0) | (f.pk > .3 ? 1024 : 0), Object.keys(WEAPONS).indexOf(f.weapon)], i * 9));
+    for (let i = 0, o = 0; i < this.fighters.length; i++, o += 9) { const f = this.fighters[i], d = s.d; d[o] = f.r.x; d[o + 1] = f.r.y; d[o + 2] = f.r.z; d[o + 3] = f.yaw; d[o + 4] = f.pitch; d[o + 5] = Math.hypot(f.v.x, f.v.z); d[o + 6] = f.h; d[o + 7] = (f.alive ? 1 : 0) | (f.crouch ? 2 : 0) | (f.slide > 0 ? 4 : 0) | (f.ground ? 8 : 0) | (f.rl >= 0 ? 16 : 0) | (f.ads ? 32 : 0) | (f.sprinting ? 64 : 0) | (f.use ? 256 : 0) | (f.pk < -.3 ? 512 : 0) | (f.pk > .3 ? 1024 : 0); d[o + 8] = WAT[f.weapon]; }
   }
   sample(t) { let a = null, b = null; for (let k = 0; k < RING; k++) { const s = this.ring[(this.ri - k + RING) % RING]; if (s.t < 0) break; if (s.t <= t) { a = s; break; } b = s; } a ??= b; b ??= a; return a && { a, b, k: a === b ? 0 : clamp((t - a.t) / (b.t - a.t), 0, 1) }; }
   deadTick(dt) {
@@ -371,28 +400,32 @@ export class Game {
     const me = this.me, cam = this.cam, S = save.set; this.shake = Math.max(0, this.shake - dt * .11); this.land = (this.land || 0) * Math.exp(-9 * dt);
     const base = this.app.vfov(S.fov); let fov = base;
     if (this.view === 'cam') {
-      const s = this.sample(this.kt); if (!s) return; const { a, b, k } = s, ids = Object.keys(WEAPONS), L = (i, o) => a.d[i * 9 + o] + (b.d[i * 9 + o] - a.d[i * 9 + o]) * k;
+      const s = this.sample(this.kt); if (!s) return; const { a, b, k } = s, ids = WID, L = (i, o) => a.d[i * 9 + o] + (b.d[i * 9 + o] - a.d[i * 9 + o]) * k;
       this.fighters.forEach((f, i) => { const fl = a.d[i * 9 + 7], yaw = a.d[i * 9 + 3] + wrap(b.d[i * 9 + 3] - a.d[i * 9 + 3]) * k; const vis = !!(fl & 1); f.char.root.visible = vis && f !== this.killer;
         if (f === this.killer) { this.kpk = (this.kpk || 0) + ((fl & 1024 ? 1 : fl & 512 ? -1 : 0) - (this.kpk || 0)) * Math.min(1, dt * 12); cam.position.set(L(i, 0) + Math.cos(yaw) * this.kpk * .45, L(i, 1) + L(i, 6) - EYE, L(i, 2) - Math.sin(yaw) * this.kpk * .45); cam.rotation.set(L(i, 4), yaw, -this.kpk * .16); const sp = L(i, 5), gid = ids[a.d[i * 9 + 8]]; this.kads = clamp((this.kads || 0) + (fl & 32 ? dt : -dt) * 5, 0, 1); fov = base + (Math.max(34, WEAPONS[gid].zoom) - base) * this.kads; this.vm.update({ ads: !!(fl & 32) && !WEAPONS[gid].scope, sprint: !!(fl & 64), slide: false, speed: sp, ground: !!(fl & 8), dx: 0, dy: 0, reload: fl & 16 ? .4 : -1, lit: true }, dt); }
         else { f.char.setGun(ids[a.d[i * 9 + 8]]); f.char.pose({ p: A.set(L(i, 0), L(i, 1), L(i, 2)), yaw, pitch: L(i, 4), speed: L(i, 5), crouch: fl & 2, slide: fl & 4, ground: fl & 8, reload: fl & 16, pk: fl & 1024 ? 1 : fl & 512 ? -1 : 0 }, dt); } });
       this.scoped = false; this.setFov(fov); return;
     }
-    for (const f of this.fighters) { if (f.me) continue; const c = f.char; if (c.dead) { if (!c.tickBreak(dt)) c.root.visible = false; } else if (f.alive) c.pose({ p: A.set(f.p.x, f.p.y - f.stepY, f.p.z), yaw: f.yaw, pitch: f.pitch, speed: Math.hypot(f.v.x, f.v.z), crouch: f.crouch, slide: f.slide > 0, ground: f.ground, reload: f.rl >= 0 || !!f.use, pk: f.pk * f.pkL * 2 }, dt); if (f.mount || f.civ) c.gun.visible = false; else if (!c.hid) c.gun.visible = true; }
-    if (this.view === 'spec') { const m = this.mate; this.scoped = false; this.setFov(base); if (!m) { cam.rotation.set(-.35, cam.rotation.y + dt * .06, 0); return; } this.sy = this.sy === undefined ? m.yaw : this.sy + wrap(m.yaw - this.sy) * Math.min(1, dt * 7); this.spx = (this.spx || 0) + (m.pitch * .6 - (this.spx || 0)) * Math.min(1, dt * 6); A.set(m.p.x, m.p.y - m.stepY + m.h - .12, m.p.z); D.set(Math.sin(this.sy) * .93 + Math.cos(this.sy) * .3, .2, Math.cos(this.sy) * .93 - Math.sin(this.sy) * .3).normalize(); cam.position.copy(A).addScaledVector(D, Math.max(.35, Math.min(2.7, this.world.ray(A, D, 3).t - .25))); cam.rotation.set(this.spx - .1, this.sy, 0); return; }
-    if (this.view === 'down') { const k = Math.min(1, this.deadT * 2.4), e = k * k; cam.position.set(me.p.x, me.p.y - me.stepY + this.eyeY * (1 - e) + .3 * e, me.p.z); cam.rotation.set(me.pitch * (1 - e) + .1 * e, me.yaw, .9 * e); this.scoped = false; this.setFov(base); return; }
+    for (const f of this.fighters) { if (f.me) continue; const c = f.char; if (c.dead) { if (!c.tickBreak(dt)) c.root.visible = false; } else if (f.alive) c.pose({ p: A.copy(f.r), yaw: f.yaw, pitch: f.pitch, speed: Math.hypot(f.v.x, f.v.z), crouch: f.crouch, slide: f.slide > 0, ground: f.ground, reload: f.rl >= 0 || !!f.use, pk: f.pk * f.pkL * 2 }, dt); if (f.mount || f.civ) c.gun.visible = false; else if (!c.hid) c.gun.visible = true; }
+    if (this.view === 'spec') { const m = this.mate; this.scoped = false; this.setFov(base); if (!m) { cam.rotation.set(-.35, cam.rotation.y + dt * .06, 0); return; } this.sy = this.sy === undefined ? m.yaw : this.sy + wrap(m.yaw - this.sy) * Math.min(1, dt * 7); this.spx = (this.spx || 0) + (m.pitch * .6 - (this.spx || 0)) * Math.min(1, dt * 6); A.set(m.r.x, m.r.y + m.h - .12, m.r.z); D.set(Math.sin(this.sy) * .93 + Math.cos(this.sy) * .3, .2, Math.cos(this.sy) * .93 - Math.sin(this.sy) * .3).normalize(); cam.position.copy(A).addScaledVector(D, Math.max(.35, Math.min(2.7, this.world.ray(A, D, 3).t - .25))); cam.rotation.set(this.spx - .1, this.sy, 0); return; }
+    if (this.view === 'down') { const k = Math.min(1, this.deadT * 2.4), e = k * k; cam.position.set(me.r.x, me.r.y + this.eyeY * (1 - e) + .3 * e, me.r.z); cam.rotation.set(me.pitch * (1 - e) + .1 * e, me.yaw, .9 * e); this.scoped = false; this.setFov(base); return; }
     for (const e of this.guns) e.tick(dt, cam.position);
     // eigen ogen
     if (me.mount) { const e = me.mount; this.ads = clamp((this.ads || 0) + (me.ads ? dt : -dt) * 6, 0, 1); if (this.rec > 0) { const r = Math.min(this.rec, dt * (.05 + this.rec * 5) * (me.trigger ? .25 : 1)); this.rec -= r; me.pitch -= r * .75; } [me.yaw, me.pitch] = e.point(me.yaw, me.pitch); e.yaw = e.ty; e.pitch = e.tp; e.tick(0, cam.position); e.eye(cam.position); const z = this.ads; if (z < 1) cam.position.y += .045 * (1 - z); const j = () => (Math.random() - .5) * this.shake * .8; cam.rotation.set(me.pitch + j() - .02 * (1 - z), me.yaw + j(), 0); this.setFov(base + (base * .62 - base) * z * z * (3 - 2 * z)); this.scoped = ''; this.lit = true; if (this.dot) this.dot.visible = false; this.lt = (this.lt || 0) - dt; if (this.lt <= 0) { this.lt = .14; me.dir(D); e.from(A); const W = this.world.ray(A, D, 90), h = this.trace(A, D, W.t, me); this.aimed = h && !this.hazy(A, h.f.p) ? h.f : null; if (this.aimed) this.aimed.spotted = Math.max(this.aimed.spotted, .4); snd.inside(this.world.roofed(me.p)); } this.white = Math.max(0, this.white - dt * (this.white > .6 ? .42 : .3)); return; }
-    const w = WEAPONS[me.weapon]; this.ads = clamp((this.ads || 0) + (me.ads ? dt : -dt) / w.adsT, 0, 1); const e = this.ads * this.ads * (3 - 2 * this.ads);
+    const w = me.w; this.ads = clamp((this.ads || 0) + (me.ads ? dt : -dt) / w.adsT, 0, 1); const e = this.ads * this.ads * (3 - 2 * this.ads);
     if (this.rec > 0) { const r = Math.min(this.rec, dt * (.05 + this.rec * 5) * (me.trigger ? .25 : 1)); this.rec -= r; me.pitch -= r * .75; }
-    this.eyeY += (me.eyeH() - this.eyeY) * Math.min(1, dt * 18); const sp = Math.hypot(me.v.x, me.v.z), bt = me.gait * Math.PI, bob = me.ground && !me.slide ? Math.min(1, sp / RUN) * (1 - e * .8) : 0;
+    this.eyeY += (me.eyeH() - this.eyeY) * Math.min(1, dt * 18); const sp = Math.hypot(me.v.x, me.v.z), bt = me.rg * Math.PI, bob = me.ground && !me.slide ? Math.min(1, sp / RUN) * (1 - e * .8) : 0;
     const bc = S.cam ? 1 : 0, str = (me.v.x * Math.cos(me.yaw) - me.v.z * Math.sin(me.yaw)) / RUN, side = (me.slide > 0 ? .07 : 0) - bc * str * .035; this.lean += (side - this.lean) * Math.min(1, dt * 10); const sh = this.shake, j = () => (Math.random() - .5) * sh;
-    cam.position.set(me.p.x + me.ox, me.p.y - me.stepY + this.eyeY - this.land + Math.abs(Math.cos(bt)) * (.026 + bc * .016) * bob - Math.abs(me.pk) * .05, me.p.z + me.oz); cam.rotation.set(clamp(me.pitch + j() + bc * Math.cos(bt * 2) * .0026 * bob * (1 - e), -1.55, 1.55), me.yaw + j() + bc * Math.sin(bt) * .0034 * bob * (1 - e), this.lean - me.pk * .16 + j() + Math.sin(bt) * (.004 + bc * .006) * bob);
+    cam.position.set(me.r.x + me.ox, me.r.y + this.eyeY - this.land + Math.abs(Math.cos(bt)) * (.026 + bc * .016) * bob - Math.abs(me.pk) * .05, me.r.z + me.oz); cam.rotation.set(clamp(me.pitch + j() + bc * Math.cos(bt * 2) * .0026 * bob * (1 - e), -1.55, 1.55), me.yaw + j() + bc * Math.sin(bt) * .0034 * bob * (1 - e), this.lean - me.pk * .16 + j() + Math.sin(bt) * (.004 + bc * .006) * bob);
     const spFov = me.sprinting || me.slide > 0 ? 5 : 0; this.sf = (this.sf || 0) + (spFov - (this.sf || 0)) * Math.min(1, dt * 8);
     const zm = this.vm.def?.zoom; fov = base + this.sf + ((zm === 'x6' ? 12.4 : zm ? 24.4 : base * (w.scope ? 54 : w.zoom) / 70) - base) * e; this.setFov(fov);
     this.lt = (this.lt || 0) - dt; if (this.lt <= 0) { this.lt = .14; me.eye(A); this.lit = this.world.ray(A, this.world.sunDir, 80).t >= 79; me.dir(D); const W = this.world.ray(A, D, 90), h = this.trace(A, D, W.t, me); this.aimed = h && !this.hazy(A, h.f.p) ? h.f : null; snd.inside(this.world.roofed(A)); if (me.hp < 30 && me.alive && (this.hb = (this.hb || 0) + 1) % 6 === 0) snd.play('heart', .5 * (1 - me.hp / 40)); if (this.aimed) this.aimed.spotted = Math.max(this.aimed.spotted, .4); }
     this.scoped = zm && this.ads > .82 ? zm : '';
-    this.vm.update({ ads: me.ads, sprint: me.sprinting, slide: me.slide > 0, speed: sp, ground: me.ground, dx: this.ldx || 0, dy: this.ldy || 0, reload: me.rl < 0 ? -1 : me.rl / w.reload, lit: this.lit, use: me.use, gait: me.gait * Math.PI, vy: me.v.y, empty: me.ammo === 0, ammo: me.ammo, rain: this.world.weather?.group.visible === false ? 0 : this.world.rain, lit2: this.world.roofed(cam.position) ? 0 : 1 }, dt); this.laser(me); this.white = Math.max(0, this.white - dt * (this.white > .6 ? .42 : .3));
+    this.vm.update({ ads: me.ads, sprint: me.sprinting, slide: me.slide > 0, speed: sp, ground: me.ground, dx: this.ldx || 0, dy: this.ldy || 0, reload: me.rl < 0 ? -1 : me.rl / w.reload, lit: this.lit, use: me.use, gait: me.rg * Math.PI, vy: me.v.y, empty: me.ammo === 0, ammo: me.ammo, rain: this.world.weather?.group.visible === false ? 0 : this.world.rain, lit2: this.world.roofed(cam.position) ? 0 : 1 }, dt); this.laser(me); this.white = Math.max(0, this.white - dt * (this.white > .6 ? .42 : .3));
+  }
+  // the flashlight shines from the weapon, a little to the left, on what lies ahead
+  torch(dt) {
+    const L = this.spot; if (!L) return; const vm = this.vm, on = vm.torch && vm.torchOn && this.view === 'me' && this.me.alive && !this.me.mount, to = on ? 1 : 0; this.tk = (this.tk || 0) + (to - (this.tk || 0)) * Math.min(1, dt * 26); L.intensity = this.tk < .01 ? 0 : 62 * this.tk; if (!L.intensity) return; L.color.set(vm.torch || '#fff'); const c = this.cam; LQ.setFromEuler(LE.set(vm.devX || 0, vm.devY || 0, 0)); D.set(0, 0, -1).applyQuaternion(LQ).applyQuaternion(c.quaternion); L.position.set(-.05, -.12, 0).applyQuaternion(c.quaternion).add(c.position); L.target.position.copy(c.position).addScaledVector(D, 12); L.target.updateMatrixWorld();
   }
   // the dot of the laser lies where the weapon points, on a wall or on a person
   laser(me) {

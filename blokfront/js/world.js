@@ -277,7 +277,7 @@ export class World {
   }
   tick(dt, cam) { this.lightning(dt);
     this.time = (this.time || 0) + dt; land.uTime.value = this.time % 600; this.sky(dt, cam); land.uRain.value = this.weather?.group.visible === false ? 0 : this.rain || 0; const F = Math.sin(this.time * 23) * Math.sin(this.time * 7.3) * Math.sin(this.time * 3.1); flick.value = F > .32 ? .12 : 1; this.weather?.update(dt, cam, this.rain, this.gust); this.sunS.position.copy(cam).addScaledVector(this.sunDir, 170); const seen = this.ray(cam, this.sunDir, 90).t >= 89 ? 1 : 0; this.sunS.material.opacity += (seen - this.sunS.material.opacity) * Math.min(1, dt * 9);
-    const p = this.dust.geometry.attributes.position; if (!this.low && (this.odd = !this.odd)) { dt *= 2; for (let i = 0; i < p.count; i++) { p.array[i * 3] += Math.sin(this.time * .4 + i) * dt * .12 + dt * .05; p.array[i * 3 + 1] += Math.cos(this.time * .3 + i * 2) * dt * .05; if (p.array[i * 3] > this.half) p.array[i * 3] = -this.half; } p.needsUpdate = true; }
+    const p = this.dust.geometry.attributes.position; if (!this.low && (this.odd = !this.odd)) { dt *= 2; const A = p.array, t = this.time, H = this.half; for (let i = 0, j = 0; j < A.length; i++, j += 3) { const x = A[j] + Math.sin(t * .4 + i) * dt * .12 + dt * .05; A[j] = x > H ? -H : x; A[j + 1] += Math.cos(t * .3 + i * 2) * dt * .05; } p.needsUpdate = true; }
   }
   // weather in motion: gusts and showers swell and fade, and drive trees, rain, wet ground and sound together
   sky(dt, cam) {
@@ -286,7 +286,7 @@ export class World {
     if ((this.st = (this.st || 0) - dt) <= 0) { this.st = .25; snd.weather(this.weather?.group.visible === false ? 0 : r, (m.wind ?? .5) * (.3 + .7 * g), this.roofed(cam)); }
   }
   // far away details are switched off; checked a few times a second
-  detail(cam) { for (const o of this.group.children) { const R = o.userData.range, L = o.userData.lod; if (!R && !L) continue; const d = o.userData.mid.distanceTo(cam); o.visible = (!R || d < R) && (!L || (d > L[0]) === !!L[1]); } }
+  detail(cam, far = 1) { for (const o of this.group.children) { const R = o.userData.range, L = o.userData.lod; if (!R && !L) continue; const d = o.userData.mid.distanceTo(cam) / far; o.visible = (!R || d < R) && (!L || (d > L[0]) === !!L[1]); } }
   setLow(low) { if (this.low === low) return; this.low = low; this.group.traverse(o => { if (o.userData.tex) o.material = surface(o.userData.tex, low); }); this.hemi.intensity = this.map.light.hemi * (low ? 1 : .16); this.lit0 = null; }
 
   dispose() { this.group.traverse(o => { if (o.userData.keep && o.isInstancedMesh) { const g = o.geometry; g.index = null; for (const k of Object.keys(g.attributes)) if (k !== 'iOpen' && k !== 'iLum') g.deleteAttribute(k); g.dispose(); } if (o.geometry && !o.userData.keep && !o.isSprite) o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); }); this.dome.dispose(); this.sunS.material.map.dispose(); this.sunS.material.dispose(); this.dust.material.dispose(); this.weather?.dispose(); this.pud?.dispose(); this.lampT?.dispose(); this.sun.shadow.map?.dispose(); freeTextures(); }
@@ -324,7 +324,8 @@ export class World {
     const ok = new Uint8Array(n), good = [];
     for (let i = 0; i < n; i++) if (f[i] && b[i]) { ok[i] = 1; good.push(i); }
     for (let c = 0; c < at.length; c++) at[c] = at[c].filter(i => ok[i]);
-    this.nav = { X, Y, Z, E, N, at, n, ok, good, g: new Float32Array(n), from: new Int32Array(n), mark: new Int32Array(n), run: 0 };
+    const at0 = new Int32Array(n + 1), m = E.reduce((q, e) => q + e.length / 2, 0), to0 = new Int32Array(m), cost = new Float32Array(m); for (let i = 0, k = 0; i < n; i++) { at0[i] = k; for (let q = 0; q < E[i].length; q += 2) { to0[k] = E[i][q]; cost[k++] = E[i][q + 1]; } at0[i + 1] = k; }
+    this.nav = { X: Float32Array.from(X), Y: Float32Array.from(Y), Z: Float32Array.from(Z), E, N, at, n, ok, good, at0, to0, cost, g: new Float32Array(n), from: new Int32Array(n), mark: new Int32Array(n), run: 0 };
   }
   _near(at, X, Y, Z, N, x, y, z) {
     const H = this.half, ci = Math.floor(x + H), cj = Math.floor(z + H);
@@ -340,19 +341,16 @@ export class World {
   }
   near(p) { const n = this.nav; return this._near(n.at, n.X, n.Y, n.Z, n.N, p.x, p.y, p.z); }
   node(i) { const n = this.nav; return new THREE.Vector3(n.X[i], n.Y[i], n.Z[i]); }
+  // shortest way over the net. Everything lives in fixed arrays, so a search leaves nothing behind to clean up
   path(from, to) {
-    const n = this.nav, a = this.near(from), b = typeof to === 'number' ? to : this.near(to), run = ++n.run, { X, Y, Z, E, g, mark } = n;
-    const h = i => Math.hypot(X[i] - X[b], Z[i] - Z[b]) + Math.abs(Y[i] - Y[b]) * .5;
-    const heap = [], F = [];
-    const push = (i, f) => { let k = heap.length; heap.push(i); F.push(f); while (k) { const p = k - 1 >> 1; if (F[p] <= F[k]) break; swap(p, k); k = p; } };
-    const swap = (p, k) => { [heap[p], heap[k]] = [heap[k], heap[p]]; [F[p], F[k]] = [F[k], F[p]]; };
-    const pop = () => { const r = heap[0], l = heap.pop(), lf = F.pop(); if (heap.length) { heap[0] = l; F[0] = lf; let k = 0; for (;;) { let c = 2 * k + 1; if (c >= heap.length) break; if (c + 1 < heap.length && F[c + 1] < F[c]) c++; if (F[k] <= F[c]) break; swap(k, c); k = c; } } return r; };
-    g[a] = 0; mark[a] = run; n.from[a] = -1; push(a, h(a));
-    while (heap.length) {
-      const c = pop();
-      if (c === b) { const out = []; for (let k = b; k >= 0; k = n.from[k]) out.push(k); return out.reverse(); }
-      const e = E[c];
-      for (let k = 0; k < e.length; k += 2) { const q = e[k]; if (!n.ok[q]) continue; const w = g[c] + e[k + 1]; if (mark[q] !== run || w < g[q] - 1e-4) { mark[q] = run; g[q] = w; n.from[q] = c; push(q, w + h(q)); } }
+    const n = this.nav, a = this.near(from), b = typeof to === 'number' ? to : this.near(to), run = ++n.run, { X, Y, Z, g, mark, at0, to0, cost, ok, from: prev } = n, H = n.heap ||= new Int32Array(n.n * 8 + 64), F = n.key ||= new Float32Array(n.n * 8 + 64), bx = X[b], by = Y[b], bz = Z[b]; let size = 0;
+    const far = i => { const dx = X[i] - bx, dz = Z[i] - bz; return Math.sqrt(dx * dx + dz * dz) + Math.abs(Y[i] - by) * .5; };
+    const push = (i, f) => { if (size >= H.length) return; let k = size++; while (k) { const p = k - 1 >> 1; if (F[p] <= f) break; H[k] = H[p]; F[k] = F[p]; k = p; } H[k] = i; F[k] = f; };
+    g[a] = 0; mark[a] = run; prev[a] = -1; push(a, far(a));
+    while (size) {
+      const c = H[0]; size--; if (size) { const l = H[size], lf = F[size]; let k = 0; for (;;) { let q = 2 * k + 1; if (q >= size) break; if (q + 1 < size && F[q + 1] < F[q]) q++; if (lf <= F[q]) break; H[k] = H[q]; F[k] = F[q]; k = q; } H[k] = l; F[k] = lf; }
+      if (c === b) { let m = 0; for (let k = b; k >= 0; k = prev[k]) m++; const out = new Array(m); for (let k = b; k >= 0; k = prev[k]) out[--m] = k; return out; }
+      const gc = g[c]; for (let k = at0[c], e = at0[c + 1]; k < e; k++) { const q = to0[k]; if (!ok[q]) continue; const w = gc + cost[k]; if (mark[q] !== run || w < g[q] - 1e-4) { mark[q] = run; g[q] = w; prev[q] = c; push(q, w + far(q)); } }
     }
     return [];
   }

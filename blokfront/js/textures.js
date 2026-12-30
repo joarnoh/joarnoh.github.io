@@ -18,7 +18,7 @@ function normalFrom(h, k) {
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const dx = (at(x + 1, y) - at(x - 1, y)) * k, dy = (at(x, y - 1) - at(x, y + 1)) * k, l = Math.hypot(dx, dy, 128), o = ((n - 1 - y) * n + x) * 4; N[o] = 128 - dx / l * 127; N[o + 1] = 128 - dy / l * 127; N[o + 2] = 128 / l * 127 + 128; N[o + 3] = 255; }
   const t = new THREE.DataTexture(N, n, n); t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; return wrap(t);
 }
-function wrap(t) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = detail.sharp ? 12 : 6; t.needsUpdate = true; return t; }
+function wrap(t) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = detail.tex === 'low' ? 2 : detail.tex === 'high' ? 16 : detail.sharp ? 12 : 6; t.needsUpdate = true; return t; }
 // teken op kleur- en hoogtecanvas tegelijk, ook over de rand zodat de tegel naadloos is
 function pair(n, fn) { const a = canvas(n), b = canvas(n), g = a.getContext('2d', { willReadFrequently: true }), h = b.getContext('2d', { willReadFrequently: true }); fn(g, h, n); return [a, b]; }
 function tint(g, n, N, lo, hi) { const im = g.getImageData(0, 0, n, n), d = im.data; for (let i = 0; i < n * n; i++) { const k = lo + (hi - lo) * N[i]; d[i * 4] *= k; d[i * 4 + 1] *= k; d[i * 4 + 2] *= k; } g.putImageData(im, 0, 0); }
@@ -128,8 +128,11 @@ MAKE.stud = MAKE.plain;
 export const scaleOf = k => MAKE[k] ? MAKE[k][4] : 1;
 const tex = {}, mats = {};
 // sharp: finer board texture, lamps: light of the lamps worked out for every dot on the screen; both only where the video card can carry it
-export const detail = { sharp: false, lamps: false };
-function maps(k) { if (tex[k]) return tex[k]; const [n0, str, rough, fn, , wet] = MAKE[k], n = k === 'osb' && detail.sharp ? 2048 : n0; const [a, b] = pair(n, fn), map = wrap(new THREE.CanvasTexture(a)); map.colorSpace = THREE.SRGBColorSpace; let wetMap = null; if (wet) { const d = b.getContext('2d').getImageData(0, 0, n, n).data, W = new Uint8Array(n * n * 4); for (let i = 0; i < n * n; i++) { const v = Math.max(0, Math.min(1, (d[i * 4] / 255 - wet[0]) / (wet[1] - wet[0]))), o = ((n - 1 - (i / n | 0)) * n + i % n) * 4; W[o] = W[o + 2] = W[o + 3] = 255; W[o + 1] = wet.length > 2 ? wet[2] + v * (wet[3] - wet[2]) : 46 + v * 185; } wetMap = new THREE.DataTexture(W, n, n); wetMap.generateMipmaps = true; wetMap.minFilter = THREE.LinearMipmapLinearFilter; wetMap.magFilter = THREE.LinearFilter; wrap(wetMap); }
+export const detail = { sharp: false, lamps: false, tex: 'auto' };
+const half = c => { const d = canvas(c.width / 2); d.getContext('2d', { willReadFrequently: true }).drawImage(c, 0, 0, d.width, d.width); return d; };
+// another texture quality: forget what was drawn, the next map makes it again
+export function resetTextures() { for (const k in mats) if (mats[k].map) { mats[k].dispose(); delete mats[k]; } freeTextures(); for (const k in tex) delete tex[k]; }
+function maps(k) { if (tex[k]) return tex[k]; const [n0, str, rough, fn, , wet] = MAKE[k], n1 = k === 'osb' && (detail.sharp && detail.tex === 'auto' || detail.tex === 'high') ? 2048 : n0, small = detail.tex === 'low', two = pair(n1, fn), n = small ? n1 / 2 : n1, [a, b] = small ? two.map(half) : two, map = wrap(new THREE.CanvasTexture(a)); map.colorSpace = THREE.SRGBColorSpace; let wetMap = null; if (wet) { const d = b.getContext('2d').getImageData(0, 0, n, n).data, W = new Uint8Array(n * n * 4); for (let i = 0; i < n * n; i++) { const v = Math.max(0, Math.min(1, (d[i * 4] / 255 - wet[0]) / (wet[1] - wet[0]))), o = ((n - 1 - (i / n | 0)) * n + i % n) * 4; W[o] = W[o + 2] = W[o + 3] = 255; W[o + 1] = wet.length > 2 ? wet[2] + v * (wet[3] - wet[2]) : 46 + v * 185; } wetMap = new THREE.DataTexture(W, n, n); wetMap.generateMipmaps = true; wetMap.minFilter = THREE.LinearMipmapLinearFilter; wetMap.magFilter = THREE.LinearFilter; wrap(wetMap); }
   return tex[k] = { map, normalMap: normalFrom(b, str), rough, wetMap }; }
 export const flick = { value: 1 };
 // One set of rules for every surface, so ground, walls and objects run into each other: large stains, earth, sand or snow

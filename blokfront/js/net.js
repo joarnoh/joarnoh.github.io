@@ -1,5 +1,6 @@
 // Samen spelen met een uitnodigingscode. Iedereen stuurt zijn eigen speler; de host doet de bots, tijd en stand.
 // Alles gaat via "aanwezigheid" (laatste stand telt). Losse gebeurtenissen reizen mee met een volgnummer.
+import { hushed } from './parts.js';
 import { WEAPONS, MODES, LEVELS, OUTFITS, GUNSKINS, BOT_NAMES, PRIMARIES, SIZE, USE } from './config.js';
 import { cfgOf, rosterOf } from './raid.js';
 import { MAP_IDS } from './maps.js';
@@ -57,7 +58,8 @@ export class Net {
     if (!host) { const t = performance.now(); while (this.link === link && !this.host && performance.now() - t < 6000) await new Promise(r => setTimeout(r, 150)); if (this.link === link && !this.host) { this.leave(); throw new Error('geen kamer'); } }
   }
   leave() { if (!this.on) return; this.on = false; this.link.set({ h: null, m: null, s: null, b: null }); this.link.leave(); this.link = null; this.match = null; this.peers = []; }
-  hello() { if (this.on) this.link.set({ n: clean(save.name), o: save.outfit, w: save.weapon, k: save.gunskin, t: this.team ?? null, ...(this.isHost ? { h: 1, L: [cfgOf(save.last).map, save.last.mode] } : {}) }); }
+  quiet(peer, w) { const q = this.peers.find(p => p.peer === peer)?.presence?.q; return typeof q === 'string' && q.split(',').includes(w); }
+  hello() { if (this.on) this.link.set({ n: clean(save.name), o: save.outfit, w: save.weapon, k: save.gunskin, q: [save.weapon, 'klik'].filter(w => hushed(w, save.att[w])).join(), t: this.team ?? null, ...(this.isHost ? { h: 1, L: [cfgOf(save.last).map, save.last.mode] } : {}) }); }
   setTeam(t) { this.team = t; this.hello(); this.app.menu.room(); }
 
   receive(peers, updated, joined) {

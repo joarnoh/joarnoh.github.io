@@ -1,5 +1,6 @@
 // Where every hand goes on every weapon, and how a reload runs. Sizes in weapon space before scaling: x right, y up, f forward.
 import { grasp, solidOf, OPEN, FLAT } from './hands.js';
+import { foreOf } from './parts.js';
 const TRIG = { // things the hands close around: [x, y, f, half sizes, pitch, rounding]
   wesp: { grip: [0, -.060, -.018, .0155, .052, .0215, .34, .007], trig: [0, -.024, .053], fore: [[0, .043, .26, .0265, .0335, .1, 0, .006]], mag: [[0, -.100, .1285, .0118, .078, .0290, -.2, .003], [0, -.186, .148, .0135, .006, .032, -.34, .002]] },
   kestrel: { grip: [0, -.060, -.018, .0155, .052, .0215, .34, .007], trig: [0, -.024, .053], fore: [[0, .044, .28, .0225, .036, .12, 0, .006]], mag: [[0, -.100, .1285, .0118, .078, .0290, -.2, .003], [0, -.186, .148, .0135, .006, .032, -.34, .002]] },
@@ -13,8 +14,8 @@ const TRIG = { // things the hands close around: [x, y, f, half sizes, pitch, ro
   klik: { grip: [0, -.050, -.042, .0136, .050, .0245, .26, .008], trig: [0, -.008, .029], fore: [], mag: [[0, -.047, -.045, .0102, .050, .0165, .31, .003], [0, -.1015, -.055, .0155, .005, .029, .2, .002]] },
 };
 const cache = {};
-export function grips(id, S) {
-  if (cache[id]) return cache[id]; const T = TRIG[id], P = {}, s = v => v.map(q => q * S), at = (x, y, f) => [x * S, y * S, -f * S];
+export function grips(id, S, below = 'none') {
+  const ck = id + (below === 'vert' || below === 'ang' ? below : ''); if (cache[ck]) return cache[ck]; const T = TRIG[id], P = {}, s = v => v.map(q => q * S), at = (x, y, f) => [x * S, y * S, -f * S];
   // right hand: the web high behind the grip, middle to little finger around it, index finger on the trigger
   const g = T.grip, a = g[6], ca = Math.cos(a), sa = Math.sin(a), ph = id === 'donder' || id === 'naald' ? .16 : .72, fw = [0, -sa, -ca], cp = Math.cos(ph), sp = Math.sin(ph), n = [-cp, sp * fw[1], sp * fw[2]], d = [sp, cp * fw[1], cp * fw[2]];
   const top = { klik: -.030, donder: -.050, naald: -.060, swallow: -.041, tokyo: -.041 }[id] ?? -.046, u = (top - g[1]) / ca, f0 = g[2] + u * sa, v = -g[5] * (ph < .5 ? .30 : .80), grip = solidOf([g, [T.trig[0], T.trig[1], T.trig[2], .0035, .013, .0045, 0, .002]], S), guard = solidOf([g, [T.trig[0], T.trig[1], T.trig[2], .0035, .013, .0045, 0, .002]], S);
@@ -44,7 +45,9 @@ export function grips(id, S) {
   }
   if (id === 'naald') P.K = grasp('right', at(.0815, .045, -.014), [-.93, -.36, 0], [-.10, .25, -.96], solidOf([[.0625, .040, -.012, .009, .0105, .0105, 0, .009]], S), { palm: [-.016, -.0120, -.100], th: [.8, 0], thMax: [1.2, .9, .8], start: { all: [.2, .3, .2] } });
   if (id === 'condor') P.K = grasp('right', at(.060, .0560, .060), [-.96, 0, -.28], [-.25, .20, -.95], solidOf([[.046, .0560, .060, .0055, .0078, .014, 0, .003]], S), { palm: [-.004, -.0115, -.098], th: [.7, 0], start: { all: [.25, .3, .2] }, max: { all: [1.1, 1.2, .8] } });
-  return cache[id] = P;
+  // a grip under the barrel: the left hand goes round it, or lies against its slope
+  if (ck !== id) { const [, , y, f] = foreOf(id); if (below === 'vert') P.L = grasp('left', at(-.0152, y - .046, f + .002), [.97, 0, -.24], [-.24, 0, -.97], solidOf([[0, y - .044, f, .0148, .040, .0155, 0, .013]], S), { th: [.75, 0], thMax: [.9, .8, .7] }); else P.L = grasp('left', at(.004, y - .0175, f + .004), [.22, .97, 0], [.80, 0, -.60], solidOf([...T.fore, [0, y - .009, f, .0142, .0085, .050, .10, .005]], S), { th: [.25, .1], thMax: [1, .9, .7] }); }
+  return cache[ck] = P;
 }
 /* ---- movements ---- */
 // hand: [time, grip, moves along with, offset, how far the fingers are open]; magazine: [time, x, y, z, tilt, roll] from its seat

@@ -1,5 +1,6 @@
 // Account and friends on the website: progress travels with you, friends see you online and can invite you to a room.
 // The password never leaves this device; only a key worked out from it is sent.
+import { pack, unpack } from './parts.js';
 import { save, store, reset } from './save.js';
 import { need, OUTFITS, GUNSKINS, WEAPONS, GEAR } from './config.js';
 import { SERVER } from './net.js';

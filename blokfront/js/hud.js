@@ -36,7 +36,7 @@ export class Hud {
   count(c) { const e = $('count'); e.textContent = c > 0 ? c : 'Start'; e.className = ''; void e.offsetWidth; e.className = 'go'; }
 
   update(g, dt) {
-    const m = g.me, w = WEAPONS[m.weapon], alive = m.alive;
+    const m = g.me, w = m.w, alive = m.alive;
     // tijd, stand en tussenstand
     this.set('timer', g.length === Infinity ? '∞' : clock(g.left)); this.cls('timer', 'low', g.left < 30);
     let a, b, txt;
@@ -50,7 +50,7 @@ export class Hud {
     const gk = mg ? 'mg' : m.weapon; if (this.gun !== gk) { this.gun = gk; $('ammoI').innerHTML = icon(mg ? 'anvil' : m.weapon); $('ammoW').textContent = mg ? 'Mounted HMG' : w.name + (w.auto ? ' Auto' : ' Semi'); this.cls('ammo', 'side', !!w.side); }
     this.set('nadeN', m.nades || 0); this.set('tNadeN', m.nades || 0); this.set('gearN', m.tacN || 0); this.set('tGearN', m.tacN || 0); this.sty('arB', 'transform', `scaleX(${(m.armor / 50).toFixed(2)})`); if (this.arm !== m.armor > 0) { this.arm = m.armor > 0; $('arB').parentNode.classList.toggle('on', this.arm); } this.sty('white', 'opacity', g.view === 'cam' ? '0' : Math.min(1, g.white * 1.25).toFixed(2)); if (g.mode.hill) this.zone(g, m);
     this.cls('reload', 'on', alive && !mg && (m.rl >= 0 || m.ammo === 0)); this.set('reloadT', m.rl >= 0 ? 'Reloading' : m.spare > 0 ? (input.touch ? 'Tap reload' : 'Press R to reload') : 'Out of ammo, switch weapon'); this.sty('reloadB', 'transform', `scaleX(${m.rl >= 0 ? (m.rl / w.reload).toFixed(2) : 0})`);
-    { const n = m.air || 0, k = (m.airK || 0) % 15; this.cls('air', 'on', !g.raid && !input.touch && alive); this.cls('air', 'ready', n > 0); this.set('airT', n ? n > 1 ? `Airstrike x${n}` : 'Airstrike' : `Airstrike ${k}/15`); this.sty('airB', 'transform', `scaleX(${n ? 1 : (k / 15).toFixed(2)})`); this.cls('tAir', 'on', n > 0 && !g.raid); }
+    { const n = m.air || 0, k = (m.airK || 0) % 15; this.cls('air', 'on', !g.raid && !input.touch && alive); this.cls('air', 'ready', n > 0); this.set('airT', n ? n > 1 ? `Airstrike x${n}` : 'Airstrike' : `Airstrike ${k}/15`); this.sty('airB', 'transform', `scaleX(${n ? 1 : (k / 15).toFixed(2)})`); this.cls('tAir', 'on', n > 0 && !g.raid); this.cls('tLight', 'on', !!g.vm.torch && alive && !mg); this.cls('tLight', 'lit', !!g.vm.torchOn); }
     // richtkruis
     const own = g.view === 'me' && alive, showX = own && (g.ads || 0) < .5 && !m.sprinting; this.cls('cross', 'on', showX);
     if (showX) { const s = w.spread * (.55 + Math.min(1, Math.hypot(m.v.x, m.v.z) / 5.4) * .7 + (m.ground ? 0 : .8) + m.bloom * .5 - (m.crouch ? .2 : 0)); this.sty('cross', '--gap', Math.round(Math.tan(Math.max(.004, s)) / Math.tan(g.cam.fov * Math.PI / 360) * innerHeight / 2) + 'px'); }

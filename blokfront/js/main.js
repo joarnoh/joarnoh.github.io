@@ -16,7 +16,7 @@ import { Net } from './net.js';
 import { Menu } from './menu.js';
 import * as inp from './input.js';
 import * as snd from './audio.js';
-import { detail } from './textures.js';
+import { detail, resetTextures } from './textures.js';
 import { getMap } from './maps.js';
 import { cfgOf } from './raid.js';
 const $ = id => document.getElementById(id);
@@ -24,6 +24,8 @@ const $ = id => document.getElementById(id);
 const TIPS = ['Peek around a corner to see more and show less of yourself.', 'Sprint, then crouch to slide behind cover.', 'Footsteps change with the ground. Listen before you turn a corner.', 'Smoke blocks the view of enemies too.', 'Aiming down the sight makes every shot more accurate.', 'Reload behind cover, never in a doorway.', 'A flashbang blinds you as well if you look at it.', 'Shots sound dull when there is a wall in between.', 'Dropped ammo packs also refill your equipment.'];
 // q = level, fx = glow, depth and shadows in corners, s = sharpness, eco = edges smoothed afterwards instead of by the card
 const RUNGS = [{ q: 'high', fx: 1, s: 1 }, { q: 'high', fx: 1, s: .82 }, { q: 'mid', fx: 1, s: 1, eco: 1 }, { q: 'mid', fx: 1, s: .85, eco: 1 }, { q: 'mid', fx: 0, s: .74, eco: 1 }, { q: 'mid', fx: 0, s: .62, eco: 1 }, { q: 'low', fx: 0, s: 1, tiny: 1 }];
+// what a level stands for; every part of it can be set apart in the settings
+const POST = { low: 0, mid: 2, high: 3 }, VIEW = { near: .62, normal: 1, far: 1.6 };
 const LOOK = { gain: [1, 1, 1], lift: [0, 0, 0], sat: 1, con: 1, ex: 1 };
 class App {
   constructor() {
@@ -31,9 +33,9 @@ class App {
     this.gl = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: true, powerPreference: 'high-performance' });
     const r = this.gl; r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.22; r.autoClear = false; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; r.shadowMap.autoUpdate = false; r.debug.checkShaderErrors = false; // asking for errors makes the browser wait for the video card
     this.scene = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(66, 1, .06, 220); this.cam.rotation.order = 'YXZ';
-    this.vm = new ViewModel(this.gl); this.vm.fit = id => this.vm.theirs ? {} : { ...save.att[id], shape: save.ret.s, color: save.ret.c }; this.show = new Showcase(this.gl); this.show.icons(save.gunskin); this.net = new Net(this); this.hud = new Hud(); this.game = new Game(this); this.scale = 1; this.slowT = 0; this.fastT = 0; this.frame = 0; this.paused = false; this.t = 0;
+    this.vm = new ViewModel(this.gl); this.vm.fit = id => this.vm.theirs ? {} : { ...save.att[id], shape: save.ret.s, color: save.ret.c }; this.show = new Showcase(this.gl); this.show.icons(save.gunskin, save.att); this.net = new Net(this); this.hud = new Hud(); this.game = new Game(this); this.scale = 1; this.slowT = 0; this.fastT = 0; this.frame = 0; this.paused = false; this.t = 0;
     inp.init(this.canvas, () => this.game.state !== 'menu' && this.game.state !== 'over' && !this.paused && !this.game.shown, soft => this.togglePause(soft));
-    detail.lamps = !this.touch() && this.gl.capabilities.maxAttributes >= 12; detail.sharp = !this.touch() && this.gl.capabilities.maxTextureSize >= 8192 && (navigator.deviceMemory || 8) >= 4;
+    detail.lamps = !this.touch() && this.gl.capabilities.maxAttributes >= 12; detail.tex = save.set.gTex; detail.sharp = !this.touch() && this.gl.capabilities.maxTextureSize >= 8192 && (navigator.deviceMemory || 8) >= 4;
     // nearest things first: what lies behind them then costs nothing any more
     this.gl.setOpaqueSort((a, b) => a.groupOrder - b.groupOrder || a.renderOrder - b.renderOrder || (Math.abs(a.z - b.z) > 1.5 ? a.z - b.z : a.material.id - b.material.id || a.z - b.z));
     this.auto = 'mid'; this.eco = this.tiny = this.noFx = false; // na init, anders is touch nog niet bekend
@@ -41,22 +43,27 @@ class App {
     this.menu = new Menu(this); this.size(); addEventListener('resize', () => this.size()); window.visualViewport?.addEventListener('resize', () => this.size());
     const un = () => snd.unlock(); for (const e of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) addEventListener(e, un, true);
     document.addEventListener('visibilitychange', () => { snd.suspend(document.hidden); if (document.hidden && this.playing()) this.pause(); });
-    this.canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); if (this.playing()) this.pause(); });
+    // the video card was taken away (driver reset, too little memory): everything on it is gone, so start again as soon as it is back
+    this.canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); this.lost = true; if (this.playing()) this.pause(); store(); snd.suspend(true); this.fail('The graphics card was reset. The game starts again by itself.'); });
+    this.canvas.addEventListener('webglcontextrestored', () => { try { const n = +(sessionStorage.getItem('breachyard.lost') || 0) + 1; sessionStorage.setItem('breachyard.lost', n); if (n > 1 && this.rung !== undefined && save.set.quality === 'auto') { this.rung = Math.min(RUNGS.length - 1, this.rung + 2); this.keepRung(); } } catch { /* no storage */ } setTimeout(() => location.reload(), 400); });
     this.menu.show('menu'); this.firstLoad();
     this.last = performance.now(); this.loop = this.loop.bind(this); requestAnimationFrame(this.loop);
   }
+  // something the player has to know, with a way out
+  fail(t) { let b = $('boot'); if (!b) { b = document.createElement('p'); b.id = 'boot'; document.body.append(b); } b.hidden = false; const r = document.createElement('button'); r.type = 'button'; r.className = 'go'; r.textContent = 'Reload'; r.onclick = () => location.reload(); b.replaceChildren(t + ' ', r); this.loader(null, false); }
   // ---- loading: the map is built in small steps, so the bar moves and nothing freezes
   progress(k) { $('loadB').style.transform = `scaleX(${k.toFixed(3)})`; $('loadP').textContent = Math.round(k * 100) + '%'; }
-  loader(id, on) { const L = $('load'); L.classList.toggle('on', on); L.setAttribute('aria-hidden', !on); if (on) { const m = getMap(id); $('loadM').textContent = m.name; $('loadD').textContent = m.desc; $('loadT').textContent = TIPS[Math.random() * TIPS.length | 0]; this.progress(0); } }
+  loader(id, on) { this.cover = !!on; const L = $('load'); L.classList.toggle('on', on); L.setAttribute('aria-hidden', !on); if (on) { const m = getMap(id); $('loadM').textContent = m.name; $('loadD').textContent = m.desc; $('loadT').textContent = TIPS[Math.random() * TIPS.length | 0]; this.progress(0); } }
   async load(id, show) {
-    if (this.game.world?.map.id === id) return true; if (this.job?.id === id) return this.job.p; const say = k => { if (this.job?.show) this.progress(k); };
+    if (this.game.world?.map.id === id && !this.game.world.stale) return true; if (this.job?.id === id) return this.job.p; const say = k => { if (this.job?.show) this.progress(k); };
     const job = this.job = { id, show }; job.p = (async () => { this.loading = true; const ok = await this.game.prepare(id, say); if (this.job === job) { this.job = null; this.loading = false; } return ok !== false; })(); return job.p;
   }
   // all operators and weapons once, spread over short steps
   async staff() { if (this.staffed) return; this.staffed = true; const W = Object.keys(WEAPONS), jobs = [...GEAR.map(k => () => gearGeo(k)), ...Object.keys(OUTFITS).flatMap(o => ['#2f78e6', '#e5432f', null].map(t => () => warmOutfit(o, t))), ...W.map(w => () => { gunGeo(w, 'staal'); worldGun(w, 'staal'); worldGun(w, 'zand'); })]; let t = performance.now(); for (const j of jobs) { j(); if (performance.now() - t > 20) { await new Promise(r => setTimeout(r, 0)); t = performance.now(); } } }
   // the weapons of this match in your own finish and with your own sights, so that switching never has to wait
-  async armoury() { const k = save.gunskin + JSON.stringify(save.att); if (this.armK === k) return; this.armK = k; let t = performance.now(); for (const w of Object.keys(WEAPONS)) for (const a of [save.att[w] || {}, {}]) { const G = gunGeo(w, save.gunskin, a.sight, a.laser); this.gl.initTexture(G.vol.t); this.gl.initTexture(G.text.material.map); grips(w, G.def.S); if (performance.now() - t > 20) { await new Promise(r => setTimeout(r, 0)); t = performance.now(); } } for (const q of ['frag', 'flash', 'smoke', 'med', 'plate']) this.vm.useItem({ k: q, t: .3 }, .01); this.vm.useItem(null, 0); }
-  async firstLoad() { const id = cfgOf(save.last).map; this.loader(id, true); if (this.job) this.job.show = true; try { await this.load(id, true); this.progress(1); await this.staff(); this.lobby(); await this.prime(); this.warm(); this.measure(); } finally { $('boot')?.remove(); this.loader(null, false); } this.ready = true; }
+  async armoury() { const k = save.gunskin + JSON.stringify(save.att); if (this.armK === k) return; this.armK = k; let t = performance.now(); for (const w of Object.keys(WEAPONS)) for (const a of [save.att[w] || {}, {}]) { const G = gunGeo(w, save.gunskin, a.sight, a.laser, a); this.gl.initTexture(G.vol.t); this.gl.initTexture(G.text.material.map); grips(w, G.def.S, a.grip); if (performance.now() - t > 20) { await new Promise(r => setTimeout(r, 0)); t = performance.now(); } } for (const q of ['frag', 'flash', 'smoke', 'med', 'plate']) this.vm.useItem({ k: q, t: .3 }, .01); this.vm.useItem(null, 0); }
+  async firstLoad() { const id = cfgOf(save.last).map; this.loader(id, true); if (this.job) this.job.show = true; try { await this.load(id, true); this.progress(1); await this.staff(); this.lobby(); await this.prime(); await this.rehearse(); this.warm(); this.measure(); $('boot')?.remove(); this.loader(null, false); this.ready = true; } catch (e) { console.error(e); this.fail('The game could not finish loading. Check your connection and try again.'); } }
+  async rehearse() { try { const w = this.game.rehearse(); let t = performance.now(); while (!w.next().done) if (performance.now() - t > 14) { await new Promise(r => setTimeout(r, 0)); t = performance.now(); } } catch (e) { console.error(e); } }
   async pickMap() { const id = cfgOf(save.last).map; $('menu').classList.add('busy'); const ok = await this.load(id); if (ok && cfgOf(save.last).map === id) { $('menu').classList.remove('busy'); if (this.game.state === 'menu') this.lobby(); } }
   // full screen as soon as a match starts, where the browser allows it
   fullscreen(on) { const d = document, r = d.documentElement, now = d.fullscreenElement || d.webkitFullscreenElement; try { if (on && !now) { const p = (r.requestFullscreen || r.webkitRequestFullscreen)?.call(r, { navigationUI: 'hide' }); p?.then?.(() => screen.orientation?.lock?.('landscape')?.catch?.(() => {}), () => {}); } else if (!on && now) (d.exitFullscreen || d.webkitExitFullscreen)?.call(d)?.catch?.(() => {}); } catch { /* not allowed here */ } }
@@ -71,17 +78,28 @@ class App {
   async prime() { if (!this.gl.getContext().getExtension('KHR_parallel_shader_compile')) return; try { if (this.fx) this.gl.setRenderTarget(this.post.main); const w = [this.gl.compileAsync(this.scene, this.cam)]; this.gl.setRenderTarget(null); w.push(this.gl.compileAsync(this.vm.scene, this.vm.cam)); await Promise.race([Promise.all(w), new Promise(r => setTimeout(r, 6000))]); } catch { /* then at the first picture */ } }
   touch() { return inp.input.touch; }
   quality() { return save.set.quality === 'auto' ? this.auto : save.set.quality; }
-  applyQuality() {
-    const q = this.quality(), touch = inp.input.touch, eco = !touch && this.eco && save.set.quality === 'auto', area = Math.sqrt(2.1e6 / Math.max(1, this.w * this.h)), most = Math.sqrt({ low: 1.6e6, mid: eco ? 1.45e6 : 2.6e6, high: 4.1e6 }[q] / Math.max(1, this.w * this.h)), // a phone screen is small and close to your eyes, so it needs many more dots per point than a monitor
-      dpr = touch ? Math.min(devicePixelRatio || 1, q === 'low' ? this.tiny ? 1.15 : 1.5 : Math.max(1.4, Math.min(q === 'high' ? 2.5 : 2.1, area * (q === 'high' ? 1.2 : 1)))) : Math.min(devicePixelRatio || 1, { low: 1, mid: 1.25, high: 2 }[q], Math.max(save.set.quality === 'high' ? 1 : eco ? .6 : .8, most)) * (q === 'low' ? this.tiny ? .65 : .85 : 1);
-    this.gl.setPixelRatio(dpr); this.gl.setSize(this.w, this.h, false);
-    this.game.world?.setLow(q === 'low'); this.fx = q !== 'low'; if (this.post) this.post.lite = !save.set.depth || !!this.noFx; if (this.fx) { this.post ||= new Post(this.gl); const b = this.gl.getDrawingBufferSize(new THREE.Vector2()); this.post.size(b.x, b.y, eco ? 0 : q === 'high' && dpr < 1.5 ? 4 : 2, q === 'high'); this.post.lite = !save.set.depth || !!this.noFx; } else this.post?.free();
-    // zachte schaduwranden alleen op hoog; op telefoons staat de zonschaduw vast en krijgen poppetjes een vlekschaduw
-    const live = this.live = q === 'high', type = live ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap; if (this.gl.shadowMap.type !== type) { this.gl.shadowMap.type = type; for (const sc of [this.scene, this.vm.scene, this.show.scene]) sc.traverse(o => { for (const m of [o.material].flat()) if (m) m.needsUpdate = true; }); }
-    this.vm.sun.castShadow = live; this.game.setLive(live); this.game.fx.lite = q !== 'high'; this.game.world?.weather?.show(save.set.weather); this.bake = true;
-    const s = this.game.world?.sun, sz = { low: 1024, mid: 2048, high: touch ? 2048 : 3072 }[q]; if (s && s.shadow.mapSize.x !== sz) { s.shadow.mapSize.set(sz, sz); s.shadow.map?.dispose(); s.shadow.map = null; } this.gl.shadowMap.needsUpdate = true;
+  // the level, with everything that was set by hand laid over it
+  gfx() {
+    const q = this.quality(), S = save.set, ultra = q === 'ultra', base = ultra ? 'high' : q, own = (v, a) => v === undefined || v === 'auto' ? a : v;
+    return this.G = { base, ultra, post: +own(S.gPost, POST[base]), shadow: +own(S.gShadow, ultra ? 3 : base === 'high' ? 2 : base === 'mid' ? 1 : 0), aa: own(S.gAA, 'auto'), rich: own(S.gFx, base === 'high' ? 'high' : 'low') === 'high', view: VIEW[own(S.gView, ultra ? 'far' : 'normal')] || 1, res: Math.max(.5, Math.min(1, S.res || 1)) };
   }
-  applySettings(k) { snd.volume(); if (k === 'depth') { this.noFx = false; if (this.post) this.post.lite = !save.set.depth; } if (k === 'quality') { this.noFx = false; this.locked = this.tiny = false; this.was = null; this.top = 1; this.scale = 1; this.eco = false; this.worst = -1; this.miss = 0; if (inp.input.touch) this.auto = 'mid'; else { try { localStorage.removeItem('breachyard.speed'); } catch { /* no storage */ } if (save.set.quality === 'auto') this.climb(this.guess()); } this.applyQuality(); } if (k === 'weather') this.applyQuality(); if (k === 'cam') $('lens').hidden = !save.set.cam; if (k === 'cross') document.documentElement.style.setProperty('--cross', save.set.cross); $('fps').hidden = !save.set.fps; }
+  applyQuality() {
+    const G = this.gfx(), q = G.base, touch = inp.input.touch, set = save.set.quality, eco = !touch && this.eco && set === 'auto', px = Math.max(1, this.w * this.h), area = Math.sqrt(2.1e6 / px), most = Math.sqrt((G.ultra ? 8.3e6 : { low: 1.6e6, mid: eco ? 1.45e6 : 2.6e6, high: 4.1e6 }[q]) / px), D = devicePixelRatio || 1; // a phone screen is small and close to your eyes, so it needs many more dots per point than a monitor
+    let dpr = touch ? Math.min(D, q === 'low' ? this.tiny ? 1.15 : 1.5 : G.ultra ? 3 : Math.max(1.4, Math.min(q === 'high' ? 2.5 : 2.1, area * (q === 'high' ? 1.2 : 1)))) : G.ultra ? Math.max(1, Math.min(Math.max(1.25, D), 2, most)) : Math.min(D, { low: 1, mid: 1.25, high: 2 }[q], Math.max(set === 'high' ? 1 : eco ? .6 : .8, most)) * (q === 'low' ? this.tiny ? .65 : .85 : 1);
+    this.fx = G.post > 0; if (!this.fx) dpr *= G.res; // with the image pipeline the resolution is set there, without making anything new
+    this.gl.setPixelRatio(dpr); this.gl.setSize(this.w, this.h, false); this.game.world?.setLow(q === 'low');
+    if (this.fx) { this.post ||= new Post(this.gl); const b = this.gl.getDrawingBufferSize(this.db ||= new THREE.Vector2()), s = G.aa === 'auto' ? eco ? 0 : q === 'high' && dpr < 1.5 ? 4 : 2 : { off: 0, fast: 0, x2: 2, x4: 4 }[G.aa]; this.post.noAA = G.aa === 'off'; this.post.size(b.x, b.y, s, G.post > 2, G.ultra); this.post.lite = this.plain(); } else this.post?.free();
+    // soft edges only on high; on phones the shadow of the sun stands still and people get a simple blob
+    const live = this.live = G.shadow > 1, type = live ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap; if (this.gl.shadowMap.type !== type) { this.gl.shadowMap.type = type; for (const sc of [this.scene, this.vm.scene, this.show.scene]) sc.traverse(o => { for (const m of [o.material].flat()) if (m) m.needsUpdate = true; }); }
+    this.vm.sun.castShadow = live; this.game.setLive(live); this.game.fx.lite = !G.rich; this.game.world?.weather?.show(save.set.weather); this.bake = true; this.game.world?.detail(this.cam.position, G.view);
+    const s = this.game.world?.sun, sz = [1024, 2048, touch ? 2048 : 3072, 4096][G.shadow]; if (s && s.shadow.mapSize.x !== sz) { s.shadow.mapSize.set(sz, sz); s.shadow.map?.dispose(); s.shadow.map = null; } this.gl.shadowMap.needsUpdate = true;
+  }
+  // no glow, depth or shafts: by choice, or because this device cannot carry them
+  plain() { return !save.set.depth || !!this.noFx || (this.G?.post ?? 3) < 2; }
+  applySettings(k) { snd.volume(); if (k === 'depth') { this.noFx = false; if (this.post) this.post.lite = this.plain(); } if (['gShadow', 'gAA', 'gPost', 'gFx', 'gView', 'res'].includes(k)) { this.applyQuality(); this.warmT = 1; } if (k === 'gTex') this.retexture(); if (k === 'cap') this.due = 0; if (k === 'quality') { for (const n of ['gShadow', 'gAA', 'gPost', 'gFx', 'gView']) save.set[n] = 'auto'; save.set.res = 1; store(); this.menu.fresh?.(); this.noFx = false; this.locked = this.tiny = false; this.was = null; this.top = 1; this.scale = 1; this.eco = false; this.worst = -1; this.miss = 0; if (inp.input.touch) this.auto = 'mid'; else { try { localStorage.removeItem('breachyard.speed'); } catch { /* no storage */ } if (save.set.quality === 'auto') this.climb(this.guess()); } this.applyQuality(); } if (k === 'weather') this.applyQuality(); if (k === 'cam') $('lens').hidden = !save.set.cam; if (k === 'cross') document.documentElement.style.setProperty('--cross', save.set.cross); $('fps').hidden = !save.set.fps; }
+  // texture quality: the map is drawn again, at once in the menu and otherwise after this match
+  async retexture() { if (detail.tex === save.set.gTex) return; detail.tex = save.set.gTex; if (this.renewing) return; if (this.game.world) this.game.world.stale = true; if (this.game.state !== 'menu') { this.hud.note('Texture quality changes after this match'); return; } await this.renew(); }
+  async renew() { if (!this.game.world?.stale || this.renewing) return; this.renewing = true; const id = this.game.world.map.id; this.loader(id, true); try { let t; do { t = detail.tex; this.game.world.stale = true; resetTextures(); const p = this.load(id, true); if (this.job) this.job.show = true; await p; } while (detail.tex !== t); if (this.game.state === 'menu') { this.lobby(); this.warm(); } } catch (e) { console.error(e); } finally { this.renewing = false; this.loader(null, false); } }
   vfov(f) { if (save.set.cam && this.fx) f += 3; const a = this.w / this.h; if (a >= 1.2) return f; const h = 2 * Math.atan(Math.tan(f * Math.PI / 360) * 1.2); return Math.min(92, 2 * Math.atan(Math.tan(Math.max(.46, h / 2 * (a < 1 ? .62 : .9))) / a) * 180 / Math.PI); }
   size() { const w = this.w = innerWidth, h = this.h = innerHeight; this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); this.vm.resize(w / h); this.applyQuality(); }
 
@@ -92,7 +110,7 @@ class App {
   // melding als de kamer wegvalt
   netLost(t) { const g = this.game; if (g.state !== 'menu') { this.paused = false; g.result = null; this.hud.hide(); inp.clear(); inp.unlockMouse(); g.toMenu(); this.toMenu(); } this.menu.room(t); this.menu.open('team'); }
   begin(cfg, then) {
-    snd.unlock(); snd.play('play'); inp.focus(); this.paused = false; inp.clear(); if (this.game.world?.map.id === cfg.map) { this.start(cfg); this.armoury(); then?.(); return; }
+    snd.unlock(); snd.play('play'); inp.focus(); this.paused = false; inp.clear(); if (this.game.world?.map.id === cfg.map && !this.game.world.stale) { this.start(cfg); this.armoury(); then?.(); return; }
     this.menu.show(null); this.hud.hide(); this.loader(cfg.map, true); if (this.job?.id === cfg.map) this.job.show = true;
     return this.load(cfg.map, true).then(() => this.staff()).then(() => this.armoury()).then(() => { this.start(cfg); then?.(); }).catch(e => { console.error(e); this.toMenu(); }).finally(() => { this.loading = false; this.loader(null, false); });
   }
@@ -102,12 +120,15 @@ class App {
   resume() { if (!this.paused) return; snd.play('ui'); inp.focus(); this.paused = false; inp.clear(); this.menu.show(null); inp.lock(); }
   quit() { const n = this.net; if (n.on && !n.isHost) { n.leave(); this.menu.room(); } this.paused = false; inp.clear(); inp.unlockMouse(); this.game.finish(true); }
   showResults(r) { this.hud.hide(); inp.clear(); inp.unlockMouse(); this.game.toMenu(); this.menu.result(r); this.avatar(); this.bake = true; }
-  toMenu() { if (this.game.state !== 'menu') return; snd.play('ui'); this.menu.show('menu'); this.menu.open(this.menu.tab); this.lobby(); }
+  toMenu() { if (this.game.state !== 'menu') return; snd.play('ui'); this.menu.show('menu'); this.menu.open(this.menu.tab); if (this.game.world?.stale) this.renew(); else this.lobby(); }
 
   /* ---------- lus ---------- */
   loop(now) {
-    requestAnimationFrame(this.loop); if (this.stop) return;
-    const raw = (now - this.last) / 1000; this.last = now; const T = this.steps ||= []; T.push(raw); if (T.length > 7) T.shift(); const mid = T.slice().sort((a, b) => a - b)[T.length >> 1], dt = Math.min(.05, Math.max(.001, Math.abs(raw - mid) < mid * .35 ? mid : raw)); // small hiccups of the timer are smoothed away
+    requestAnimationFrame(this.loop); if (this.stop || this.lost) return;
+    // a limit of your own, or a rest for the battery while nothing moves
+    const cap = this.paused && !this.net.on ? 20 : +save.set.cap || 0; this.goal = cap && this.playing() ? Math.max(1 / 60, 1 / cap) : 1 / 60; if (cap) { if (now < (this.due || 0) - 1.5) return; this.due = Math.max((this.due || now) + 1000 / cap, now); }
+    const raw = (now - this.last) / 1000; this.last = now; const T = this.steps ||= new Float64Array(7), U = this.sorted ||= new Float64Array(7); T[this.sn = ((this.sn || 0) + 1) % 7] = raw; U.set(T); U.sort(); const mid = U[3], dt = Math.min(.05, Math.max(.001, Math.abs(raw - mid) < mid * .35 ? mid : raw)); // small hiccups of the timer are smoothed away
+    if (this.cover) { this.t += dt; this.net.tick(dt); return; } // nobody can see the map behind the loading screen: leave all the time to the loading
     this.step(dt); this.render(); this.tune(raw);
   }
   step(dt) {
@@ -124,12 +145,12 @@ class App {
   }
   render(all) {
     if (!this.game.world || !this.doll && this.game.state === 'menu') return;
-    if (!all && this.frame % 12 === 0) this.game.world.detail(this.cam.position); this.game.cull(this.cam, this.live);
-    const g = this.game, r = this.gl; this.frame++; const q = this.quality(); const still = this.still ||= new StillShadow(r), draw = this.bake || this.live && !this.paused && (this.avg < .0125 || this.frame % 2 === 0); if (this.live) { if (draw) still.before(this.game.world, this.scene, this.bake); } else still.off(this.scene); if (draw) { r.shadowMap.needsUpdate = true; this.bake = false; }
+    if (!all && this.frame % 12 === 0) this.game.world.detail(this.cam.position, this.G?.view); this.game.cull(this.cam, this.live);
+    const g = this.game, r = this.gl; this.frame++; const still = this.still ||= new StillShadow(r), draw = this.bake || this.live && !this.paused && (this.avg < .0125 || this.frame % 2 === 0); if (this.live) { if (draw) still.before(this.game.world, this.scene, this.bake); } else still.off(this.scene); if (draw) { r.shadowMap.needsUpdate = true; this.bake = false; }
     const held = g.state !== 'menu' && g.view !== 'down' && g.view !== 'spec' && !(g.view === 'me' && g.me?.mount); this.vm.film(this.fx && !!this.post?.rG && !this.post.lite);
-    if (this.fx) { this.focus(); this.post.phone = inp.input.touch; this.post.scale = save.set.quality === 'auto' ? this.scale : 1; this.post.render(this.scene, this.cam, { focus: this.fd, dof: this.dof, time: this.t, lens: g.state !== 'menu' && save.set.cam ? 1 : 0, look: g.world.map.look || LOOK, gun: held ? this.vm : null, near: .42 + .58 * (this.vm.ads || 0), sun: g.world.sunDir, glow: this.sunCol ||= new THREE.Color() }); } else { r.clear(); r.render(this.scene, this.cam); }
+    if (this.fx) { this.focus(); this.post.phone = inp.input.touch; this.post.scale = (save.set.quality === 'auto' ? this.scale : 1) * (this.G?.res || 1); this.post.contact = Math.min(.62, g.world.sun.intensity * .22) * (g.world.map.dark ? .5 : 1); this.post.render(this.scene, this.cam, { focus: this.fd, dof: this.dof, time: this.t, lens: g.state !== 'menu' && save.set.cam ? 1 : 0, look: g.world.map.look || LOOK, gun: held ? this.vm : null, near: .42 + .58 * (this.vm.ads || 0), sun: g.world.sunDir, glow: this.sunCol ||= new THREE.Color() }); } else { r.clear(); r.render(this.scene, this.cam); }
     if (this.live && draw) still.after(this.game.world);
-    if (this.guns()) { { const id = this.menu.edit || save.weapon, a = save.att[id] || {}; this.show.set(id, save.gunskin, a.sight, a.laser); } this.show.spin(this.t, this.w, this.h, this.w > this.h * 1.05); r.clearDepth(); r.shadowMap.needsUpdate = true; r.render(this.show.scene, this.show.cam); }
+    if (this.guns()) { { const id = this.menu.edit || save.weapon, a = save.att[id] || {}; this.show.set(id, save.gunskin, a.sight, a.laser, a); } this.show.spin(this.t, this.w, this.h, this.w > this.h * 1.05); r.clearDepth(); r.shadowMap.needsUpdate = true; r.render(this.show.scene, this.show.cam); }
     if (held && !(this.fx && this.post.took)) { r.clearDepth(); if (this.live) r.shadowMap.needsUpdate = true; r.render(this.vm.scene, this.vm.cam); }
   }
   // waar scherp op gesteld wordt: wat er midden in beeld is
@@ -152,7 +173,7 @@ class App {
     for (let i = 0; i < 4; i++) { const ms = this.time(); if (ms < 9 || this.rung >= RUNGS.length - 2) break; this.climb(Math.min(RUNGS.length - 2, this.rung + (ms > 30 ? 3 : ms > 17 ? 2 : 1))); this.warm(); } this.keepRung();
   }
   tunePC(raw) {
-    const slow = this.avg > .0178, bad = this.avg > .027; this.slowT = slow ? this.slowT + raw : Math.max(0, this.slowT - raw * 2); this.fastT = this.avg < .0172 ? this.fastT + raw : 0; if (this.locked) return;
+    const k = this.goal * 60, slow = this.avg > .0178 * k, bad = this.avg > .027 * k; this.slowT = slow ? this.slowT + raw : Math.max(0, this.slowT - raw * 2); this.fastT = this.avg < .0172 * k ? this.fastT + raw : 0; if (this.locked) return;
     // a change that brought nothing: the screen or the battery saver holds the speed down. Go back and leave it
     if (this.was) { if ((this.wasT += raw) < 1.8) return; const none = slow && this.avg > this.was.avg * .95; this.was = null; if (none) { if (++this.miss >= 2) { this.locked = true; this.climb(this.back); this.keepRung(); return; } } else { this.miss = 0; if (!slow) this.back = undefined; } }
     if (this.slowT > (bad ? .45 : 1.1)) {
@@ -166,19 +187,19 @@ class App {
     if (save.set.quality !== 'auto' || !this.playing()) return;
     if (!inp.input.touch) { this.tunePC(raw); return; }
     // Small steps, quickly down and slowly up, so you never see or feel the change. top = the sharpest setting that proved too heavy.
-    if (this.locked) return; this.top ??= 1; const slow = this.avg > .0177; this.slowT = slow ? this.slowT + raw : Math.max(0, this.slowT - raw * 2); this.fastT = this.avg < .0171 ? this.fastT + raw : 0;
-    if (this.slowT > (this.avg > .024 ? .3 : .55)) {
+    if (this.locked) return; this.top ??= 1; const K = this.goal * 60, slow = this.avg > .0177 * K; this.slowT = slow ? this.slowT + raw : Math.max(0, this.slowT - raw * 2); this.fastT = this.avg < .0171 * K ? this.fastT + raw : 0;
+    if (this.slowT > (this.avg > .024 * K ? .3 : .55)) {
       this.slowT = 0; this.fastT = 0;
       const touch = inp.input.touch, floor = touch ? .72 : .6; // phones first lose the extra effects and hardly any sharpness
       if (this.fx && (this.scale > floor || this.was?.n === 2)) {
         // steps without any gain: sharpness is not the problem. Try one level lower, and if that does not help either, the screen or battery saver holds the speed down: keep it sharp
-        if (!this.was) this.was = { avg: this.avg, n: 0 }; else if (++this.was.n === 3) { if (this.avg > this.was.avg * .95) { if (this.auto === 'high' || this.avg > .036 && this.auto === 'mid') { this.auto = this.auto === 'high' ? 'mid' : 'low'; this.was = null; this.applyQuality(); this.bake = true; } else { this.locked = true; if (touch) { this.noFx = false; this.post.lite = !save.set.depth; } } this.scale = 1; this.top = 1; return; } }
+        if (!this.was) this.was = { avg: this.avg, n: 0 }; else if (++this.was.n === 3) { if (this.avg > this.was.avg * .95) { if (this.auto === 'high' || this.avg > .036 * K && this.auto === 'mid') { this.auto = this.auto === 'high' ? 'mid' : 'low'; this.was = null; this.applyQuality(); this.bake = true; } else { this.locked = true; if (touch) { this.noFx = false; this.post.lite = this.plain(); } } this.scale = 1; this.top = 1; return; } }
         if (touch && !this.noFx) { this.noFx = true; this.post.lite = true; return; }
-        this.top = this.scale; this.scale = Math.max(floor, this.scale - (this.avg > .024 ? .14 : .06)); return;
+        this.top = this.scale; this.scale = Math.max(floor, this.scale - (this.avg > .024 * K ? .14 : .06)); return;
       }
       if (this.fx && !this.noFx) { this.noFx = true; this.post.lite = true; return; }
-      if (this.auto !== 'low' && (!touch || this.avg > .022)) { this.auto = this.auto === 'high' ? 'mid' : 'low'; this.scale = .85; this.top = 1; this.noFx = false; this.was = null; this.applyQuality(); this.bake = true; }
-      else if (this.auto === 'low' && !this.tiny && this.avg > .021) { this.tiny = true; this.applyQuality(); }
+      if (this.auto !== 'low' && (!touch || this.avg > .022 * K)) { this.auto = this.auto === 'high' ? 'mid' : 'low'; this.scale = .85; this.top = 1; this.noFx = false; this.was = null; this.applyQuality(); this.bake = true; }
+      else if (this.auto === 'low' && !this.tiny && this.avg > .021 * K) { this.tiny = true; this.applyQuality(); }
     } else if (this.fastT > 7 && this.fx && this.scale < Math.min(1, this.top - .05)) { this.fastT = 4; this.scale = Math.min(1, this.scale + .03); }
   }
 }

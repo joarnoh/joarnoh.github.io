@@ -3,7 +3,8 @@ import * as THREE from '../lib/three.module.min.js';
 import { canvasTex } from './geom.js';
 import { OUTFITS, WEAPONS } from './config.js';
 import { gearGeo, gearMat } from './gear.js';
-import { gunGeo, gunMats, cloth, allMats, environment, reticle, shade, wetGun, fixedMats, beltAt, PITCH } from './guns.js';
+import { gunGeo, gunMats, cloth, allMats, environment, reticle, shade, wetGun, fixedMats, plainMats, paintGun, beltAt, PITCH } from './guns.js';
+import { tune, pickOf, SLOTS } from './parts.js';
 import { Hand, OPEN, grasp, solidOf, lerpPose } from './hands.js';
 import { grips, MOVES, knob, lift } from './grips.js';
 
@@ -31,8 +32,9 @@ export class ViewModel {
     Object.assign(this.sun.shadow.camera, { left: -.55, right: .55, top: .55, bottom: -.55, near: .1, far: 3 }); this.sun.shadow.mapSize.set(1024, 1024); this.sun.shadow.bias = -.0012; this.sun.shadow.normalBias = .0015; this.sun.castShadow = true; this.sun.target.position.set(.05, -.15, -.4);
     this.body = new THREE.Mesh(undefined, M); this.mag = new THREE.Mesh(undefined, M); this.bolt = new THREE.Mesh(undefined, M); this.cover = new THREE.Mesh(undefined, M); this.cover.visible = false; // feed cover of the machine gun
     this.bmat = fixedMats(null); this.bl = new THREE.InstancedMesh(shell, this.bmat, BELT); this.bt = new THREE.InstancedMesh(new THREE.LatheGeometry([[.0034, .0150], [.0031, .0205], [.0021, .0262], [0, .0318]].map(p => new THREE.Vector2(p[0] * 1.1, p[1] * 1.1)), 12).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#b3261a', roughness: .5 }), BELT); for (const m of [this.bl, this.bt]) { m.visible = false; m.castShadow = m.receiveShadow = true; this.mag.add(m); }
+    this.more = new THREE.Mesh(undefined, M); this.hang = new THREE.Mesh(undefined, plainMats()); this.hang.rotation.order = 'ZXY'; this.lamp = new THREE.Mesh(new THREE.CircleGeometry(1, 24).rotateY(Math.PI), new THREE.MeshBasicMaterial({ toneMapped: false })); this.lamp.visible = this.more.visible = this.hang.visible = false; this.torchOn = false;
     this.optic = new THREE.Mesh(undefined, M); this.beam = new THREE.Mesh(undefined, M); this.text = new THREE.Mesh(); this.hR = new Hand('right'); this.hL = new Hand('left'); this.hF = new Hand('left'); this.poseR = [...OPEN]; this.poseL = [...OPEN];
-    this.g.add(this.body, this.mag, this.bolt, this.cover, this.beam, this.hR.root, this.hR.arm, this.hL.root, this.hL.arm);
+    this.g.add(this.more, this.hang, this.lamp, this.body, this.mag, this.bolt, this.cover, this.beam, this.hR.root, this.hR.arm, this.hL.root, this.hL.arm);
     this.ray = new THREE.Mesh(new THREE.CylinderGeometry(.0011, .0011, 1, 6, 1, true).translate(0, .5, 0), new THREE.MeshBasicMaterial({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, opacity: .2 })); this.ray.visible = false; this.scene.add(this.ray);
     this.armF = new THREE.Group(); this.armF.rotation.order = 'YXZ'; this.armF.visible = false; this.item = new THREE.Mesh(gearGeo('frag'), gearMat()); this.item.castShadow = this.item.receiveShadow = true; this.armF.add(this.item, this.hF.root); this.scene.add(this.armF, this.hF.arm);
     this.glass = new THREE.Mesh(new THREE.CircleGeometry(1, 24), new THREE.MeshPhysicalMaterial({ color: '#0a1016', transparent: true, opacity: .13, roughness: .02, metalness: 0, clearcoat: 1, clearcoatRoughness: .01, depthWrite: false }));
@@ -52,7 +54,7 @@ export class ViewModel {
     const puff = canvasTex((g, n) => { g.clearRect(0, 0, n, n); for (let i = 0; i < 14; i++) { const x = n / 2 + (Math.random() - .5) * n * .4, y = n / 2 + (Math.random() - .5) * n * .4, q = g.createRadialGradient(x, y, 0, x, y, n * .28); q.addColorStop(0, 'rgba(225,222,216,.2)'); q.addColorStop(1, 'rgba(225,222,216,0)'); g.fillStyle = q; g.fillRect(0, 0, n, n); } }, 128);
     this.smoke = Array.from({ length: 12 }, () => { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: puff, transparent: true, depthWrite: false, opacity: 0 })); m.visible = false; m.v = new THREE.Vector3(); this.scene.add(m); return m; }); this.sm = 0;
     this.shells = Array.from({ length: 16 }, () => { const m = new THREE.Mesh(shell, brass); m.visible = false; m.v = new THREE.Vector3(); m.w = new THREE.Vector3(); this.scene.add(m); return m; }); this.si = 0;
-    this.scene.traverse(o => { o.frustumCulled = false; if (o.isMesh && [this.body, this.mag, this.bolt, this.cover, this.optic, this.beam].includes(o)) o.castShadow = o.receiveShadow = true; });
+    this.scene.traverse(o => { o.frustumCulled = false; if (o.isMesh && [this.body, this.mag, this.bolt, this.cover, this.optic, this.beam, this.more, this.hang].includes(o)) o.castShadow = o.receiveShadow = true; });
     this.hp = new THREE.Vector3(); this.hm = new THREE.Vector3(); Object.assign(this, { ads: 0, spr: 0, sld: 0, bob: 0, kick: 0, kv: 0, rise: 0, rv: 0, swX: 0, swY: 0, eq: 1, land: 0, lv: 0, fl: 0, lit: 1, roll: 0, amp: 0, nade: 0, ry: 0, side1: 0 });
   }
   outfit(id, team) {
@@ -63,8 +65,8 @@ export class ViewModel {
   // now = straight away (spawn); otherwise the old weapon is put away first
   gun(id, skin, now) {
     if (!now && this.def && this.id !== id) { this.next = [id, skin]; return; } this.next = null; this.rack = now ? 1 : 0;
-const fit = this.fit?.(id) || {}, G = this.G = gunGeo(id, skin, fit.sight, fit.laser); this.id = id; this.def = G.def; this.w = WEAPONS[id]; this.ba = !!this.w.scope && !this.w.semi; // worked by hand after every shot
-  this.grip = grips(id, G.def.S); this.mv = MOVES[id];
+const fit = this.fit?.(id) || {}, G = this.G = gunGeo(id, skin, fit.sight, fit.laser, fit); this.id = id; this.def = G.def; this.w = tune(id, fit); this.camo = pickOf(id, 'camo', fit); const lk = pickOf(id, 'light', fit); this.torch = lk === 'none' ? null : SLOTS.light[1][lk][2]; this.more.visible = !!G.more; if (G.more) this.more.geometry = G.more; this.hang.visible = !!G.hang; if (G.hang) { this.hang.geometry = G.hang; this.hang.position.set(...G.def.hang); } if (this.torch) { this.lamp.position.set(...G.def.torch); this.lamp.position.z += .0046; this.lamp.scale.setScalar(G.def.torchR * .86); } this.ba = !!this.w.scope && !this.w.semi; // worked by hand after every shot
+  this.grip = grips(id, G.def.S, pickOf(id, 'grip', fit)); this.mv = MOVES[id];
     this.body.geometry = G.body; this.mag.geometry = G.mag; this.bolt.geometry = G.bolt; this.cover.visible = !!G.cover; if (G.cover) this.cover.geometry = G.cover; for (const m of [this.cover, this.mag, this.bolt]) { m.position.set(0, 0, 0); m.rotation.set(0, 0, 0); m.quaternion.identity(); }
     const on = { g: this.g, bolt: this.bolt, cover: this.cover }; this.optic.visible = !!G.optic; if (G.optic) this.optic.geometry = G.optic; on[this.def.sightOn].add(this.optic); this.beam.visible = !!G.beam; if (G.beam) this.beam.geometry = G.beam; this.laser = G.beam ? fit.laser : null; if (this.laser) this.ray.material.color.set(BEAM[this.laser]); this.text.removeFromParent(); this.text = G.text; on[G.text.userData.on].add(G.text);
     this.flash.position.set(...this.def.muzzle); this.flash.position.z -= .012; on[this.def.sightOn].add(this.glass); reticle(fit.shape, fit.color);
@@ -73,7 +75,7 @@ const fit = this.fit?.(id) || {}, G = this.G = gunGeo(id, skin, fit.sight, fit.l
   resize(aspect) { this.aspect = aspect; this.cam.aspect = aspect; this.cam.fov = aspect < 1 ? THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(.36) / Math.max(.5, aspect))) : 50; this.cam.updateProjectionMatrix(); this.side = clamp(aspect * .95, .5, 1); }
   fire() {
     if (this.G?.round) { this.pull = 1; this.shot = (this.shot || 0) + 1; this.link(); }
-    const w = this.w, k = w.recoil[0] * 90; this.kv += 1.1 + k * .75; this.rv += .5 + k * .9; this.roll = (Math.random() - .5) * .08; this.flT = this.fl = w.pellets || w.scope ? .085 : .055; this.flS = 1.45 * (this.id === 'kestrel' || this.id === 'valk' ? .8 : w.pellets ? 1.5 : w.scope ? 1.3 : P1(this.id)) * (.8 + Math.random() * .45); this.flash.rotation.z = Math.random() * 6; this.balls.forEach((m, i) => { m.rotation.z = Math.random() * 6; m.scale.set(.75 + Math.random() * .6, .75 + Math.random() * .6, 1); m.visible = i === 0 || Math.random() < .6; }); this.ry += (Math.random() - .5) * (.5 + k * .35); this.cyc = 1; this.puffs(w.pellets || w.scope ? 3 : 1);
+    const w = this.w, k = w.recoil[0] * 90; this.kv += 1.1 + k * .75; this.rv += .5 + k * .9; this.roll = (Math.random() - .5) * .08; this.flT = this.fl = w.pellets || w.scope ? .085 : .055; this.flS = 1.45 * (this.id === 'kestrel' || this.id === 'valk' ? .8 : w.pellets ? 1.5 : w.scope ? 1.3 : P1(this.id)) * (.8 + Math.random() * .45) * w.flash; if (w.quiet) this.puffs(2); this.flash.rotation.z = Math.random() * 6; this.balls.forEach((m, i) => { m.rotation.z = Math.random() * 6; m.scale.set(.75 + Math.random() * .6, .75 + Math.random() * .6, 1); m.visible = i === 0 || Math.random() < .6; }); this.ry += (Math.random() - .5) * (.5 + k * .35); this.cyc = 1; this.puffs(w.pellets || w.scope ? 3 : 1);
     if (!this.ba && !w.pellets) this.eject(); else this.late = this.ba ? .5 : .32;
   }
   // in the film layer fire may be brighter than white, so it glows; drawn straight on the screen it may not
@@ -182,7 +184,10 @@ const fit = this.fit?.(id) || {}, G = this.G = gunGeo(id, skin, fit.sight, fit.l
     if (busy && H) this.reach(this.hL, H.hand, s.reload, this.poseL); else if (busy) this.shells4(s.reload); else { this.still(this.hL, 'L', this.poseL, dt); if (N > .02) { this.hL.root.position.y -= N * .5; this.hL.root.position.x -= N * .12; } }
     if (busy && H?.right) this.reach(this.hR, H.right, s.reload, this.poseR); else if (this.ba && this.cyc > 0) this.reach(this.hR, RIGHT, ct, this.poseR); else { this.still(this.hR, busy || S > .4 ? 'Rx' : 'R', this.poseR, dt); if (this.fl > 0 || this.cyc > .3) { this.poseR[2] += .10; this.hR.set(this.poseR); } }
     this.forearm(this.hR, EL.right, this.g); A1.copy(this.hL.root.position).applyQuaternion(this.g.quaternion).add(this.g.position); this.forearm(this.hL, ELB.copy(EL.left).lerp(EL.high, ease(clamp((A1.y + .17) / .17))), this.g);
-    this.belt(s, dt, busy);
+    this.belt(s, dt, busy); paintGun(this.camo);
+    // the charm is a small pendulum: it hangs down whatever the weapon does, lags behind and dances with every shot
+    if (this.hang.visible) { const g = this.g.rotation, a = this.hz = this.hz || 0, b = this.hxr = this.hxr || 0; this.hvz = (this.hvz || 0) + (-120 * (a + g.z * .9) - 5 * (this.hvz || 0) - this.swX * 90 + Math.sin(this.bob) * this.amp * 16) * dt; this.hvx = (this.hvx || 0) + (-120 * (b + g.x * .9) - 5 * (this.hvx || 0) + this.kv * 9 + Math.cos(this.bob * 2) * this.amp * 9) * dt; this.hz = clamp(a + this.hvz * dt, -1.1, .55); this.hxr = clamp(b + this.hvx * dt, -1.2, 1.2); this.hang.rotation.set(this.hxr, 0, this.hz); }
+    this.lamp.visible = !!this.torch && this.torchOn; if (this.lamp.visible) this.lamp.material.color.set(this.torch).multiplyScalar(this.hdr > 1 ? 3.2 : 1);
     // where the laser points compared with the middle of the screen
     this.devX = this.g.rotation.x; this.devY = this.g.rotation.y - L(.03, 0, A);
     this.fl -= dt; const lit = this.fl > 0, fk = lit ? this.fl / this.flT : 0; this.flash.visible = lit; if (lit) { this.flash.children.forEach(m => { m.material.opacity = Math.min(1, fk * 1.6) * (m === this.halo ? .34 * (1 - this.ads * .6) : 1); m.material.color.setScalar(this.hdr); }); this.flash.scale.setScalar(this.flS * (1.2 - fk * .35) * (1 - this.ads * .42)); }

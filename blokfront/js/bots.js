@@ -6,7 +6,7 @@ export const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 
 export class Brain {
   constructor(game, f, level) { this.g = game; this.f = f; this.L = typeof level === 'object' ? level : LEVELS[level]; this.skill = rnd(.85, 1.2); this.reset(); }
-  reset() { Object.assign(this, { path: [], pi: 0, target: null, seen: 0, think: rnd(0, .2), last: null, lastT: 0, strafe: 1, sT: 0, burst: 0, wait: 0, ex: 0, ey: 0, eT: 0, stuck: 0, tries: 0, freeT: 0, goalT: 0, crouchT: 0, alert: 0, gearT: rnd(3, 9) }); this.sp = this.f.p.clone(); }
+  reset() { Object.assign(this, { path: [], pi: 0, target: null, seen: 0, think: rnd(0, .2), last: null, lastT: 0, strafe: 1, sT: 0, burst: 0, wait: 0, ex: 0, ey: 0, eT: 0, stuck: 0, tries: 0, freeT: 0, goalT: 0, crouchT: 0, alert: 0, idle: 0, gearT: rnd(3, 9) }); this.sp = this.f.p.clone(); }
   hear(p) { if (this.mate) return; if (this.post && this.hold && !this.target) { this.look = Math.atan2(-(p.x - this.f.p.x), -(p.z - this.f.p.z)); this.alert = 5; return; } if (!this.target) { this.last = p.clone(); this.lastT = 6; this.path = []; } }
   hurtBy(a) { if (!this.target && a) { this.alert = 1.2; this.hear(a.p); this.look = Math.atan2(-(a.p.x - this.f.p.x), -(a.p.z - this.f.p.z)); } }
 
@@ -62,13 +62,13 @@ export class Brain {
     } else {
       f.ads = false; this.burst = 0;
       const still = this.mate ? this.boss && this.boss.p.distanceTo(f.p) < 2.6 : this.post && this.lastT <= 0 && Math.hypot(this.post.p.x - f.p.x, this.post.p.z - f.p.z) < 1; if (still) { this.path = []; yaw = this.mate ? this.boss.yaw + (f.id % 2 ? .5 : -.5) : this.post.yaw + Math.sin(g.time * .5 + f.id * 2) * .45; }
-      if (!still && !(this.rest > g.raid?.t) && (this.pi >= this.path.length || this.goalT <= 0)) { if (this.lastT > 0 && this.last && Math.hypot(this.last.x - f.p.x, this.last.z - f.p.z) < 2.5) this.lastT = 0; if (g.budget-- > 0) this.goal(); }
+      if (!still && !(this.rest > g.raid?.t) && (this.pi >= this.path.length || this.goalT <= 0)) { if (this.lastT > 0 && this.last && Math.hypot(this.last.x - f.p.x, this.last.z - f.p.z) < 2.5) this.lastT = 0; if (!(this.idle > g.time) && g.budget-- > 0) { this.goal(); this.idle = this.path.length ? 0 : g.time + .25; } } // no way there: let the others go first
       const n = g.world.nav;
       if (this.pi < this.path.length) {
         let i = this.path[this.pi], dx = n.X[i] - f.p.x, dz = n.Z[i] - f.p.z, d = Math.hypot(dx, dz);
         if (d < .42 && Math.abs(n.Y[i] - f.p.y) < 1.3) { this.pi++; }
         if (d > .01) { mx = dx / d; mz = dz / d; }
-        if (n.Y[i] > f.p.y + .56 && f.blocked) f.jump = true;
+        this.held = f.blocked ? (this.held || 0) + dt : 0; if (f.blocked && (n.Y[i] > f.p.y + .56 || this.held > .2)) { f.jump = true; this.held = 0; } // a ledge between two points of the route: over it
         const q = this.path[Math.min(this.path.length - 1, this.pi + 3)]; yaw = Math.atan2(-(n.X[q] - f.p.x), -(n.Z[q] - f.p.z));
         sprint = this.path.length - this.pi > 7 && this.lastT <= 0; if (this.mate && this.path.length - this.pi < 2) yaw = this.boss.yaw;
       } else if (!still) yaw += Math.sin(g.time * .9 + f.id) * dt;

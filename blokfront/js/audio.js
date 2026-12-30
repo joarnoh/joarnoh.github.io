@@ -15,7 +15,7 @@ export function unlock() {
   if (ac.state !== 'running') ac.resume().catch(() => {});
 }
 export function suspend(on) { if (ac) (on ? ac.suspend() : ac.resume()).catch(() => {}); }
-export function volume() { if (ac) { out.gain.value = save.set.volume; amb.gain.value = save.set.volume * save.set.ambient * .6; } }
+export function volume() { if (!ac) return; const t = ac.currentTime; out.gain.setTargetAtTime(save.set.volume, t, .03); amb.gain.setTargetAtTime(save.set.volume * save.set.ambient * .6, t, .05); } // never in one jump: that clicks
 export const loaded = () => Object.keys(BUF).length;
 
 async function load() {
@@ -50,12 +50,16 @@ function clip(dst, t, file, at, { rate = 1, vol = 1, cut } = {}) {
 const fx = (d, t, k, { rate = 1, ...o } = {}) => { const v = SOUND.fx[k]; return clip(d, t, 'fx', v[pick('fx' + k, v.length)], { rate: rate * (.965 + Math.random() * .07), ...o }); };
 
 const FAR = { smg: ['far', 0], rifle: ['far', 2], shotgun: ['far', 4], sniper: ['far', 6], pistol: ['far', 8], lmg: ['far2', 0], ump: ['far2', 2], battle: ['far2', 4], heavy: ['far2', 6], buzz: ['far2', 8] }, LOUD = { smg: .92, rifle: .96, battle: 1.08, shotgun: 1.14, sniper: 1.16, heavy: 1.28, pistol: .86, lmg: 1.02, ump: .88, buzz: .66 };
+function hush(d, t, f, k, v) {
+  const lp = ac.createBiquadFilter(), pk = ac.createBiquadFilter(), g = ac.createGain(); lp.type = 'lowpass'; lp.frequency.value = 2300; lp.Q.value = .5; pk.type = 'peaking'; pk.frequency.value = 780; pk.gain.value = 5; pk.Q.value = .8; g.gain.setValueAtTime(v * .62, t); g.gain.setTargetAtTime(0, t + .055, .045); lp.connect(pk); pk.connect(g); g.connect(d);
+  clip(lp, t, f, SOUND[f][pick(f, 4)], { rate: .97 + Math.random() * .06, vol: LOUD[k], cut: .36 }); fx(d, t + .012, 'bolt', { vol: .34 * v, rate: 1.25, cut: .16 });
+}
 const FX = {
   // own weapon: full recording; the echo of the previous round ducks under the next one, so automatic fire stays clear
-  shot(d, t, k) { const f = 'shot-' + k; duck.gain.cancelScheduledValues(t); duck.gain.setTargetAtTime(.35, t, .008); duck.gain.setTargetAtTime(1, t + .16, .3); // rain and wind step back for your own shots
+  shot(d, t, k, o) { const f = 'shot-' + k; if (o?.hush) { hush(d, t, f, k, 1); return; } duck.gain.cancelScheduledValues(t); duck.gain.setTargetAtTime(.35, t, .008); duck.gain.setTargetAtTime(1, t + .16, .3); // rain and wind step back for your own shots
     if (ownTail) { ownTail.gain.cancelScheduledValues(t); ownTail.gain.setTargetAtTime(ownTail.gain.value * .6, t + .01, .09); } ownTail = clip(d, t, f, SOUND[f][pick(f, 4)], { rate: .988 + Math.random() * .024, vol: LOUD[k] * (.93 + Math.random() * .07) }); },
   // somebody else's weapon: near and far recordings cross over with distance
-  shotAt(d, t, k, o) { const f = 'shot-' + k, m = Math.max(0, Math.min(1, (o.dist - 9) / 26)), r = .975 + Math.random() * .05; if (m < .98) clip(d, t, f, SOUND[f][pick(f, 4)], { rate: r, vol: LOUD[k] * Math.cos(m * 1.571) }); if (m > .02) clip(d, t, FAR[k][0], SOUND[FAR[k][0]][FAR[k][1] + pick('far' + k, 2)], { rate: r, vol: LOUD[k] * 1.15 * Math.sin(m * 1.571) }); },
+  shotAt(d, t, k, o) { const f = 'shot-' + k; if (o.hush) { hush(d, t, f, k, .8); return; } const m = Math.max(0, Math.min(1, (o.dist - 9) / 26)), r = .975 + Math.random() * .05; if (m < .98) clip(d, t, f, SOUND[f][pick(f, 4)], { rate: r, vol: LOUD[k] * Math.cos(m * 1.571) }); if (m > .02) clip(d, t, FAR[k][0], SOUND[FAR[k][0]][FAR[k][1] + pick('far' + k, 2)], { rate: r, vol: LOUD[k] * 1.15 * Math.sin(m * 1.571) }); },
   // round passing close by: supersonic snap, then the air closing behind it
   crack(d, t) { fx(d, t, 'crack', { vol: .95 }); fx(d, t + .006, 'fly', { vol: .3, rate: 1.1 }); },
   impact(d, t, k) { const m = k === 'metal' ? 'metal' : k === 'wood' ? 'wood' : k === 'mud' || k === 'sand' || k === 'gravel' || k === 'snow' || k === 'water' ? 'mud' : 'stone'; fx(d, t, m, { vol: .85 }); },
