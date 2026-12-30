@@ -1,5 +1,5 @@
 // Hoofdmenu, winkel, instellingen, pauze en uitslag.
-import { SLOTS, choices, pickOf, tune } from './parts.js';
+import { SLOTS, choices, pickOf, ownOf, clean, tune } from './parts.js';
 import { WEAPONS, PRIMARIES, MODES, LEVELS, OUTFITS, GUNSKINS, GEAR, need } from './config.js';
 import { MAP_IDS, getMap } from './maps.js';
 import { MISSIONS, isRaid, cfgOf } from './raid.js';
@@ -76,7 +76,7 @@ export class Menu {
     if (this.edit !== 'klik') this.edit = save.weapon; const id = this.edit, A = save.att[id] ||= {}, look = () => { const i = [...document.querySelectorAll('#guns .gun[aria-pressed=true] .gi')][0], p = this.app.show.redo(id, save.gunskin, A); if (i && id === save.weapon) i.src = p; };
     const set = f => () => { snd.play('ui'); f(); store(); this.r_fit(); }, change = f => () => { snd.play('magin', .5); f(); store(); look(); this.app.armK = null; this.r_fit(); }, seg = (t, items, cur, f, plain) => { const d = el('div', 'fr'), s = el('div', 'segs'); s.append(...items.map(([v, n, c]) => { const b = btn('seg', v === cur, (plain ? set : change)(() => f(v)), n); if (c) { const i = el('i', 'col'); i.style.background = c; b.prepend(i); } return b; })); d.append(el('small', '', t), s); return d; };
     $('fitW').replaceChildren(...[save.weapon, 'klik'].map(w => btn('seg', w === id, set(() => { this.edit = w; }), WEAPONS[w].name)));
-    const N = { iron: 'Iron sights', dot: 'Red dot', holo: 'Holographic', mini: 'Mini reflex', x3: '3x prism', x6: '6x scope' }, now = sightOf(id, A.sight), GROUPS = { sight: 'Sights', front: 'Barrel', hold: 'Handling', load: 'Ammo', look: 'Looks' }, G = this.bench ||= 'sight', box = $('fit'), slot = k => { const o = choices(id, k); if (o.length < 2) return []; const cur = pickOf(id, k, A), [title, all] = SLOTS[k], d = seg(title, o.map(v => [v, all[v][0], all[v][2]]), cur, v => { if (v === 'none') delete A[k]; else A[k] = v; }); if (all[cur][1]) d.append(el('p', 'does', all[cur][1])); return [d]; };
+    const N = { iron: 'Iron sights', dot: 'Red dot', holo: 'Holographic', mini: 'Mini reflex', x3: '3x prism', x6: '6x scope' }, now = sightOf(id, A.sight), GROUPS = { sight: 'Sights', front: 'Barrel', hold: 'Handling', load: 'Ammo', look: 'Looks' }, G = this.bench ||= 'sight', box = $('fit'), slot = k => { const o = choices(id, k); if (o.length < 2) return []; const cur = pickOf(id, k, A), [title, all] = SLOTS[k], own = ownOf(id, k), d = seg(own !== 'none' ? `${title}, comes with: ${all[own][0].toLowerCase()}` : title, o.map(v => [v, all[v][0], all[v][2]]), cur, v => { if (v === own) delete A[k]; else A[k] = v; }); if (all[cur][1]) d.append(el('p', 'does', all[cur][1])); return [d]; };
     // how the weapon is now, against how it came out of the box
     const w = tune(id, A), b = tune(id, {}), bars = el('div', 'bench'); for (const [n, v, o] of [['Damage', w.dmg / b.dmg, .5], ['Fire rate', w.rpm / b.rpm, .5], ['Range', w.range[1] / b.range[1], .5], ['Control', b.recoil[0] * .7 / w.recoil[0] + b.recoil[1] * .3 / w.recoil[1], .5], ['Aim speed', b.adsT / w.adsT, .5], ['Reload', b.reload / w.reload, .5], ['Movement', w.move / b.move, .5], ['Magazine', w.mag / b.mag, .5]]) { const r = el('span', v > 1.005 ? 'up' : v < .995 ? 'down' : ''), m = el('em'), p = Math.round((v - 1) * 100); m.style.setProperty('--v', Math.max(.06, Math.min(1, o + (v - 1) * .9))); r.append(el('small', '', n), m, el('b', '', n === 'Magazine' ? String(w.mag) : p ? (p > 0 ? '+' : '') + p + '%' : 'standard')); bars.append(r); } if (w.quiet) { const r = el('p', 'does', 'Silenced: enemies notice your shots only from close by.'); bars.append(r); }
     const tabs = el('div', 'segs tabs'); tabs.append(...Object.entries(GROUPS).map(([k, n]) => btn('seg', k === G, set(() => { this.bench = k; }), n))); box.replaceChildren(bars, tabs);
@@ -91,7 +91,7 @@ export class Menu {
     if (G === 'hold') { const L = [...slot('grip'), ...slot('stock'), ...slot('trigger')]; box.append(...L); }
     if (G === 'load') box.append(...slot('mag'), ...slot('ammo'), ...slot('tracer'));
     if (G === 'look') box.append(...slot('camo'), ...slot('charm'), el('p', 'hint', 'The colours of the weapon itself are further down, under Finish.'));
-    const bare = el('button', 'plain', 'Remove all parts'); bare.type = 'button'; bare.disabled = !Object.keys(A).length; bare.onclick = change(() => { for (const k in A) delete A[k]; }); box.append(bare);
+    const bare = el('button', 'plain', 'Back to how it came'); bare.type = 'button'; bare.disabled = !Object.keys(clean(id, A)).length && now === SIGHTS_FOR[id][0]; bare.onclick = change(() => { for (const k in A) delete A[k]; }); box.append(bare);
   }
   r_skins() { this.shop($('outfits'), OUTFITS, 'outfit'); }
   shop(box, all, kind) {

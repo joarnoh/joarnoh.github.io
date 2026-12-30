@@ -10,7 +10,7 @@ import { WEAPONS, PRIMARIES, MODES, LEVELS, OUTFITS, GUNSKINS, BOT_NAMES, PTS, S
 import { input, poll, dropAds } from './input.js';
 import { save, addXP, store } from './save.js';
 import * as snd from './audio.js';
-import { tune } from './parts.js';
+import { tune, pickOf, hushed } from './parts.js';
 import { Emplacement, MG } from './emplace.js';
 import { Air } from './airstrike.js';
 import { Artillery } from './artillery.js';
@@ -86,7 +86,7 @@ export class Game {
     if (!roster) { const names = [...BOT_NAMES].sort(() => Math.random() - .5), bot = t => roster.push([null, names.pop(), t, Math.random() < .45 ? 'kestrel' : pick(PRIMARIES), pick(['staal', 'staal', 'staal', 'zand']), pick(Object.keys(OUTFITS))]); roster = [['me', save.name || 'Player', 0, save.weapon, save.gunskin, save.outfit]]; if (m.raid) roster = rosterOf(time, roster); else { for (let i = 0; i < m.allies; i++) bot(0); for (let i = 0; i < m.enemies; i++) bot(m.teams ? 1 : i + 1); } }
     this.raid = m.raid ? new Raid(this, time) : null; for (const e of roster) this.add(e);
     this.teamScore = [0, 0]; this.ring = Array.from({ length: RING }, () => ({ t: -1, d: new Float32Array(28 * 9) })); this.ri = 0; this.rt = 0; this.shots = [];
-    { const has = ['weapon', 'klik'].some(k => { const id = k === 'weapon' ? this.me.weapon : k, c = save.att[id]?.light; return c && c !== 'none'; }); if (has && !this.spot) { const L = this.spot = new THREE.SpotLight('#ffffff', 0, 46, .36, .75, 1.25); this.scene.add(L, L.target); } else if (!has && this.spot) { this.scene.remove(this.spot, this.spot.target); this.spot.dispose(); this.spot = null; } this.vm.torchOn = !!this.world.map.dark; }
+    { const has = ['weapon', 'klik'].some(k => { const id = k === 'weapon' ? this.me.weapon : k, c = pickOf(id, 'light', save.att[id]); return c !== 'none' && (this.world.map.dark || this.app.quality() !== 'low'); }); if (has && !this.spot) { const L = this.spot = new THREE.SpotLight('#ffffff', 0, 46, .36, .75, 1.25); this.scene.add(L, L.target); } else if (!has && this.spot) { this.scene.remove(this.spot, this.spot.target); this.spot.dispose(); this.spot = null; } this.vm.torchOn = !!this.world.map.dark; }
     this.vm.dull = this.world.map.dark ? .2 : this.world.map.dull ? .55 : 1; this.vm.outfit(this.me.outfit, m.teams ? TEAM[this.me.team] : null); this.heads = 0; this.streak = 0; this.best = 0; this.combo = null; this.view = 'me'; this.shake = 0; this.lean = 0; this.eyeY = H - EYE; this.fov = save.set.fov;
     for (const f of this.fighters) if (f.own) this.spawn(f);
     { const n = this.world.nav, G = n.good; for (let i = 0; i < 6 && G.length; i++) this.world.path(this.world.node(G[(i * 97) % G.length]), G[(i * 389 + 50) % G.length]); } // the first search on a new map is the slow one: do it before the countdown
@@ -106,7 +106,7 @@ export class Game {
   brassAt(e) { const p = e.at(V(), .07, .02, -.03), q = e.at(V(), 1, .2, -.03).sub(e.at(V(), 0, 0, -.03)), k = 1.1 + Math.random() * .7; this.fx.casing(p, V().set(q.x * k, .5 + Math.random() * .5, q.z * k), this.world.floor(p.x, p.z, e.o.y + .1, .05), 1.15, 1.5); }
   netShot(f, p) { const b = V().copy(p); f.eye(A); f.dir(D); const mz = V().copy(A).addScaledVector(D, .7); mz.y -= .13; if (f.mount) { f.mount.mouth(mz); f.mount.fired(); } f.char.shot(); if (f.mount || !this.net?.quiet(f.peer, f.weapon)) f.spotted = 1.6; this.shots.push({ t: this.time, a: mz, b, id: f.id }); if (this.shots.length > 500) this.shots.shift(); if (this.view !== 'cam') { this.fx.tracer(mz, b, this.lead(f, WEAPONS[f.weapon])); this.fx.puff(b, N.copy(D).negate(), '#e8e2d4', 3, 2.4, .055); this.fx.flame(f.mount ? A.copy(mz) : f.char.muzzle(A.copy(mz)), .5); if (f.p.distanceTo(this.cam.position) < 18) this.brass(f); if (f.p.distanceTo(this.cam.position) < 25) this.fx.flash(mz, 12); } this.gunAt(f); this.whizz(mz, b); }
   netNade(f, p, v, k = 'frag') { const m = this.fx.mesh(k); m.position.copy(p); this.nades.push({ m, k, v: V().copy(v), t: (FUSE[k] || 2) - .1, by: f, ghost: true }); }
-  gunAt(f) { const q = !f.mount && f.human && !f.own && this.net?.quiet(f.peer, f.weapon); this.at('shotAt', f.p, q ? .8 : 1, q ? 45 : 130, f.mount ? 'lmg' : WEAPONS[f.weapon].sound, q ? { hush: 1 } : undefined); }
+  gunAt(f) { const q = !f.mount && (f.human && !f.own ? this.net?.quiet(f.peer, f.weapon) : hushed(f.weapon)); this.at('shotAt', f.p, q ? .8 : 1, q ? 45 : 130, f.mount ? 'lmg' : WEAPONS[f.weapon].sound, q ? { hush: 1 } : undefined); }
   // a round that passes close to your head cracks
   whizz(a, b) { if (this.view === 'cam') return; const c = this.cam.position; N.subVectors(b, a); const l = N.length(); if (l < 2) return; N.divideScalar(l); const t = B.subVectors(c, a).dot(N); if (t < 2 || t > l) return; B.copy(a).addScaledVector(N, t); const d = B.distanceTo(c); if (d < 1.7) this.at('crack', B, .5 * (1 - d / 2.4), 9); }
   clean() { this.air.clear(); this.art.clear(); this.raid?.dispose(); this.raid = null; for (const e of this.guns || []) { e.by = null; e.heat = 0; e.locked = false; e.noHands(); }
@@ -297,7 +297,7 @@ export class Game {
     if (f.cool > 0 || f.rl >= 0 || f.use) return; const e0 = f.mount, w = e0 ? MG : f.w; if (!e0 && f.ammo <= 0) { this.reload(f); return; }
     if (f.me && f.slide <= 0 && f.sprinting) return;
     f.cool = 60 / w.rpm + (w.auto && f.cool > -.04 ? f.cool : 0); // what a picture came too late is made up for, so the rate is right at every frame rate
-    if (e0) { e0.fired(); if (e0.locked && f.me) this.hud.note('Barrel too hot'); } else f.ammo--; f.safe = 0; const hush = !e0 && f.me && w.quiet, calm = !e0 && f.me && w.steady < 1 && f.crouch && f.ground && Math.hypot(f.v.x, f.v.z) < .4 ? w.steady : 1; if (!hush) f.spotted = 1.6; f.brain?.fired(); f.char.shot();
+    if (e0) { e0.fired(); if (e0.locked && f.me) this.hud.note('Barrel too hot'); } else f.ammo--; f.safe = 0; const hush = !e0 && (f.me ? w.quiet : hushed(f.weapon)), calm = !e0 && f.me && w.steady < 1 && f.crouch && f.ground && Math.hypot(f.v.x, f.v.z) < .4 ? w.steady : 1; if (!hush) f.spotted = 1.6; f.brain?.fired(); f.char.shot();
     f.eye(A); const base = f.dir(V()), aim = f.me ? this.ads : f.ads ? 1 : 0, mv = Math.min(1, Math.hypot(f.v.x, f.v.z) / 5.4);
     const spread = f.me ? w.spread * (this.vm.laser ? .75 : 1) * (1 - aim) * (.55 + mv * .7 + (f.ground ? 0 : .8) + f.bloom * .5 - (f.crouch ? .2 : 0)) + w.ads * aim * (1 + mv) : w.pellets ? w.spread : .012;
     f.bloom = Math.min(1.6, f.bloom + .22);
@@ -313,7 +313,7 @@ export class Game {
     }
     for (const [e, h] of hits) this.damage(e, h.d * (f.me ? 1 : (f.brain?.mate ? .9 : this.L.dmg) * (e.human ? 1 : .62)), f, e0 ? 'anvil' : f.weapon, h.head);
     if (f.me) { snd.play('shot', .85, 0, w.sound, hush ? { hush: 1 } : undefined); if (e0) this.fx.flame(mz, 1); else { this.vm.fire(); const big = (w.pellets ? 1.7 : w.scope ? 1.5 : f.weapon === 'klik' || w.sound === 'buzz' ? .75 : 1) * (w.flash < .2 ? .24 : Math.min(1.15, .4 + w.flash * .6)); f.dir(D); this.fx.muzzle(this.vm.mouth(this.cam, .95, A), D, big, aim); } const k = (1 - aim * .25) * calm; this.rec = (this.rec || 0) + w.recoil[0] * k; f.pitch = Math.min(1.5, f.pitch + w.recoil[0] * k); f.yaw += (Math.random() - .5) * 2 * w.recoil[1] * k; this.shake = Math.min(.03, this.shake + w.recoil[0] * .35 * calm); if (e0 || w.flash > .4) this.fx.flash(mz, 20 * (e0 ? 1 : Math.min(1.2, w.flash)), .07); if (e0) this.brassAt(e0); else if (!w.pellets && (!w.scope || w.semi)) this.brass(f); else this.lateB = .34; }
-    else { this.gunAt(f); if (show) { this.fx.flame(e0 ? A.copy(mz) : f.char.muzzle(A.copy(mz)), f.weapon === 'kestrel' || f.weapon === 'valk' ? .3 : .55); if (f.p.distanceTo(this.cam.position) < 18) this.brass(f); if (f.p.distanceTo(this.cam.position) < 25) this.fx.flash(mz, 12); } for (const o of this.fighters) if (o.brain && o.alive && o.team !== f.team && !o.brain.target && Math.random() < .12 && o.p.distanceTo(f.p) < 20) o.brain.hear(f.p); }
+    else { this.gunAt(f); if (show) { this.fx.flame(e0 ? A.copy(mz) : f.char.muzzle(A.copy(mz)), f.weapon === 'kestrel' || f.weapon === 'valk' ? .3 : .55); if (f.p.distanceTo(this.cam.position) < 18) this.brass(f); if (f.p.distanceTo(this.cam.position) < 25) this.fx.flash(mz, 12); } for (const o of this.fighters) if (o.brain && o.alive && o.team !== f.team && !o.brain.target && Math.random() < .12 && o.p.distanceTo(f.p) < (hush ? 7 : 20)) o.brain.hear(f.p); }
     if (f.me) for (const o of this.fighters) if (o.brain && o.alive && o.team !== f.team && Math.random() < .3 && o.p.distanceTo(f.p) < (hush ? 7 : 22)) o.brain.hear(f.p);
   }
 

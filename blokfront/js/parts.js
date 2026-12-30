@@ -3,10 +3,10 @@ import { WEAPONS } from './config.js';
 const K = '#121315', K2 = '#1c1e21';
 // slot: [title, { key: [name, what it does] }]
 export const SLOTS = {
-  muzzle: ['Muzzle', { none: ['Standard', ''], sil: ['Suppressor', 'Enemies hardly hear you and see no flash. A little less range.'], comp: ['Compensator', 'Much less sideways kick, a little louder flash.'], brake: ['Muzzle brake', 'Much less upward kick.'], hide: ['Flash hider', 'Almost no flash in your own view.'] }],
+  muzzle: ['Muzzle', { none: ['Bare barrel', ''], sil: ['Suppressor', 'Enemies hardly hear you and see no flash. A little less range.'], comp: ['Compensator', 'Much less sideways kick, a little louder flash.'], brake: ['Muzzle brake', 'Much less upward kick.'], hide: ['Flash hider', 'Almost no flash in your own view.'] }],
   grip: ['Under the barrel', { none: ['None', ''], vert: ['Vertical grip', 'Less upward kick.'], ang: ['Angled grip', 'You aim faster, less sideways kick.'], pod: ['Bipod', 'Very steady while you crouch and stand still. Slower to aim.'] }],
   light: ['Flashlight', { none: ['None', ''], white: ['White', 'Lights up dark rooms. Switch it with L.', '#f4f8ff'], warm: ['Warm', 'Softer light. Switch it with L.', '#ffd9a0'], red: ['Red', 'Dim light that keeps your eyes used to the dark. Switch it with L.', '#ff4a38'] }],
-  mag: ['Magazine', { none: ['Standard', ''], ext: ['Extended', 'Half as many rounds extra. Reloads slower.'], fast: ['Fast', 'Reloads a fifth faster.'] }],
+  mag: ['Magazine', { none: ['Plain', ''], ext: ['Extended', 'Half as many rounds extra. Reloads slower.'], fast: ['Fast', 'Reloads a fifth faster.'] }],
   stock: ['Stock', { none: ['Standard', ''], pad: ['Recoil pad', 'Less kick, slightly slower on your feet.'], lite: ['Stripped', 'You move and aim faster, more kick.'] }],
   trigger: ['Trigger', { none: ['Standard', ''], fast: ['Light trigger', 'Fires a little faster, more kick.'] }],
   ammo: ['Ammunition', { none: ['Standard', ''], far: ['Long range', 'Keeps its power further away, more kick.'], near: ['Close range', 'Hits harder nearby, loses power sooner.'] }],
@@ -15,37 +15,51 @@ export const SLOTS = {
   charm: ['Charm', { none: ['None', ''], tag: ['Dog tag', ''], dice: ['Dice', ''], star: ['Star', ''], ball: ['Eight ball', ''] }],
 };
 // what does not fit: the suppressed rifle already has one, a pistol has no stock, and so on
-const NOT = { kestrel: { muzzle: ['comp', 'brake', 'hide'] }, donder: { grip: ['vert', 'ang', 'pod'], mag: ['ext'] }, naald: { grip: ['vert', 'ang'] }, condor: { grip: ['vert', 'ang'] }, valk: { grip: ['vert', 'ang'] }, klik: { grip: ['vert', 'ang', 'pod'], stock: ['pad', 'lite'] }, anvil: { mag: ['ext'], grip: ['vert', 'pod'] }, tokyo: { grip: ['pod'] }, swallow: { grip: ['pod'] } };
+const NOT = { donder: { grip: ['vert', 'ang', 'pod'], mag: ['ext'] }, naald: { grip: ['vert', 'ang'] }, condor: { grip: ['vert', 'ang'] }, klik: { grip: ['vert', 'ang', 'pod'], stock: ['pad', 'lite'] }, anvil: { mag: ['ext'] }, tokyo: { grip: ['pod'] }, swallow: { grip: ['pod'] } };
+// what a weapon comes with. These parts are already in the model; they work, and they come off when something else is chosen
+export const OWN = { wesp: { muzzle: 'hide', light: 'white' }, kestrel: { muzzle: 'sil', grip: 'ang' }, valk: { muzzle: 'sil', grip: 'vert' }, anvil: { muzzle: 'hide', grip: 'pod' }, naald: { muzzle: 'brake', grip: 'pod' }, condor: { muzzle: 'brake', grip: 'pod' }, donder: { mag: 'fast' } };
+export const ownOf = (id, slot) => OWN[id]?.[slot] || 'none';
 export const choices = (id, slot) => Object.keys(SLOTS[slot][1]).filter(k => !NOT[id]?.[slot]?.includes(k));
-export const pickOf = (id, slot, a) => choices(id, slot).includes(a?.[slot]) ? a[slot] : 'none';
+export const pickOf = (id, slot, a) => choices(id, slot).includes(a?.[slot]) ? a[slot] : ownOf(id, slot);
+// the lamp hanging under the carbine has to go when a bipod takes its place
+const hung = (id, a) => id === 'wesp' && pickOf(id, 'light', a) !== 'none' && pickOf(id, 'grip', a) !== 'pod';
+// parts of the model that come off, and parts that have to be added
+export const gone = (id, a) => [...Object.keys(OWN[id] || {}).filter(k => k === 'light' ? !hung(id, a) : pickOf(id, k, a) !== OWN[id][k]), ...(pickOf(id, 'stock', a) === 'pad' ? ['stock'] : [])];
+const added = (id, k, a) => { const v = pickOf(id, k, a); return k === 'light' ? hung(id, a) ? 'none' : v : v === ownOf(id, k) ? 'none' : v; };
 // only what is known and fits; everything standard is left out
-export function clean(id, a) { const o = {}; if (!a || typeof a !== 'object') return o; if (typeof a.sight === 'string') o.sight = a.sight; if (['red', 'green', 'blue'].includes(a.laser)) o.laser = a.laser; for (const s in SLOTS) { const k = pickOf(id, s, a); if (k !== 'none') o[s] = k; } return o; }
+export function clean(id, a) { const o = {}; if (!a || typeof a !== 'object') return o; if (typeof a.sight === 'string') o.sight = a.sight; if (['red', 'green', 'blue'].includes(a.laser)) o.laser = a.laser; for (const s in SLOTS) { const k = pickOf(id, s, a); if (k !== ownOf(id, s)) o[s] = k; } return o; }
 export const hushed = (id, a) => pickOf(id, 'muzzle', a) === 'sil';
 
 // ---- numbers
 const memo = {};
+// how a set of parts changes a weapon, as factors
+function change(p) {
+  const m = { up: 1, side: 1, spread: 1, r: 1, adsT: 1, move: 1, reload: 1, rpm: 1, dmg: 1, mag: 1, flash: 1, steady: 1 }, kick = (u, s = u) => { m.up *= u; m.side *= s; };
+  if (p.muzzle === 'sil') { m.r *= .9; m.adsT *= 1.06; m.flash = .12; kick(.95); } if (p.muzzle === 'comp') { kick(.95, .58); m.flash = 1.15; } if (p.muzzle === 'brake') { kick(.76, .95); m.flash = 1.25; } if (p.muzzle === 'hide') { kick(.97); m.flash = .5; }
+  if (p.grip === 'vert') { kick(.85, .95); m.adsT *= 1.04; } if (p.grip === 'ang') { kick(.97, .86); m.adsT *= .86; } if (p.grip === 'pod') { m.steady = .42; m.adsT *= 1.12; m.move *= .98; }
+  if (p.mag === 'ext') { m.mag = 1.5; m.reload *= 1.14; m.move *= .98; } if (p.mag === 'fast') m.reload *= .8;
+  if (p.stock === 'pad') { kick(.86); m.move *= .98; } if (p.stock === 'lite') { kick(1.16); m.move *= 1.04; m.adsT *= .9; }
+  if (p.trigger === 'fast') { m.rpm *= 1.08; kick(1.06); } if (p.ammo === 'far') { m.r *= 1.3; kick(1.08); } if (p.ammo === 'near') { m.dmg = 1.09; m.r *= .78; } return m;
+}
+// the numbers in config.js are those of the weapon as it comes; taking its own parts off counts too
 export function tune(id, a) {
-  const c = clean(id, a), key = id + JSON.stringify(c); if (memo[key]) return memo[key]; const b = WEAPONS[id], w = { ...b, recoil: [...b.recoil], range: [...b.range], quiet: hushed(id, a), flash: 1, steady: 1 };
-  const kick = (u, s = u) => { w.recoil[0] *= u; w.recoil[1] *= s; };
-  if (c.laser) w.spread *= .75;
-  if (c.muzzle === 'sil') { w.range[0] *= .9; w.range[1] *= .9; w.adsT *= 1.06; w.flash = .12; kick(.95); } if (c.muzzle === 'comp') { kick(.95, .58); w.flash = 1.15; } if (c.muzzle === 'brake') { kick(.76, .95); w.flash = 1.25; } if (c.muzzle === 'hide') { kick(.97); w.flash = .3; }
-  if (c.grip === 'vert') { kick(.85, .95); w.adsT *= 1.04; } if (c.grip === 'ang') { kick(.97, .86); w.adsT *= .86; } if (c.grip === 'pod') { w.steady = .42; w.adsT *= 1.12; w.move *= .98; }
-  if (c.mag === 'ext') { w.mag = Math.round(b.mag * 1.5); w.reload *= 1.14; w.move *= .98; } if (c.mag === 'fast') w.reload *= .8;
-  if (c.stock === 'pad') { kick(.86); w.move *= .98; } if (c.stock === 'lite') { kick(1.16); w.move *= 1.04; w.adsT *= .9; }
-  if (c.trigger === 'fast') { w.rpm *= 1.08; kick(1.06); }
-  if (c.ammo === 'far') { w.range[0] *= 1.3; w.range[1] *= 1.3; kick(1.08); } if (c.ammo === 'near') { w.dmg = Math.round(b.dmg * 1.09); w.range[0] *= .78; w.range[1] *= .78; }
-  w.trace = SLOTS.tracer[1][pickOf(id, 'tracer', a)][2]; return memo[key] = w;
+  const c = clean(id, a), key = id + JSON.stringify(c); if (memo[key]) return memo[key]; const b = WEAPONS[id], all = Object.fromEntries(Object.keys(SLOTS).map(k => [k, pickOf(id, k, a)])), n = change(all), o = change(OWN[id] || {}), f = k => n[k] / o[k];
+  return memo[key] = { ...b, recoil: [b.recoil[0] * f('up'), b.recoil[1] * f('side')], range: [b.range[0] * f('r'), b.range[1] * f('r'), b.range[2]], spread: b.spread * (c.laser ? .75 : 1), adsT: b.adsT * f('adsT'), move: b.move * f('move'), reload: b.reload * f('reload'), rpm: b.rpm * f('rpm'), dmg: Math.round(b.dmg * f('dmg')), mag: Math.round(b.mag * f('mag')), quiet: hushed(id, a), flash: n.flash, steady: n.steady, trace: SLOTS.tracer[1][all.tracer][2] };
 }
 
 // ---- looks. Sizes in weapon space: x right, y up, f forward
 // where the front end is: [thickness of what sits there, how far a device reaches back over it]
-const END = { wesp: [.0165, .040], kestrel: [.0190, .040], donder: [.0215, .030], naald: [.0190, .052], klik: [.0135, .004], anvil: [.0175, .070], swallow: [.0170, .034], tokyo: [.0170, .018], valk: [.0175, .045], condor: [.0270, .085] };
+const END = { wesp: [.0155, .022], kestrel: [.0165, .024], donder: [.0215, .030], naald: [.0170, .024], klik: [.0135, .004], anvil: [.0165, .024], swallow: [.0170, .034], tokyo: [.0170, .018], valk: [.0165, .024], condor: [.0225, .026] };
+// where the barrel ends once its own muzzle piece is off
+const BARE = { wesp: .452, kestrel: .470, naald: .744, anvil: .624, valk: .474, condor: .834 };
 // the front of the weapon that the left hand holds: half width, middle height, bottom, middle, front end
 const FORE = { wesp: [.0265, .047, .0095, .235, .345], kestrel: [.0225, .050, .0085, .235, .375], tokyo: [.0215, .044, .0215, .235, .300], swallow: [.0265, .055, .0190, .240, .310], anvil: [.0270, .020, -.0360, .300, .420], donder: [.0200, .052, .0, .350, .520], naald: [.0205, .012, -.0125, .300, .400], valk: [.0240, .048, .0100, .235, .345], condor: [.0255, .042, .0050, .300, .400], klik: [.0130, .0, -.0060, .060, .100] };
-export const foreOf = id => FORE[id];
-export function lengthen(id, a) { const m = pickOf(id, 'muzzle', a); return m === 'none' ? 0 : m === 'sil' ? (id === 'condor' ? .200 : id === 'klik' ? .125 : id === 'donder' ? .175 : .150) : m === 'comp' ? .034 : m === 'brake' ? .044 : .030; }
+export const foreOf = (id, a) => { const f = [...FORE[id]]; if (id === 'anvil' && pickOf(id, 'grip', a) !== 'pod') f[2] = -.0125; return f; };
+function lengthen(id, a) { const m = added(id, 'muzzle', a); return m === 'none' ? 0 : m === 'sil' ? (id === 'condor' ? .200 : id === 'klik' ? .125 : id === 'donder' ? .175 : .150) : m === 'comp' ? .034 : m === 'brake' ? .044 : .030; }
+// how far forward the weapon ends with these parts
+export const frontOf = (id, a, f) => (pickOf(id, 'muzzle', a) === ownOf(id, 'muzzle') ? f : BARE[id] ?? f) + lengthen(id, a);
 export function extras(s, id, a, d, end) {
-  const P = k => pickOf(id, k, a), my = d.muzzle[1], mf = -d.muzzle[2], [hx, hy, bot, mid, front] = FORE[id], add = lengthen(id, a), m = P('muzzle');
+  const P = k => added(id, k, a), my = d.muzzle[1], mf = BARE[id] ?? -d.muzzle[2], [hx, hy, bot, mid, front] = foreOf(id, a), add = lengthen(id, a), m = P('muzzle');
   if (m !== 'none') {
     const [r0, back] = END[id], f0 = mf - back, f1 = mf + add;
     if (m === 'sil') {
@@ -63,12 +77,11 @@ export function extras(s, id, a, d, end) {
   if (g === 'vert') { const y = bot + .001; s.box(0, y - .003, mid, .030, .009, .046, 'dark', K2, { bevel: .002, wear: .3 }); s.side([[mid - .0165, y - .006, .003], [mid + .0165, y - .006, .003], [mid + .0145, y - .030, .010], [mid + .0165, y - .074, .010], [mid + .0130, y - .084, .005], [mid - .0130, y - .084, .005], [mid - .0165, y - .074, .010], [mid - .0145, y - .030, .010]], .0285, 'poly', '#1f2123', { bevel: .009, wear: .06 }); for (let i = 0; i < 7; i++) for (const x of [-.0145, .0145]) s.box(x, y - .024 - i * .0072, mid, .0014, .0030, .020, 'dark', '#141517', { bevel: .0005, wear: 0 }); }
   if (g === 'ang') { const y = bot + .001; s.side([[mid - .055, y, .002], [mid + .052, y, .002], [mid + .050, y - .008, .004], [mid + .010, y - .013, .010], [mid - .030, y - .033, .008], [mid - .044, y - .033, .006], [mid - .055, y - .012, .006]], .0285, 'poly', '#1f2123', { bevel: .006, wear: .08, holes: [[[mid - .042, y - .008, .003], [mid - .018, y - .008, .003], [mid - .030, y - .022, .004], [mid - .040, y - .022, .004]]] }); for (const f of [-.048, .044]) s.pin(mid + f, y - .004, .0028, -.0148, .0148, 'steel', '#6a6e72'); }
   if (g === 'pod') { const y = bot - .002, f = front - .070, l = .150; s.box(0, y - .003, f, .034, .012, .034, 'dark', K2, { bevel: .003, wear: .35 }); for (const o of [-1, 1]) { s.turn([[f + .006, 0], [f + .006, .0050], [f + l * .55, .0050], [f + l * .56, .0040], [f + l - .012, .0040], [f + l - .012, 0]], 'coat', '#2c2f32', { x: o * .0140, y: y - .012, seg: 14, wear: .4 }); s.turn([[f + l - .014, 0], [f + l - .014, .0060], [f + l, .0068], [f + l + .003, .0050], [f + l + .003, 0]], 'dark', K, { x: o * .0140, y: y - .012, seg: 14 }); s.turn([[f + l * .54, .0050], [f + l * .54, .0062], [f + l * .59, .0062], [f + l * .59, .0050]], 'steel', '#777b80', { x: o * .0140, y: y - .012, seg: 14 }); s.pin(f, y - .010, .0040, o > 0 ? .010 : -.021, o > 0 ? .021 : -.010, 'steel', '#7a7e82'); } }
-  if (P('light') !== 'none') { const [x, y, f] = torchAt(id, a), L = id === 'klik' ? .050 : .072, r = id === 'klik' ? .0105 : .0120, o = { x, y, seg: 26 }; s.turn([[f, 0], [f, r - .002], [f + .003, r - .0008], [f + L * .55, r - .0008], [f + L * .60, r + .0014], [f + L - .003, r + .0024], [f + L, r + .0016], [f + L, r - .0010], [f + L - .005, r - .0016]], 'coat', '#1e2022', { ...o, wear: .3 }); for (let i = 0; i < 5; i++) s.turn([[f + .010 + i * .0052, r - .0008], [f + .011 + i * .0052, r + .0002], [f + .013 + i * .0052, r + .0002], [f + .014 + i * .0052, r - .0008]], 'dark', K, o); s.turn([[f + L - .0052, 0], [f + L - .0052, r - .0014]], 'lens', '#e9f2ff', o); if (id === 'klik') s.box(0, y + r + .002, f + L * .45, .016, .008, .030, 'dark', K2, { bevel: .0015 }); else s.box(x + r * .9, y, f + L * .34, .014, .012, .026, 'dark', K2, { bevel: .002, wear: .3 }); }
+  if (P('light') !== 'none') { const [x, y, f, L] = torchAt(id, a), r = id === 'klik' ? .0105 : .0120, o = { x, y, seg: 26 }; s.turn([[f, 0], [f, r - .002], [f + .003, r - .0008], [f + L * .55, r - .0008], [f + L * .60, r + .0014], [f + L - .003, r + .0024], [f + L, r + .0016], [f + L, r - .0010], [f + L - .005, r - .0016]], 'coat', '#1e2022', { ...o, wear: .3 }); for (let i = 0; i < 5; i++) s.turn([[f + .010 + i * .0052, r - .0008], [f + .011 + i * .0052, r + .0002], [f + .013 + i * .0052, r + .0002], [f + .014 + i * .0052, r - .0008]], 'dark', K, o); s.turn([[f + L - .0052, 0], [f + L - .0052, r - .0014]], 'lens', '#e9f2ff', o); if (id === 'klik') s.box(0, y + r + .002, f + L * .45, .016, .008, .030, 'dark', K2, { bevel: .0015 }); else s.box(x + r * .9, y, f + L * .34, .014, .012, .026, 'dark', K2, { bevel: .002, wear: .3 }); }
   if (P('stock') === 'pad' && end) { const { f, y0, y1, x } = end; s.side([[f + .004, y0 + .002, .003], [f - .013, y0 - .001, .006], [f - .016, (y0 + y1) / 2, .02], [f - .013, y1 + .001, .006], [f + .004, y1 - .002, .003]], x * 2 + .003, 'dark', '#151617', { bevel: .005, wear: 0 }); for (let i = 0, n = Math.floor((y1 - y0 - .014) / .0085); i < n; i++) s.box(0, y0 + .011 + i * .0085, f - .0145, x * 2 - .004, .0032, .0035, 'dark', '#0a0b0b', { wear: 0 }); }
-  if (P('mag') === 'fast' && id === 'donder') for (let i = 0; i < 5; i++) { const f = -.045 + i * .0235, o = { axis: 'y', x: -.0305, f, seg: 14 }; s.turn([[-.008, 0], [-.008, .0098], [.044, .0098], [.044, 0]], 'poly', '#a02a20', o); s.turn([[-.020, 0], [-.020, .0106], [-.017, .0106], [-.0165, .0100], [-.008, .0100]], 'steel', '#c8963a', o); if (!i) s.side([[-.060, .002, .003], [.064, .002, .003], [.064, .030, .003], [-.060, .030, .003]], .004, 'dark', K2, { x: -.0215, bevel: .001 }); }
 }
 // where the lamp sits: on the left of the front, under the barrel of the pistol
-export function torchAt(id, a) { const [hx, hy, bot, , front] = FORE[id]; return id === 'klik' ? [0, a?.laser && a.laser !== 'none' ? -.0330 : -.0120, .052] : [-(hx + .0150), hy + .006, front - .062]; }
+export function torchAt(id, a) { const [hx, hy, , , front] = FORE[id]; return hung(id, a) ? [0, -.006, .300, .0745] : id === 'klik' ? [0, a?.laser && a.laser !== 'none' ? -.0330 : -.0120, .052, .050] : [-(hx + .0150), hy + .006, front - .062, .072]; }
 // a pull loop, so that a new magazine is out of the pouch faster
 export function loop(s, box) { const { x, y, f, l } = box; s.side([[f - l * .42, y + .012, .003], [f - l * .42, y - .020, .010], [f + l * .42, y - .020, .010], [f + l * .42, y + .012, .003]], .012, 'poly', '#8a7a55', { x, bevel: .002, wear: 0, holes: [[[f - l * .22, y - .002, .003], [f - l * .22, y - .012, .005], [f + l * .22, y - .012, .005], [f + l * .22, y - .002, .003]]] }); }
 // small things on a cord; the knot is at the origin

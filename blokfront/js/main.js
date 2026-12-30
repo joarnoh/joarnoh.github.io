@@ -8,6 +8,7 @@ import { Character, warmOutfit } from './character.js';
 import { gunGeo, worldGun } from './guns.js';
 import { WEAPONS, OUTFITS } from './config.js';
 import { grips } from './grips.js';
+import { pickOf } from './parts.js';
 import { gearGeo, GEAR } from './gear.js';
 import { StillShadow } from './shadow.js';
 import { Game } from './game.js';
@@ -61,7 +62,7 @@ class App {
   // all operators and weapons once, spread over short steps
   async staff() { if (this.staffed) return; this.staffed = true; const W = Object.keys(WEAPONS), jobs = [...GEAR.map(k => () => gearGeo(k)), ...Object.keys(OUTFITS).flatMap(o => ['#2f78e6', '#e5432f', null].map(t => () => warmOutfit(o, t))), ...W.map(w => () => { gunGeo(w, 'staal'); worldGun(w, 'staal'); worldGun(w, 'zand'); })]; let t = performance.now(); for (const j of jobs) { j(); if (performance.now() - t > 20) { await new Promise(r => setTimeout(r, 0)); t = performance.now(); } } }
   // the weapons of this match in your own finish and with your own sights, so that switching never has to wait
-  async armoury() { const k = save.gunskin + JSON.stringify(save.att); if (this.armK === k) return; this.armK = k; let t = performance.now(); for (const w of Object.keys(WEAPONS)) for (const a of [save.att[w] || {}, {}]) { const G = gunGeo(w, save.gunskin, a.sight, a.laser, a); this.gl.initTexture(G.vol.t); this.gl.initTexture(G.text.material.map); grips(w, G.def.S, a.grip); if (performance.now() - t > 20) { await new Promise(r => setTimeout(r, 0)); t = performance.now(); } } for (const q of ['frag', 'flash', 'smoke', 'med', 'plate']) this.vm.useItem({ k: q, t: .3 }, .01); this.vm.useItem(null, 0); }
+  async armoury() { const k = save.gunskin + JSON.stringify(save.att); if (this.armK === k) return; this.armK = k; let t = performance.now(); for (const w of Object.keys(WEAPONS)) for (const a of [save.att[w] || {}, {}]) { const G = gunGeo(w, save.gunskin, a.sight, a.laser, a); this.gl.initTexture(G.vol.t); this.gl.initTexture(G.text.material.map); grips(w, G.def.S, pickOf(w, 'grip', a)); if (performance.now() - t > 20) { await new Promise(r => setTimeout(r, 0)); t = performance.now(); } } for (const q of ['frag', 'flash', 'smoke', 'med', 'plate']) this.vm.useItem({ k: q, t: .3 }, .01); this.vm.useItem(null, 0); }
   async firstLoad() { const id = cfgOf(save.last).map; this.loader(id, true); if (this.job) this.job.show = true; try { await this.load(id, true); this.progress(1); await this.staff(); this.lobby(); await this.prime(); await this.rehearse(); this.warm(); this.measure(); $('boot')?.remove(); this.loader(null, false); this.ready = true; } catch (e) { console.error(e); this.fail('The game could not finish loading. Check your connection and try again.'); } }
   async rehearse() { try { const w = this.game.rehearse(); let t = performance.now(); while (!w.next().done) if (performance.now() - t > 14) { await new Promise(r => setTimeout(r, 0)); t = performance.now(); } } catch (e) { console.error(e); } }
   async pickMap() { const id = cfgOf(save.last).map; $('menu').classList.add('busy'); const ok = await this.load(id); if (ok && cfgOf(save.last).map === id) { $('menu').classList.remove('busy'); if (this.game.state === 'menu') this.lobby(); } }
