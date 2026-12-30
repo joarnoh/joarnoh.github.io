@@ -3,7 +3,7 @@ import * as THREE from '../lib/three.module.min.js';
 import { canvasTex } from './geom.js';
 import { OUTFITS, WEAPONS } from './config.js';
 import { gearGeo, gearMat } from './gear.js';
-import { gunGeo, gunMats, cloth, allMats, environment, reticle, shade, wetGun } from './guns.js';
+import { gunGeo, gunMats, cloth, allMats, environment, reticle, shade, wetGun, fixedMats, beltAt, PITCH } from './guns.js';
 import { Hand, OPEN, grasp, solidOf, lerpPose } from './hands.js';
 import { grips, MOVES, knob, lift } from './grips.js';
 
@@ -16,6 +16,8 @@ const ease = t => t * t * (3 - 2 * t), clamp = (v, a = 0, b = 1) => Math.max(a, 
 const P1 = id => id === 'klik' ? .75 : 1, A1 = new THREE.Vector3(), B1 = new THREE.Vector3(), QA = new THREE.Quaternion(), QB = new THREE.Quaternion(), QI = new THREE.Quaternion(), X1 = new THREE.Vector3(), Y1 = new THREE.Vector3(), Z1 = new THREE.Vector3(), M1 = new THREE.Matrix4(), EL = { left: new THREE.Vector3(-.19, -.56, -.13), right: new THREE.Vector3(.27, -.50, .10), free: new THREE.Vector3(-.26, -.62, -.02), high: new THREE.Vector3(-.52, -.33, -.06) }, ELB = new THREE.Vector3();
 const BEAM = { red: '#ff2010', green: '#30ff40', blue: '#3a6cff' };
 const O3 = [0, 0, 0];
+const BELT = 19, BM = new THREE.Matrix4(), BP = new THREE.Vector3(), BQ = new THREE.Quaternion(), BS = new THREE.Vector3(), BZ = new THREE.Vector3(0, 0, 1), BC = new THREE.Color();
+const clip = new THREE.CylinderGeometry(.0056, .0056, .012, 10, 1, true, 0, 4.4).rotateX(-Math.PI / 2), iron = new THREE.MeshStandardMaterial({ color: '#3a3d40', roughness: .42, metalness: .9, side: THREE.DoubleSide });
 const RIGHT = [[0, 'R', 0, O3, 0], [.05, 'R', 0, O3, 0], [.20, 'K', 'bolt', [.012, 0, .012], .5], [.24, 'K', 'bolt', O3, 0], [.78, 'K', 'bolt', O3, 0], [.82, 'K', 'bolt', [.012, -.005, .012], .5], [1, 'R', 0, O3, 0]];
 const span = (t, a, b) => ease(clamp((t - a) / (b - a)));
 
@@ -28,6 +30,7 @@ export class ViewModel {
     const M = gunMats(); this.scene.environment = environment(gl);
     Object.assign(this.sun.shadow.camera, { left: -.55, right: .55, top: .55, bottom: -.55, near: .1, far: 3 }); this.sun.shadow.mapSize.set(1024, 1024); this.sun.shadow.bias = -.0012; this.sun.shadow.normalBias = .0015; this.sun.castShadow = true; this.sun.target.position.set(.05, -.15, -.4);
     this.body = new THREE.Mesh(undefined, M); this.mag = new THREE.Mesh(undefined, M); this.bolt = new THREE.Mesh(undefined, M); this.cover = new THREE.Mesh(undefined, M); this.cover.visible = false; // feed cover of the machine gun
+    this.bmat = fixedMats(null); this.bl = new THREE.InstancedMesh(shell, this.bmat, BELT); this.bt = new THREE.InstancedMesh(new THREE.LatheGeometry([[.0034, .0150], [.0031, .0205], [.0021, .0262], [0, .0318]].map(p => new THREE.Vector2(p[0] * 1.1, p[1] * 1.1)), 12).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#b3261a', roughness: .5 }), BELT); for (const m of [this.bl, this.bt]) { m.visible = false; m.castShadow = m.receiveShadow = true; this.mag.add(m); }
     this.optic = new THREE.Mesh(undefined, M); this.beam = new THREE.Mesh(undefined, M); this.text = new THREE.Mesh(); this.hR = new Hand('right'); this.hL = new Hand('left'); this.hF = new Hand('left'); this.poseR = [...OPEN]; this.poseL = [...OPEN];
     this.g.add(this.body, this.mag, this.bolt, this.cover, this.beam, this.hR.root, this.hR.arm, this.hL.root, this.hL.arm);
     this.ray = new THREE.Mesh(new THREE.CylinderGeometry(.0011, .0011, 1, 6, 1, true).translate(0, .5, 0), new THREE.MeshBasicMaterial({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, opacity: .2 })); this.ray.visible = false; this.scene.add(this.ray);
@@ -48,7 +51,7 @@ export class ViewModel {
     this.glow = new THREE.PointLight('#ffc890', 0, 2.6, 1.3); this.scene.add(this.glow);
     const puff = canvasTex((g, n) => { g.clearRect(0, 0, n, n); for (let i = 0; i < 14; i++) { const x = n / 2 + (Math.random() - .5) * n * .4, y = n / 2 + (Math.random() - .5) * n * .4, q = g.createRadialGradient(x, y, 0, x, y, n * .28); q.addColorStop(0, 'rgba(225,222,216,.2)'); q.addColorStop(1, 'rgba(225,222,216,0)'); g.fillStyle = q; g.fillRect(0, 0, n, n); } }, 128);
     this.smoke = Array.from({ length: 12 }, () => { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: puff, transparent: true, depthWrite: false, opacity: 0 })); m.visible = false; m.v = new THREE.Vector3(); this.scene.add(m); return m; }); this.sm = 0;
-    this.shells = Array.from({ length: 10 }, () => { const m = new THREE.Mesh(shell, brass); m.visible = false; m.v = new THREE.Vector3(); m.w = new THREE.Vector3(); this.scene.add(m); return m; }); this.si = 0;
+    this.shells = Array.from({ length: 16 }, () => { const m = new THREE.Mesh(shell, brass); m.visible = false; m.v = new THREE.Vector3(); m.w = new THREE.Vector3(); this.scene.add(m); return m; }); this.si = 0;
     this.scene.traverse(o => { o.frustumCulled = false; if (o.isMesh && [this.body, this.mag, this.bolt, this.cover, this.optic, this.beam].includes(o)) o.castShadow = o.receiveShadow = true; });
     this.hp = new THREE.Vector3(); this.hm = new THREE.Vector3(); Object.assign(this, { ads: 0, spr: 0, sld: 0, bob: 0, kick: 0, kv: 0, rise: 0, rv: 0, swX: 0, swY: 0, eq: 1, land: 0, lv: 0, fl: 0, lit: 1, roll: 0, amp: 0, nade: 0, ry: 0, side1: 0 });
   }
@@ -69,6 +72,7 @@ const fit = this.fit?.(id) || {}, G = this.G = gunGeo(id, skin, fit.sight, fit.l
   }
   resize(aspect) { this.aspect = aspect; this.cam.aspect = aspect; this.cam.fov = aspect < 1 ? THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(.36) / Math.max(.5, aspect))) : 50; this.cam.updateProjectionMatrix(); this.side = clamp(aspect * .95, .5, 1); }
   fire() {
+    if (this.G?.round) { this.pull = 1; this.shot = (this.shot || 0) + 1; this.link(); }
     const w = this.w, k = w.recoil[0] * 90; this.kv += 1.1 + k * .75; this.rv += .5 + k * .9; this.roll = (Math.random() - .5) * .08; this.flT = this.fl = w.pellets || w.scope ? .085 : .055; this.flS = 1.45 * (this.id === 'kestrel' || this.id === 'valk' ? .8 : w.pellets ? 1.5 : w.scope ? 1.3 : P1(this.id)) * (.8 + Math.random() * .45); this.flash.rotation.z = Math.random() * 6; this.balls.forEach((m, i) => { m.rotation.z = Math.random() * 6; m.scale.set(.75 + Math.random() * .6, .75 + Math.random() * .6, 1); m.visible = i === 0 || Math.random() < .6; }); this.ry += (Math.random() - .5) * (.5 + k * .35); this.cyc = 1; this.puffs(w.pellets || w.scope ? 3 : 1);
     if (!this.ba && !w.pellets) this.eject(); else this.late = this.ba ? .5 : .32;
   }
@@ -97,7 +101,25 @@ const fit = this.fit?.(id) || {}, G = this.G = gunGeo(id, skin, fit.sight, fit.l
     const back = v > .70 ? ease((v - .70) / .30) : 0, far = [-.166 * back, -.394 * back, .218 * back], H = i === n - 1 && v > .70 ? [[0, 'M', 'mag', O3, .5], [1, 'L', 0, O3, 0]] : null, t0 = clamp(r / .07);
     if (r < .07) this.reach(this.hL, [[0, 'L', 0, O3, 0], [1, 'M', 'mag', O3, .2]], t0, this.poseL); else if (H) this.reach(this.hL, H, (v - .70) / .30, this.poseL); else if (r < .79) this.reach(this.hL, [[0, 'M', 'mag', far, v > .66 && v < .95 ? .45 : 0], [1, 'M', 'mag', far, 0]], v > .66 && v < .95 ? 0 : 1, this.poseL); else this.still(this.hL, 'L', this.poseL, .1);
   }
-  eject() { const s = this.shells[this.si++ % 10]; this.g.updateMatrixWorld(); s.position.set(...this.def.eject).applyMatrix4(this.g.matrixWorld); s.quaternion.copy(this.g.quaternion); { const [r, l] = BRASS[this.id] || [1.05, 1.05]; s.geometry = this.w.side || this.id === 'swallow' || this.id === 'tokyo' ? straight : shell; s.scale.set(r, r, l); }; s.v.set(.85 + Math.random() * .5, 1 + Math.random() * .45, .1 + Math.random() * .25); s.w.set(9, 14 * Math.random(), 11); s.visible = true; s.t = 0; }
+  eject() { const s = this.shells[this.si++ % 16]; s.material = brass; this.g.updateMatrixWorld(); s.position.set(...this.def.eject).applyMatrix4(this.g.matrixWorld); s.quaternion.copy(this.g.quaternion); { const [r, l] = BRASS[this.id] || [1.05, 1.05]; s.geometry = this.w.side || this.id === 'swallow' || this.id === 'tokyo' ? straight : shell; s.scale.set(r, r, l); }; s.v.set(.85 + Math.random() * .5, 1 + Math.random() * .45, .1 + Math.random() * .25); s.w.set(9, 14 * Math.random(), 11); s.visible = true; s.t = 0; }
+  // ---- belt of the machine gun: every shot pulls it one round further, out of the bag and into the feed
+  // the empty link drops out on the right
+  link() { const s = this.shells[this.si++ % 16]; this.g.updateMatrixWorld(); s.material = iron; s.geometry = clip; s.scale.setScalar(1); s.position.set(this.def.eject[0], this.def.eject[1] + .014, this.def.eject[2] - .03).applyMatrix4(this.g.matrixWorld); s.quaternion.copy(this.g.quaternion); s.v.set(.55 + Math.random() * .4, .35 + Math.random() * .4, -.05 + Math.random() * .2); s.w.set(16, 9, 22 * Math.random()); s.visible = true; s.t = 0; }
+  belt(s, dt, busy) {
+    const B = this.bl; if (!this.G.round) { B.visible = this.bt.visible = false; return; } if (B.geometry !== this.G.round) { B.geometry = this.G.round; } B.visible = this.bt.visible = true; const S = this.def.S, L = BELT * PITCH;
+    this.pull = Math.max(0, (this.pull || 0) - dt / .066); const pull = this.pull, slide = pull < 1 ? pull * pull * (3 - 2 * pull) : 1;
+    // the hanging part has weight: it lags behind when you turn or walk and is snatched up by every shot
+    this.bx = this.bx || 0; this.bvx = (this.bvx || 0) + (-190 * this.bx - 9 * (this.bvx || 0) + this.swX * 26 + Math.sin(this.bob) * this.amp * 1.6) * dt; this.bx = clamp(this.bx + this.bvx * dt, -.012, .012);
+    const left = s.ammo === undefined ? 99 : busy && s.reload > .42 ? 100 : s.ammo, now = this.shot = this.shot || 0, t = performance.now() * .001;
+    for (let i = 0; i < BELT; i++) {
+      const id = now + i, d = (i + slide) * PITCH, on = i < left && d < L; if (!on) { BM.makeScale(0, 0, 0); B.setMatrixAt(i, BM); this.bt.setMatrixAt(i, BM); continue; }
+      const [x, y, a] = beltAt(d), free = Math.sin(clamp((d - .035) / .115) * Math.PI), h1 = Math.sin(id * 12.9), h2 = Math.sin(id * 7.7 + 2), wave = Math.sin(d * 62 - t * 58) * this.whip * free;
+      BP.set((x + this.bx * free + wave * .0040 + h1 * .0004) * S, (y + wave * .0016 + (this.whip || 0) * h2 * .0007) * S, (-.1285 + h2 * .0007 + wave * h1 * .0010) * S); BQ.setFromAxisAngle(BZ, a + h1 * .06 + wave * .22); BM.compose(BP, BQ, BS.set(1, 1, 1)); B.setMatrixAt(i, BM); const k = y < -.030 ? .62 : 1, w = .80 + .20 * h1; B.setColorAt(i, BC.setRGB(k * w, k * w * (h2 > .3 ? .94 : 1), k * w * .96));
+      // one in five is a tracer with a painted tip, so you see the belt travel
+      if (((id % 5) + 5) % 5) { BM.makeScale(0, 0, 0); } this.bt.setMatrixAt(i, BM);
+    }
+    this.whip = damp(this.whip || 0, pull > 0 ? 1 : 0, pull > 0 ? 40 : 7, dt); B.instanceMatrix.needsUpdate = this.bt.instanceMatrix.needsUpdate = true; if (B.instanceColor) B.instanceColor.needsUpdate = true; for (const m of this.bmat) m.envMapIntensity = 1.5 * (.4 + .6 * this.lit) * ((this.dull || 1) < .3 ? .3 : 1);
+  }
   landed(v) { this.lv -= Math.min(2.2, v * .16); }
   // free left hand in front of the camera: grenade, injector or plate. returns how far the weapon is out of the way
   useItem(u, dt) {
@@ -160,6 +182,7 @@ const fit = this.fit?.(id) || {}, G = this.G = gunGeo(id, skin, fit.sight, fit.l
     if (busy && H) this.reach(this.hL, H.hand, s.reload, this.poseL); else if (busy) this.shells4(s.reload); else { this.still(this.hL, 'L', this.poseL, dt); if (N > .02) { this.hL.root.position.y -= N * .5; this.hL.root.position.x -= N * .12; } }
     if (busy && H?.right) this.reach(this.hR, H.right, s.reload, this.poseR); else if (this.ba && this.cyc > 0) this.reach(this.hR, RIGHT, ct, this.poseR); else { this.still(this.hR, busy || S > .4 ? 'Rx' : 'R', this.poseR, dt); if (this.fl > 0 || this.cyc > .3) { this.poseR[2] += .10; this.hR.set(this.poseR); } }
     this.forearm(this.hR, EL.right, this.g); A1.copy(this.hL.root.position).applyQuaternion(this.g.quaternion).add(this.g.position); this.forearm(this.hL, ELB.copy(EL.left).lerp(EL.high, ease(clamp((A1.y + .17) / .17))), this.g);
+    this.belt(s, dt, busy);
     // where the laser points compared with the middle of the screen
     this.devX = this.g.rotation.x; this.devY = this.g.rotation.y - L(.03, 0, A);
     this.fl -= dt; const lit = this.fl > 0, fk = lit ? this.fl / this.flT : 0; this.flash.visible = lit; if (lit) { this.flash.children.forEach(m => { m.material.opacity = Math.min(1, fk * 1.6) * (m === this.halo ? .34 * (1 - this.ads * .6) : 1); m.material.color.setScalar(this.hdr); }); this.flash.scale.setScalar(this.flS * (1.2 - fk * .35) * (1 - this.ads * .42)); }

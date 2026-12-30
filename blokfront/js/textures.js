@@ -37,7 +37,21 @@ function grainLines(g, h, n, x0, y0, w, H, hue, sat, L) { // houtnerf langs x
   g.restore(); h.restore();
 }
 
+// what years of rain do to wood: it turns grey, splits along the grain, stains under every nail and rots from the ends
+function age(g, h, n, k = 1) {
+  const A = noise(n, 3, 5), B = noise(n, 24, 4), im = g.getImageData(0, 0, n, n), d = im.data; for (let i = 0; i < n * n; i++) { const o = i * 4, l = d[o] * .34 + d[o + 1] * .5 + d[o + 2] * .16, w = Math.min(1, k * (.55 + .5 * A[i])), wet = Math.max(0, Math.min(1, (A[i] - .50) * 6)) * k, e = (1 - wet * .46) * (.76 + .42 * B[i]); d[o] = (d[o] + (l * .90 - d[o]) * w) * e; d[o + 1] = (d[o + 1] + (l * .84 - d[o + 1]) * w) * e; d[o + 2] = (d[o + 2] + (l * .75 - d[o + 2]) * w) * e; } g.putImageData(im, 0, 0);
+  for (let i = 0; i < 34 * k; i++) { const x = R() * n, y = R() * n, l = rr(50, 330) * n / 1024, w = rr(.8, 3.2); for (const [c, q] of [[g, `rgba(14,10,7,${rr(.55, .95)})`], [h, G(8)]]) { c.fillStyle = q; for (const X of [x, x - n]) { c.beginPath(); c.moveTo(X, y); c.quadraticCurveTo(X + l * .4, y - w, X + l, y + rr(-1, 1)); c.quadraticCurveTo(X + l * .5, y + w, X, y); c.fill(); } } }
+  for (let i = 0; i < 90 * k; i++) { const x = R() * n, y = R() * n, r = rr(1.5, 11) * n / 1024, m = R() < .4; g.fillStyle = m ? `rgba(62,74,38,${rr(.10, .34)})` : `rgba(46,32,20,${rr(.15, .5)})`; g.beginPath(); g.ellipse(x, y, r * rr(1.4, 3), r, rr(-.3, .3), 0, 7); g.fill(); }
+}
+
 const MAKE = {
+  old: [1024, 1.35, .93, (g, h, n) => {
+    for (let i = 0; i < 4; i++) grainLines(g, h, n, 0, i * n / 4, n, n / 4 + 1, rr(26, 33), rr(16, 26), rr(42, 54)); age(g, h, n, 1);
+    // ridges: the soft wood has washed away between the hard rings
+    for (let i = 0; i < 260; i++) { const y = R() * n, x = R() * n, l = rr(90, 520), v = R() < .55; g.strokeStyle = v ? `rgba(20,14,9,${rr(.10, .34)})` : `rgba(190,180,164,${rr(.05, .16)})`; h.strokeStyle = v ? 'rgba(20,20,20,.4)' : 'rgba(235,235,235,.32)'; for (const c of [g, h]) { c.lineWidth = rr(.6, 2.2); for (const X of [x, x - n]) { c.beginPath(); c.moveTo(X, y); c.bezierCurveTo(X + l * .3, y + rr(-3, 3), X + l * .7, y + rr(-3, 3), X + l, y + rr(-2, 2)); c.stroke(); } } }
+    // rusted nails that bled down the board
+    for (let i = 0; i < 9; i++) { const x = R() * n, y = R() * n, e = g.createLinearGradient(0, y, 0, y + 90); e.addColorStop(0, 'rgba(88,42,18,.62)'); e.addColorStop(1, 'rgba(70,36,18,0)'); g.fillStyle = e; g.fillRect(x - 4, y, rr(6, 11), 90); g.fillStyle = '#2a1a12'; g.beginPath(); g.arc(x, y, 5, 0, 7); g.fill(); h.fillStyle = G(20); h.beginPath(); h.arc(x, y, 7, 0, 7); h.fill(); h.fillStyle = G(120); h.beginPath(); h.arc(x, y, 4, 0, 7); h.fill(); }
+  }, .85, [.35, .7]],
   // OSB: long pressed strands in layers. Every strand has its own colour, grain, tilt and shine; two boards of 1.22 by 2.44 m per tile
   osb: [1024, 2.6, 1, (g, h, n) => {
     const q = n / 1024; g.fillStyle = '#8a5f33'; g.fillRect(0, 0, n, n); h.fillStyle = G(46); h.fillRect(0, 0, n, n); const N = 8200;
@@ -52,13 +66,15 @@ const MAKE = {
       });
     }
     tint(g, n, noise(n, 4), .82, 1.14); tint(g, n, noise(n, 16, 3), .92, 1.07);
+    // boards that have stood in the rain: duller, dark tide marks and run-off
+    { const A = noise(n, 3, 6), im = g.getImageData(0, 0, n, n), d = im.data; for (let i = 0; i < n * n; i++) { const o = i * 4, l = d[o] * .34 + d[o + 1] * .5 + d[o + 2] * .16, w = .30 + .35 * A[i], t = Math.max(0, 1 - Math.abs(A[i] - .54) * 26) * .20, m = Math.max(0, Math.min(1, (A[i] - .54) * 9)) * .24, e = (1 - t - m) * .92; d[o] = (d[o] + (l * 1.02 - d[o]) * w) * e; d[o + 1] = (d[o + 1] + (l * .95 - d[o + 1]) * w) * e; d[o + 2] = (d[o + 2] + (l * .84 - d[o + 2]) * w) * e; } g.putImageData(im, 0, 0); for (let i = 0; i < 26; i++) { const x = R() * n, y = R() * n * .8, l = rr(80, 420) * q, e = g.createLinearGradient(0, y, 0, y + l); e.addColorStop(0, `rgba(38,26,15,${rr(.10, .30)})`); e.addColorStop(1, 'rgba(38,26,15,0)'); g.fillStyle = e; g.fillRect(x, y, rr(3, 22) * q, l); } }
     for (const x of [0, n / 2]) { for (const [c, d] of [[g, 'rgba(30,17,7,.9)'], [h, G(0)]]) { c.fillStyle = d; c.fillRect(x - 1.6 * q, 0, 3.2 * q, n); if (!x) c.fillRect(n - 1.6 * q, 0, 1.6 * q, n); } const e = g.createLinearGradient(x - 7 * q, 0, x + 7 * q, 0); e.addColorStop(0, 'rgba(40,22,8,0)'); e.addColorStop(.5, 'rgba(40,22,8,.42)'); e.addColorStop(1, 'rgba(40,22,8,0)'); g.fillStyle = e; g.fillRect(x - 7 * q, 0, 14 * q, n);
       // screws sunk a little into the board
       for (const s of [8, 503, 256]) for (let y = 30; y < 1024; y += s === 256 ? 126 : 63) { const X = (x + s * q), Y = y * q; g.fillStyle = 'rgba(48,27,10,.55)'; g.beginPath(); g.arc(X, Y, 4.2 * q, 0, 7); g.fill(); g.fillStyle = '#5a5b5e'; g.beginPath(); g.arc(X, Y, 2.6 * q, 0, 7); g.fill(); g.strokeStyle = '#1d1e20'; g.lineWidth = .8 * q; g.beginPath(); g.moveTo(X - 1.5 * q, Y); g.lineTo(X + 1.5 * q, Y); g.moveTo(X, Y - 1.5 * q); g.lineTo(X, Y + 1.5 * q); g.stroke(); h.fillStyle = G(16); h.beginPath(); h.arc(X, Y, 4.2 * q, 0, 7); h.fill(); h.fillStyle = G(70); h.beginPath(); h.arc(X, Y, 2.4 * q, 0, 7); h.fill(); } }
     for (const [c, d] of [[g, 'rgba(30,17,7,.85)'], [h, G(0)]]) { c.fillStyle = d; c.fillRect(0, 0, n, 2 * q); c.fillRect(0, n - 1.5 * q, n, 1.5 * q); }
   }, 1 / 2.44, [.12, .78, 238, 138]],
-  pine: [512, 1.5, .8, (g, h, n) => { for (let i = 0; i < 4; i++) { grainLines(g, h, n, 0, i * n / 4, n, n / 4, rr(33, 37), rr(42, 52), rr(62, 70)); g.fillStyle = 'rgba(60,34,12,.6)'; g.fillRect(0, i * n / 4, n, 1.5); h.fillStyle = G(60); h.fillRect(0, i * n / 4, n, 2); } tint(g, n, noise(n, 3), .86, 1.08); }, 1.6],
-  plank: [512, 2.4, .86, (g, h, n) => { for (let i = 0; i < 4; i++) { grainLines(g, h, n, 0, i * n / 4, n, n / 4, rr(29, 35), rr(24, 34), rr(56, 70)); for (const c of [g, h]) { c.fillStyle = c === g ? 'rgba(18,11,6,.9)' : G(0); c.fillRect(0, i * n / 4, n, 4); } for (const x of [12, n / 2 + 8]) { g.fillStyle = '#3a3a3c'; g.beginPath(); g.arc(x, (i + .5) * n / 4, 3, 0, 7); g.fill(); h.fillStyle = G(30); h.beginPath(); h.arc(x, (i + .5) * n / 4, 4, 0, 7); h.fill(); } } tint(g, n, noise(n, 4), .72, 1.12); }, .8],
+  pine: [512, 1.5, .8, (g, h, n) => { for (let i = 0; i < 4; i++) { grainLines(g, h, n, 0, i * n / 4, n, n / 4, rr(33, 37), rr(42, 52), rr(62, 70)); g.fillStyle = 'rgba(60,34,12,.6)'; g.fillRect(0, i * n / 4, n, 1.5); h.fillStyle = G(60); h.fillRect(0, i * n / 4, n, 2); } tint(g, n, noise(n, 3), .72, 1.02); age(g, h, n, .62); }, 1.6],
+  plank: [512, 2.4, .86, (g, h, n) => { for (let i = 0; i < 4; i++) { grainLines(g, h, n, 0, i * n / 4, n, n / 4, rr(29, 35), rr(24, 34), rr(56, 70)); for (const c of [g, h]) { c.fillStyle = c === g ? 'rgba(18,11,6,.9)' : G(0); c.fillRect(0, i * n / 4, n, 4); } for (const x of [12, n / 2 + 8]) { g.fillStyle = '#3a3a3c'; g.beginPath(); g.arc(x, (i + .5) * n / 4, 3, 0, 7); g.fill(); h.fillStyle = G(30); h.beginPath(); h.arc(x, (i + .5) * n / 4, 4, 0, 7); h.fill(); } } tint(g, n, noise(n, 4), .72, 1.08); age(g, h, n, .85); }, .8],
   ply: [512, 1, .82, (g, h, n) => { grainLines(g, h, n, 0, 0, n, n, 35, 44, 66); tint(g, n, noise(n, 3), .8, 1.1); for (const c of [g, h]) { c.fillStyle = c === g ? 'rgba(30,18,8,.8)' : G(0); c.fillRect(0, 0, n, 2); c.fillRect(0, 0, 2, n); } }, 1 / 1.6],
   dirt: [1024, 3, .97, (g, h, n) => {
     const A = noise(n, 8, 6), B = noise(n, 3, 4), C = noise(n, 32, 4), im = g.createImageData(n, n), hm = h.createImageData(n, n);
@@ -126,7 +142,7 @@ const NOISE = 'uniform sampler2D uN;float vn(vec2 p){return clamp((texture2D(uN,
 // water on the earth: how deep it stands comes from a small map of the whole yard, the exact shore from the relief of the mud itself
 const WATER = `
       vec2 pU=(vW.xz+uHalf)/(2.*uHalf);vec4 pd=texture2D(uPud,pU);float hg=clamp((texture2D(roughnessMap,vRoughnessMapUv).g-.18)*1.38,0.,1.);float lvl=pd.r*1.55-.10-hg*.50-(n2-.5)*.10;
-      gPool=smoothstep(.0,.035,lvl)*wUp;float deep=clamp(lvl*1.5,0.,1.),damp=smoothstep(-.42,.0,lvl)*wUp;gDamp=damp;
+      wUp*=1.-smoothstep(.35,.7,vW.y);gPool=smoothstep(.0,.035,lvl)*wUp;float deep=clamp(lvl*1.5,0.,1.),damp=smoothstep(-.42,.0,lvl)*wUp;gDamp=damp;
       diffuseColor.rgb*=1.-damp*.40;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.060,.046,.033)*(.55+.45*wao),gPool*(.45+.5*deep));
       float shore=gPool*(1.-smoothstep(.0,.10,lvl));diffuseColor.rgb+=vec3(.05,.042,.032)*shore*.25;`;
 const RIPPLE = `

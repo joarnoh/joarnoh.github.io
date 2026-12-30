@@ -18,30 +18,30 @@ export class Artillery {
   // anti-aircraft fire: glowing rounds climb out of the haze, then black bursts high up
   flak() {
     const g = this.g, c = g.cam.position, a = rr(0, 6.283), d = rr(46, 92), n = 5 + (Math.random() * 6 | 0), X = c.x + Math.sin(a) * d, Z = c.z + Math.cos(a) * d, b = a + rr(-.5, .5), lum = g.world.map.dark ? .16 : g.fx.lum;
-    for (let i = 0; i < n + 3; i++) this.later(i * .11, () => { const p = V().set(c.x + Math.sin(b) * (d + 34), 4, c.z + Math.cos(b) * (d + 34)), v = V().set(X + rr(-6, 6), 60, Z + rr(-6, 6)).sub(p).normalize().multiplyScalar(74); this.spark(true, p, { a: 1.5, b: .9, l: .95, o: .9, c: '#ffb066', v }); if (i % 2 === 0) g.at('shotAt', p.setY(3), .5, 260, 'lmg'); });
-    for (let i = 0; i < n; i++) this.later(.8 + i * rr(.16, .26), () => { const p = V().set(X + rr(-15, 15), rr(34, 58), Z + rr(-15, 15)); this.spark(true, p, { a: 15, b: 9, l: .16, o: .9, c: '#ffd9a0' }); this.spark(false, p, { a: 3.2, b: rr(9, 14), l: rr(5, 9), o: .92, c: new THREE.Color('#2e2c2a').multiplyScalar(.5 + lum), v: B.set(1.4, .1, .4), rot: rr(0, 6) }); g.at('flak', p, .85, 210); });
+    for (let i = 0; i < n + 3; i++) this.later(i * .11, () => { const p = V().set(c.x + Math.sin(b) * (d + 34), 4, c.z + Math.cos(b) * (d + 34)), v = V().set(X + rr(-6, 6), 60, Z + rr(-6, 6)).sub(p).normalize().multiplyScalar(74); this.spark(true, p, { a: 2.4, b: 1.4, l: .95, o: 1, c: '#ffb066', v }); if (i % 2 === 0) g.at('shotAt', p.setY(3), .5, 260, 'lmg'); });
+    for (let i = 0; i < n; i++) this.later(.8 + i * rr(.16, .26), () => { const p = V().set(X + rr(-15, 15), rr(34, 58), Z + rr(-15, 15)); this.spark(true, p, { a: 24, b: 12, l: .20, o: 1, c: '#ffd9a0' }); this.spark(false, p, { a: 4.5, b: rr(12, 19), l: rr(6, 10), o: .96, c: new THREE.Color('#2e2c2a').multiplyScalar(.5 + lum), v: B.set(1.4, .1, .4), rot: rr(0, 6) }); g.at('flak', p, .85, 210); });
   }
   // bullets that were meant for somebody else: they strike the edge of the trench, bags and boards around you
   stray() {
-    const g = this.g, w = g.world, c = g.cam.position, s = Math.random() < .5 ? -1 : 1, n = 2 + (Math.random() * 5 | 0), k = Math.random() < .65 ? 'lmg' : 'rifle', O = V().set(c.x + rr(-34, 34), rr(3.2, 5.5), c.z + s * rr(44, 70)), tx = c.x + rr(-13, 13), tz = c.z + rr(-13, 13), gap = k === 'lmg' ? .085 : rr(.14, .3);
+    const g = this.g, w = g.world, c = g.cam.position, s = Math.random() < .5 ? -1 : 1, n = 2 + (Math.random() * 5 | 0), k = Math.random() < .65 ? 'lmg' : 'rifle', O = V().set(c.x + rr(-34, 34), rr(4.2, 6.5), c.z + s * rr(44, 70)), tx = c.x + rr(-13, 13), tz = c.z + rr(-13, 13), gap = k === 'lmg' ? .085 : rr(.14, .3);
     for (let i = 0; i < n; i++) this.later(i * gap, () => {
-      const q = V().set(tx + rr(-1.6, 1.6), rr(1.2, 2.7), tz + rr(-1.6, 1.6)), D = V().subVectors(q, O).normalize(), h = w.ray(O, D, 150), e = V().copy(O).addScaledVector(D, h.t); if (g.view !== 'cam') g.fx.tracer(O, e, i % 3 ? 0 : 1); if (i < 3) g.at('shotAt', O, .55, 240, k); g.whizz(O, e);
-      if (h.axis < 0 || h.t > 149 || e.distanceTo(c) < 2.2 || g.view === 'cam') return; const N = V().setComponent(h.axis, h.sign), m = h.id < 0 ? w.under(e.x, e.z, e.y) : w.sideOf(h.id); g.fx.land(h.t, () => { g.fx.hole(e, N, m, 1); g.fx.impact(e, N, m); g.at('impact', e, .62, 34, m); if (Math.random() < .22) g.at('crack', e, .22, 26); }); });
+      const q = V().set(tx + rr(-1.6, 1.6), rr(2, 3.3), tz + rr(-1.6, 1.6)), D = V().subVectors(q, O).normalize(), h = w.ray(O, D, 150), Fi = w.fine(O, D, h); if (Fi) h.t = Fi.t; const e = V().copy(O).addScaledVector(D, h.t); if (g.view !== 'cam') g.fx.tracer(O, e, i % 3 ? 0 : 1); if (i < 3) g.at('shotAt', O, .55, 240, k); g.whizz(O, e);
+      if (h.axis < 0 || h.t > 149 || e.distanceTo(c) < 2.2 || g.view === 'cam') return; const N = Fi ? V().set(...Fi.n) : V().setComponent(h.axis, h.sign), m = Fi ? Fi.k : h.id < 0 ? w.under(e.x, e.z, e.y) : w.sideOf(h.id); g.fx.land(h.t, () => { g.fx.hole(e, N, m, 1); g.fx.impact(e, N, m); g.at('impact', e, .62, 34, m); if (Math.random() < .22) g.at('crack', e, .22, 26); }); });
   }
   battle(dt) {
     const g = this.g; for (const q of [...this.todo]) if ((q.t -= dt) <= 0) { this.todo.splice(this.todo.indexOf(q), 1); q.fn(); }
     if ((this.sk -= dt) <= 0) { this.sk = Math.random() < .3 ? rr(1.2, 2.5) : rr(5, 11); this.flak(); } if ((this.st -= dt) <= 0) { this.st = Math.random() < .4 ? rr(.3, .9) : rr(1.4, 4.2); this.stray(); }
     // a fire fight somewhere else along the front
-    if ((this.ff -= dt) <= 0) { this.ff = rr(.8, 3.4); const a = rr(0, 6.283), d = rr(70, 150), n = 1 + (Math.random() * 7 | 0), k = ['lmg', 'rifle', 'sniper', 'battle'][Math.random() * 4 | 0], c = g.cam.position; for (let i = 0; i < n; i++) this.later(i * (k === 'lmg' ? .09 : rr(.2, .5)), () => { const p = V().set(c.x + Math.sin(a) * d, 3, c.z + Math.cos(a) * d); g.at('shotAt', p, .5, 260, k); if (i % 2 === 0) this.spark(true, p.setY(rr(2.5, 5)), { a: 5, b: 3, l: .07, o: .5, c: '#ffc98a' }); }); }
+    if ((this.ff -= dt) <= 0) { this.ff = rr(.8, 3.4); const a = rr(0, 6.283), d = rr(70, 150), n = 1 + (Math.random() * 7 | 0), k = ['lmg', 'rifle', 'sniper', 'battle'][Math.random() * 4 | 0], c = g.cam.position; for (let i = 0; i < n; i++) this.later(i * (k === 'lmg' ? .09 : rr(.2, .5)), () => { const p = V().set(c.x + Math.sin(a) * d, 3, c.z + Math.cos(a) * d); g.at('shotAt', p, .5, 260, k); if (i % 2 === 0) this.spark(true, p.setY(rr(2.5, 5)), { a: 7, b: 4, l: .08, o: .85, c: '#ffc98a' }); }); }
   }
   clear() { this.list = []; this.sk = 3; this.st = 2; this.ff = .5; this.todo.length = 0; for (const s of [...this.L, ...this.P]) s.visible = false; this.next = 5; this.roll = 1.5; this.inside = 14; }
   get on() { return !!this.g.world?.map.artillery && ['count', 'play'].includes(this.g.state); }
   // a shell on its way to x, z; loud ones are announced by their whistle
-  fall(x, z, hurt) { const w = this.g.world, out = Math.abs(x) > w.wide || Math.abs(z) > w.half, y = out ? w.map.earth?.top || 0 : 30 - w.ray(A.set(x, 30, z), B.set(1e-4, -1, 1e-4), 31).t; this.list.push({ p: V().set(x, y, z), t: WARN, hurt, out }); this.g.at('whis', A.set(x, y + 3, z), out ? .55 : 1, 90); }
+  fall(x, z, hurt) { const w = this.g.world, out = Math.abs(x) > w.wide || Math.abs(z) > w.half, y = out ? w.map.earth?.top || 0 : 30 - w.ray(A.set(x, 30, z), B.set(1e-4, -1, 1e-4), 31).t; const yy = w.map.earth ? w.map.earth.land.y(x, z) : y; this.list.push({ p: V().set(x, yy, z), t: WARN, hurt, out }); this.g.at('whis', A.set(x, y + 3, z), out ? .55 : 1, 90); }
   tick(dt) {
     this.glow(dt); if (!this.on) return; const g = this.g, w = g.world; this.battle(dt);
     // the front in the distance: only heard
-    if ((this.roll -= dt) <= 0) { this.roll = Math.random() < .4 ? rr(.25, .8) : rr(1.8, 6); snd.play('artFar', rr(.10, .34), rr(-.9, .9)); const a = rr(0, 6.283), c = g.cam.position; this.spark(true, A.set(c.x + Math.sin(a) * 105, 7, c.z + Math.cos(a) * 105), { a: 34, b: 48, l: rr(.22, .4), o: .34, c: '#ffbf80', sx: 1.7 }); } // and a glow on the horizon
+    if ((this.roll -= dt) <= 0) { this.roll = Math.random() < .4 ? rr(.25, .8) : rr(1.8, 6); snd.play('artFar', rr(.10, .34), rr(-.9, .9)); const a = rr(0, 6.283), c = g.cam.position; this.spark(true, A.set(c.x + Math.sin(a) * 105, 7, c.z + Math.cos(a) * 105), { a: 40, b: 60, l: rr(.26, .5), o: .62, c: '#ffbf80', sx: 1.7 }); } // and a glow on the horizon
     // near, but outside the field: seen, heard and felt
     if ((this.next -= dt) <= 0) { this.next = Math.random() < .45 ? rr(.5, 1.7) : rr(4, 9); const s = Math.random() < .5 ? -1 : 1, side = Math.random() < .72, d = rr(4, 38); this.fall(side ? s * (w.wide + d) : rr(-w.wide, w.wide), side ? rr(-w.half, w.half) : s * (w.half + d), false); }
     // on the open ground between the trenches; the host decides where
@@ -49,7 +49,7 @@ export class Artillery {
     for (const k of [...this.list]) if ((k.t -= dt) <= 0) { this.list.splice(this.list.indexOf(k), 1); this.hit(k); }
   }
   hit(k) {
-    const g = this.g, c = k.p.clone(); c.y += .3; const d = c.distanceTo(g.cam.position); if (g.view !== 'cam') g.fx.shell(c, k.out ? 2.1 : 1.6, d, !k.out); this.spark(true, B.copy(c).setY(c.y + 1.5), { a: k.out ? 26 : 16, b: 9, l: .24, o: .7, c: '#ffcf98' }); g.at('art', c, k.out ? 1.25 : 1.4, 190); if (d < 70) g.shake = Math.min(.075, g.shake + (70 - d) ** 2 * .000015);
+    const g = this.g, c = k.p.clone(); c.y += .3; const d = c.distanceTo(g.cam.position); if (g.view !== 'cam') g.fx.shell(c, k.out ? 2.1 : 1.6, d, !k.out && !g.world.map.earth); this.spark(true, B.copy(c).setY(c.y + 1.5), { a: k.out ? 34 : 22, b: 12, l: .28, o: .95, c: '#ffcf98' }); g.at('art', c, k.out ? 1.25 : 1.4, 190); if (d < 70) g.shake = Math.min(.075, g.shake + (70 - d) ** 2 * .000015);
     if (k.hurt) for (const e of g.fighters) { if (!e.alive || !e.own || e.gone) continue; const l = B.set(e.p.x, e.p.y + e.h * .6, e.p.z).distanceTo(c); if (l < REACH && (l < 1.3 || g.world.sees(c, B))) g.damage(e, Math.min(150, 170 * (1 - l / REACH) ** .8), null, 'lucht', false); }
   }
 }

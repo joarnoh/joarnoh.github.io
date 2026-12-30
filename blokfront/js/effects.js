@@ -37,7 +37,7 @@ export class Effects {
   // items are reused instead of made again
   mesh(kind) { const L = this.free[kind] ||= []; let m = L.find(q => !q.parent); if (!m) { m = new THREE.Mesh(gearGeo(kind), gearMat()); m.castShadow = true; m.scale.setScalar(kind === 'pack' ? 1 : 1.35); L.push(m); } m.visible = true; m.rotation.set(0, 0, 0); this.scene.add(m); return m; }
   // k 1 = glowing tracer, 0 = ordinary round (a short faint glint), 2 = wake of a heavy round that hangs in the damp air
-  tracer(a, b, k = 1) { const l = a.distanceTo(b); if (l < 1.5) return; const i = this.trI++ % 48, t = this.trD[i] ||= { a: new THREE.Vector3(), d: new THREE.Vector3() }; t.a.copy(a); t.d.copy(b).sub(a).normalize(); t.l = l; t.t = 0; t.k = k; t.on = true; this.tr.setColorAt(i, k === 1 ? C.setRGB(3.4, 2.1, 1.15) : k === 2 ? C.setRGB(.10, .11, .12) : C.setRGB(.55, .47, .38)); this.tr.instanceColor.needsUpdate = true; if (k === 2) this.tracer(a, b, 0); }
+  tracer(a, b, k = 1) { const l = a.distanceTo(b); if (l < 1.5) return; const i = this.trI++ % 48, t = this.trD[i] ||= { a: new THREE.Vector3(), d: new THREE.Vector3() }; t.a.copy(a); t.d.copy(b).sub(a).normalize(); t.l = l; t.t = 0; t.k = k; t.on = true; this.tr.setColorAt(i, k === 1 ? C.setRGB(6.2, 3.5, 1.7) : k === 2 ? C.setRGB(.10, .11, .12) : C.setRGB(1.35, 1.1, .82)); this.tr.instanceColor.needsUpdate = true; if (k === 2) this.tracer(a, b, 0); }
   // what a round does where it lands happens when it gets there
   land(d, fn) { const t = d / SPEED; if (t < .02) fn(); else if (this.wait.length < 60) this.wait.push({ t, fn }); }
   // how bright it is at a spot: open sky plus the lamps
@@ -47,25 +47,25 @@ export class Effects {
   dust(p, col, n = 2, size = .5, a = .3) { for (let i = 0; i < n; i++) this.pf.add(p, W.set(rr(-.3, .3), rr(.1, .4), rr(-.3, .3)), { s: size * .3, e: size * rr(.9, 1.5), l: rr(.5, 1), a, c: col, b: this.lum, d: 2.4 }); }
   splinters(p, n, count) { for (let i = 0; i < count; i++) { const j = this.pI; this.chips(p, n, Math.random() < .5 ? '#ecd2a4' : '#cda368', 1, 3.6, .036); const d = this.pD[j % CHIPS]; d.x = .22; d.z = rr(1.1, 2.6); } }
   impact(p, n, k) {
-    if (k === 'water') { this.splash(W.copy(p), .75); for (let i = 0; i < 9; i++) this.pf.add(p, V.set(rr(-.7, .7), rr(1.6, 4.4), rr(-.7, .7)), { s: .035, e: .02, l: rr(.3, .6), a: .75, c: '#c9ced0', b: this.lum, d: .6, g: 11, f: .02 }); return; }
+    if (k === 'water') { this.splash(W.copy(p), 1); for (let i = 0; i < 16; i++) this.pf.add(p, V.set(rr(-.8, .8), rr(1.8, 6), rr(-.7, .7)), { s: .055, e: .035, l: rr(.35, .8), a: .9, c: '#dfe3e4', b: this.lum, d: .6, g: 11, f: .02 }); return; }
     const [dust, chip, big] = MATTER[k] || MATTER.concrete, up = n.y > .6, L = this.shade = this.light1(p, n), soft = k === 'mud' || k === 'sand' || k === 'gravel' || k === 'snow';
     // a quick narrow jet back along the wall, then a slower cloud that hangs
-    for (let i = 0; i < 4; i++) { const s = rr(2.2, 5.5) * (k === 'metal' ? .5 : 1); this.pf.add(p, V.set(n.x * s + rr(-.7, .7), n.y * s + rr(-.4, .8), n.z * s + rr(-.7, .7)), { s: .035, e: rr(.14, .30) * big, l: rr(.18, .38), a: .62 * Math.min(1, big + .2), c: chip, b: L, d: 9 }); }
-    W.copy(n).multiplyScalar(k === 'metal' ? .5 : 1); for (let i = 0; i < 2; i++) this.pf.add(p, V.set(W.x + rr(-.4, .4), W.y + rr(-.1, .5), W.z + rr(-.4, .4)), { s: .07, e: rr(.32, .6) * big, l: rr(.6, 1.2), a: .30 * big, c: dust, b: L, d: 3.2 });
-    if (k === 'metal') { for (let i = 0; i < 11; i++) this.pf.add(p, V.set(n.x * rr(2, 6) + rr(-3.4, 3.4), n.y * 4 + rr(-1, 3.6), n.z * rr(2, 6) + rr(-3.4, 3.4)), { s: rr(.025, .055), e: .01, l: rr(.10, .42), a: 1, c: i % 3 ? '#ffb45e' : '#fff0c8', b: 4, d: 1.4, g: 10, add: 1, pic: 2, f: .01 }); if (Math.random() < .3) { V.copy(p).addScaledVector(n, rr(4, 9)); V.x += rr(-6, 6); V.y += rr(0, 5); V.z += rr(-6, 6); this.tracer(p, V, 1); } return; }
-    if (k === 'wood') this.splinters(p, n, this.lite ? 4 : 8);
-    else if (soft) { for (let i = 0; i < 5; i++) this.pf.add(p, V.set(n.x * 1.5 + rr(-.6, .6), up ? rr(2, 4.6) : rr(.2, 1.4), n.z * 1.5 + rr(-.6, .6)), { s: .05, e: rr(.08, .16), l: rr(.3, .55), a: .85, c: chip, b: L, d: 1.6, g: 10, f: .02 }); this.chips(p, n, chip, 6, 3, .022); }
-    else this.chips(p, n, chip, 6, 3.2, .02);
+    for (let i = 0; i < (this.lite ? 4 : 6); i++) { const s = rr(2.6, 7.5) * (k === 'metal' ? .5 : 1); this.pf.add(p, V.set(n.x * s + rr(-.7, .7), n.y * s + rr(-.4, .8), n.z * s + rr(-.7, .7)), { s: .035, e: rr(.20, .44) * big, l: rr(.22, .46), a: .82 * Math.min(1, big + .2), c: chip, b: L, d: 9 }); }
+    W.copy(n).multiplyScalar(k === 'metal' ? .5 : 1); for (let i = 0; i < 2; i++) this.pf.add(p, V.set(W.x + rr(-.4, .4), W.y + rr(-.1, .5), W.z + rr(-.4, .4)), { s: .07, e: rr(.5, .95) * big, l: rr(.9, 1.8), a: .44 * big, c: dust, b: L, d: 3.2 });
+    if (k === 'metal') { for (let i = 0; i < 16; i++) this.pf.add(p, V.set(n.x * rr(2, 6) + rr(-3.4, 3.4), n.y * 4 + rr(-1, 3.6), n.z * rr(2, 6) + rr(-3.4, 3.4)), { s: rr(.032, .07), e: .012, l: rr(.14, .55), a: 1, c: i % 3 ? '#ffb45e' : '#fff0c8', b: 5, d: 1.4, g: 10, add: 1, pic: 2, f: .01 }); if (Math.random() < .3) { V.copy(p).addScaledVector(n, rr(4, 9)); V.x += rr(-6, 6); V.y += rr(0, 5); V.z += rr(-6, 6); this.tracer(p, V, 1); } return; }
+    if (k === 'wood') this.splinters(p, n, this.lite ? 6 : 13);
+    else if (soft) { for (let i = 0; i < (this.lite ? 6 : 11); i++) this.pf.add(p, V.set(n.x * 1.5 + rr(-.8, .8), up ? rr(2.4, 6.2) : rr(.2, 1.4), n.z * 1.5 + rr(-.6, .6)), { s: .06, e: rr(.11, .24), l: rr(.35, .75), a: .92, c: chip, b: L, d: 1.6, g: 10, f: .02 }); this.chips(p, n, chip, 10, 3.6, .028); }
+    else this.chips(p, n, chip, 11, 3.8, .025);
   }
   blood(p, n) { this.shade = this.lum; for (let i = 0; i < 3; i++) this.pf.add(p, V.set(n.x * .9 + rr(-.5, .5), rr(-.1, .5), n.z * .9 + rr(-.5, .5)), { s: .06, e: rr(.2, .38), l: rr(.22, .42), a: .55, c: '#5e0d0a', b: this.lum, d: 5 }); this.chips(p, n, '#5a0c09', 3, 1.7, .016); }
   hole(p, n, k, big = 1) { if (k === 'water') return; const m = this.hm[k === 'wood' ? 0 : k === 'metal' ? 1 : 2], i = m.n++ % HOLES; Q.setFromUnitVectors(Z, n); Q.multiply(Q2.setFromAxisAngle(Z, Math.random() * 6.283)); M.compose(V.copy(p).addScaledVector(n, .008), Q, S.setScalar(rr(.8, 1.25) * big)); m.setMatrixAt(i, M); m.setColorAt(i, C.setScalar(this.light1(p, n) * .85)); m.instanceColor.needsUpdate = true; m.count = Math.min(HOLES, m.n); m.instanceMatrix.needsUpdate = true; }
   // smoke that rolls out of the barrel, drifts off and catches the light, plus a few burning grains
   muzzle(p, d, k = 1, aim = 0) {
-    const n = this.lite ? 1 : 2; for (let i = 0; i < n; i++) { const v = rr(1.6, 4.6) * k; this.pf.add(p, W.set(d.x * v + rr(-.35, .35), d.y * v + rr(.05, .45), d.z * v + rr(-.35, .35)), { s: .07 * k, e: rr(.45, .85) * k, l: rr(.7, 1.5), a: (.25 - aim * .13) * Math.min(1.5, k), c: i % 2 ? '#d8d3ca' : '#c4c0b8', b: this.lum * .85, d: 4.2, g: -.12, f: .06 }); }
-    this.pf.add(p, W.set(d.x * 2, d.y * 2, d.z * 2), { s: .2 * k, e: .5 * k, l: .07, a: .5, c: '#ffb469', b: 1.8, add: 1, pic: 2, f: .01 });
-    for (let i = 0; i < (this.lite ? 3 : 7) * k; i++) { const v = rr(6, 17); this.pf.add(p, W.set(d.x * v + rr(-2.6, 2.6), d.y * v + rr(-1.6, 2.6), d.z * v + rr(-2.6, 2.6)), { s: rr(.012, .030), e: .006, l: rr(.07, .24), a: 1, c: i % 3 ? '#ffb765' : '#fff0cc', b: 5, d: 3.5, g: 7, add: 1, pic: 2, f: .01 }); }
+    const n = this.lite ? 1 : 2; for (let i = 0; i < n; i++) { const v = rr(1.6, 4.6) * k; this.pf.add(p, W.set(d.x * v + rr(-.35, .35), d.y * v + rr(.05, .45), d.z * v + rr(-.35, .35)), { s: .07 * k, e: rr(.55, 1.05) * k, l: rr(.8, 1.8), a: (.34 - aim * .13) * Math.min(1.5, k), c: i % 2 ? '#d8d3ca' : '#c4c0b8', b: this.lum * .85, d: 4.2, g: -.12, f: .06 }); }
+    this.pf.add(p, W.set(d.x * 2, d.y * 2, d.z * 2), { s: .26 * k, e: .66 * k, l: .07, a: .75, c: '#ffb469', b: 1.8, add: 1, pic: 2, f: .01 });
+    for (let i = 0; i < (this.lite ? 3 : 7) * k; i++) { const v = rr(6, 17); this.pf.add(p, W.set(d.x * v + rr(-2.6, 2.6), d.y * v + rr(-1.6, 2.6), d.z * v + rr(-2.6, 2.6)), { s: rr(.016, .040), e: .008, l: rr(.08, .30), a: 1, c: i % 3 ? '#ffb765' : '#fff0cc', b: 5, d: 3.5, g: 7, add: 1, pic: 2, f: .01 }); }
   }
-  flame(p, s = .5) { const m = this.fl[this.fI++ % 8]; m.position.copy(p); m.scale.setScalar(s * (.8 + Math.random() * .5)); m.material.rotation = Math.random() * 6; m.visible = true; m.t = .05; this.pf.add(p, W.set(rr(-.2, .2), .25, rr(-.2, .2)), { s: .08, e: .4, l: .55, a: .2, c: '#c9c6c0', b: this.lum, d: 3 }); }
+  flame(p, s = .5) { const m = this.fl[this.fI++ % 8]; m.position.copy(p); m.scale.setScalar(s * (1.05 + Math.random() * .6)); m.material.rotation = Math.random() * 6; m.visible = true; m.t = .05; this.pf.add(p, W.set(rr(-.2, .2), .25, rr(-.2, .2)), { s: .08, e: .4, l: .55, a: .2, c: '#c9c6c0', b: this.lum, d: 3 }); }
 // ring and drops where a foot meets water
   pond() {
     if (!this.rings) { const t = canvasTex((g, n) => { g.clearRect(0, 0, n, n); g.lineWidth = n * .05; g.strokeStyle = 'rgba(235,240,245,.8)'; g.beginPath(); g.arc(n / 2, n / 2, n * .42, 0, 7); g.stroke(); g.lineWidth = n * .025; g.strokeStyle = 'rgba(20,16,12,.7)'; g.beginPath(); g.arc(n / 2, n / 2, n * .36, 0, 7); g.stroke(); }, 128), q = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2); this.rings = Array.from({ length: 14 }, () => { const m = new THREE.Mesh(q, new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, opacity: 0 })); m.visible = false; m.t = 9; this.scene.add(m); return m; }); this.ringI = 0; }
@@ -89,11 +89,12 @@ export class Effects {
   }
   // a heavy shell in wet ground: flash, a tall fountain of earth, clods that rain down, then smoke that drifts away
   shell(p, k = 1, far = 0, mark = false) {
-    this.flash(p, 150, .22); const q = this.lite ? .55 : 1, n = v => Math.round(v * q), lum = this.lum;
-    for (let i = 0; i < n(10); i++) this.pf.add(p, V.set(rr(-5, 5), rr(2, 9), rr(-5, 5)), { s: .7 * k, e: rr(1.6, 2.8) * k, l: rr(.10, .22), a: 1, c: i % 3 ? '#ff9a3c' : '#ffe6b0', b: 4, d: 7, add: .9, pic: 2, f: .01 });
+    this.flash(p, 420, .30); const q = this.lite ? .55 : 1, n = v => Math.round(v * q), lum = this.lum;
+    for (let i = 0; i < n(18); i++) this.pf.add(p, V.set(rr(-6, 6), rr(2, 12), rr(-5, 5)), { s: .7 * k, e: rr(2, 3.8) * k, l: rr(.14, .34), a: 1, c: i % 3 ? '#ff9a3c' : '#ffe6b0', b: 5, d: 7, add: .9, pic: 2, f: .01 });
     for (let i = 0; i < n(46); i++) { const a = Math.random() * 6.283, u = Math.random(), v = rr(.6, 6.5) * (1.1 - u * .75) * k; this.pf.add(p, V.set(Math.cos(a) * v, (5 + u * 19) * Math.sqrt(k), Math.sin(a) * v), { s: rr(.5, .9) * k, e: rr(2.2, 4.4) * k, l: rr(1.3, 2.7), a: rr(.5, .8), c: ['#3b3025', '#4a3d2e', '#5a4b39', '#332a21'][i % 4], b: lum, d: 1.25, g: 10 }); }
     for (let i = 0; i < n(16); i++) { const a = i / 16 * 6.283, v = rr(4, 9) * k; this.pf.add(p, V.set(Math.cos(a) * v, rr(.3, 1.6), Math.sin(a) * v), { s: .5 * k, e: rr(2.4, 4.2) * k, l: rr(1.2, 2.6), a: .5, c: '#6b5b47', b: lum, d: 2.6 }); }
-    for (let i = 0; i < n(9); i++) this.pf.add(p, V.set(rr(-1, 1), rr(1.5, 4.5), rr(-1, 1)), { s: 1.1 * k, e: rr(4.2, 7) * k, l: rr(3.5, 6.5), a: .4, c: i % 2 ? '#57504a' : '#6e665c', b: lum, d: .9, g: -.25 });
+    for (let i = 0; i < n(9); i++) this.pf.add(p, V.set(rr(-1, 1), rr(1.5, 4.5), rr(-1, 1)), { s: 1.1 * k, e: rr(4.2, 7) * k, l: rr(4.5, 8), a: .55, c: i % 2 ? '#57504a' : '#6e665c', b: lum, d: .9, g: -.25 });
+    for (let i = 0; i < n(40); i++) this.pf.add(p, V.set(rr(-13, 13), rr(3, 18), rr(-13, 13)), { s: .10 * k, e: .02, l: rr(.4, 1.3), a: 1, c: i % 3 ? '#ffa24a' : '#fff0c4', b: 5, d: 1.3, g: 12, add: 1, pic: 2, f: .01 });
     if (far < 60) { W.set(0, 1, 0); this.chips(p, W, '#3a2d20', this.lite ? 20 : 46, 13, .11); }
     if (mark) { const i = this.bI++ % 8; Q.setFromAxisAngle(V.set(1, 0, 0), -Math.PI / 2); Q.multiply(Q2.setFromAxisAngle(Z, Math.random() * 6)); M.compose(S.set(p.x, p.y - .18, p.z), Q, V.setScalar(rr(1.1, 1.5))); this.bm.setMatrixAt(i, M); this.bm.instanceMatrix.needsUpdate = true; }
   }
@@ -103,8 +104,8 @@ export class Effects {
     let ch = false; for (let i = 0; i < 48; i++) {
       const t = this.trD[i]; if (!t?.on) continue; ch = true; t.t += dt; let a, b, w;
       if (t.k === 2) { const u = t.t / .55; if (u >= 1) { t.on = false; this.tr.setMatrixAt(i, ZERO); continue; } a = 1; b = t.l; w = .02 + u * .05; this.tr.setColorAt(i, C.setScalar(.10 * (1 - u) ** 2)); this.tr.instanceColor.needsUpdate = true; }
-      else { const g = t.t * SPEED + 1.5, len = Math.min(t.k ? 6 : 2.6, t.l * .6); if (g - len > t.l) { t.on = false; this.tr.setMatrixAt(i, ZERO); continue; } a = Math.max(0, g - len); b = Math.min(t.l, g); w = t.k ? .030 : .016; }
-      V.copy(t.a).addScaledVector(t.d, (a + b) / 2); if (this.eye) w = Math.min(.16, Math.max(w, this.eye.distanceTo(V) * (t.k === 1 ? .0030 : .0016))); Q.setFromUnitVectors(Z, t.d); M.compose(V, Q, S.set(w, w, Math.max(.05, b - a))); this.tr.setMatrixAt(i, M);
+      else { const g = t.t * SPEED + 1.5, len = Math.min(t.k ? 9 : 4.5, t.l * .6); if (g - len > t.l) { t.on = false; this.tr.setMatrixAt(i, ZERO); continue; } a = Math.max(0, g - len); b = Math.min(t.l, g); w = t.k ? .042 : .024; }
+      V.copy(t.a).addScaledVector(t.d, (a + b) / 2); if (this.eye) w = Math.min(.24, Math.max(w, this.eye.distanceTo(V) * (t.k === 1 ? .0042 : .0026))); Q.setFromUnitVectors(Z, t.d); M.compose(V, Q, S.set(w, w, Math.max(.05, b - a))); this.tr.setMatrixAt(i, M);
     }
     if (ch) this.tr.instanceMatrix.needsUpdate = true; ch = false;
     for (let i = 0; i < CHIPS; i++) { const p = this.pD[i]; if (!p?.on) continue; ch = true; p.t += dt; if (p.t > p.l) { p.on = false; this.pm.setMatrixAt(i, ZERO); continue; } p.v.y -= 12 * dt; p.p.addScaledVector(p.v, dt); if (p.p.y < .02) { p.p.y = .02; p.v.y *= -.3; p.v.x *= .6; p.v.z *= .6; } Q.setFromEuler(EU.set(p.r + p.t * 9, p.r * 2, p.t * 6)); M.compose(p.p, Q, S.set(p.x || 1, p.x || 1, p.z || 1).multiplyScalar(p.s * Math.min(1, (p.l - p.t) * 6))); this.pm.setMatrixAt(i, M); }

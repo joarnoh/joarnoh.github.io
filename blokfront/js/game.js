@@ -283,10 +283,10 @@ export class Game {
     const hits = new Map(); const show = this.view === 'me' || this.view === 'down';
     for (let i = 0; i < (w.pellets || 1); i++) {
       const a = Math.random() * 6.283, r = Math.sqrt(Math.random()) * spread; D.copy(base); const rx = Math.cos(f.yaw), rz = -Math.sin(f.yaw); N.set(rx, 0, rz).cross(base); D.addScaledVector(N, Math.sin(a) * r); D.x += rx * Math.cos(a) * r; D.z += rz * Math.cos(a) * r; D.normalize();
-      const W = this.world.ray(A, D, 130), h = this.trace(A, D, W.t, f), t = h ? h.t : W.t, end = V().copy(A).addScaledVector(D, t);
+      const W = this.world.ray(A, D, 130), Fi = show ? this.world.fine(A, D, W) : null; if (Fi) W.t = Fi.t; const h = this.trace(A, D, W.t, f), t = h ? h.t : W.t, end = V().copy(A).addScaledVector(D, t);
       if (show) this.fx.tracer(mz, end, this.lead(f, w)); if (this.shots.length > 500) this.shots.shift(); if (i < 3) { this.shots.push({ t: this.time, a: mz, b: end, id: f.id }); if (!i) this.net?.shot(f, end); }
       if (h) { if (h.f.team === f.team || h.f.civ && !f.human) continue; const fall = t < w.range[0] ? 1 : t > w.range[1] ? w.range[2] : 1 + (w.range[2] - 1) * (t - w.range[0]) / (w.range[1] - w.range[0]); let d = w.dmg * fall * (h.head ? 1.6 : 1); const e = hits.get(h.f) || { d: 0, head: false }; this.mark(h, A, D); e.d += d; e.head ||= h.head; hits.set(h.f, e); if (show) this.fx.blood(end, N.copy(D).negate()); if (!i && !f.me) this.at('flesh', end, .5, 16); }
-      else if (W.axis >= 0 && show) { N.set(0, 0, 0).setComponent(W.axis, W.sign); const k = W.id < 0 ? this.world.under(end.x, end.z, end.y) : this.world.sideOf(W.id); const n = N.clone(), q = w.dmg > 90 ? 1.7 : w.pellets ? .8 : 1; this.fx.land(t, () => { this.fx.hole(end, n, k, q); this.fx.impact(end, n, k); if (i < 2) this.at('impact', end, .5, 26, k); }); }
+      else if (W.axis >= 0 && show) { if (Fi) N.set(...Fi.n); else N.set(0, 0, 0).setComponent(W.axis, W.sign); const k = Fi ? Fi.k : W.id < 0 ? this.world.under(end.x, end.z, end.y) : this.world.sideOf(W.id); const n = N.clone(), q = w.dmg > 90 ? 1.7 : w.pellets ? .8 : 1; this.fx.land(t, () => { this.fx.hole(end, n, k, q); this.fx.impact(end, n, k); if (i < 2) this.at('impact', end, .5, 26, k); }); }
       if (!f.me && i < 2) this.whizz(mz, end);
     }
     for (const [e, h] of hits) this.damage(e, h.d * (f.me ? 1 : (f.brain?.mate ? .9 : this.L.dmg) * (e.human ? 1 : .62)), f, e0 ? 'anvil' : f.weapon, h.head);
@@ -392,7 +392,7 @@ export class Game {
     const zm = this.vm.def?.zoom; fov = base + this.sf + ((zm === 'x6' ? 12.4 : zm ? 24.4 : base * (w.scope ? 54 : w.zoom) / 70) - base) * e; this.setFov(fov);
     this.lt = (this.lt || 0) - dt; if (this.lt <= 0) { this.lt = .14; me.eye(A); this.lit = this.world.ray(A, this.world.sunDir, 80).t >= 79; me.dir(D); const W = this.world.ray(A, D, 90), h = this.trace(A, D, W.t, me); this.aimed = h && !this.hazy(A, h.f.p) ? h.f : null; snd.inside(this.world.roofed(A)); if (me.hp < 30 && me.alive && (this.hb = (this.hb || 0) + 1) % 6 === 0) snd.play('heart', .5 * (1 - me.hp / 40)); if (this.aimed) this.aimed.spotted = Math.max(this.aimed.spotted, .4); }
     this.scoped = zm && this.ads > .82 ? zm : '';
-    this.vm.update({ ads: me.ads, sprint: me.sprinting, slide: me.slide > 0, speed: sp, ground: me.ground, dx: this.ldx || 0, dy: this.ldy || 0, reload: me.rl < 0 ? -1 : me.rl / w.reload, lit: this.lit, use: me.use, gait: me.gait * Math.PI, vy: me.v.y, empty: me.ammo === 0, rain: this.world.weather?.group.visible === false ? 0 : this.world.rain, lit2: this.world.roofed(cam.position) ? 0 : 1 }, dt); this.laser(me); this.white = Math.max(0, this.white - dt * (this.white > .6 ? .42 : .3));
+    this.vm.update({ ads: me.ads, sprint: me.sprinting, slide: me.slide > 0, speed: sp, ground: me.ground, dx: this.ldx || 0, dy: this.ldy || 0, reload: me.rl < 0 ? -1 : me.rl / w.reload, lit: this.lit, use: me.use, gait: me.gait * Math.PI, vy: me.v.y, empty: me.ammo === 0, ammo: me.ammo, rain: this.world.weather?.group.visible === false ? 0 : this.world.rain, lit2: this.world.roofed(cam.position) ? 0 : 1 }, dt); this.laser(me); this.white = Math.max(0, this.white - dt * (this.white > .6 ? .42 : .3));
   }
   // the dot of the laser lies where the weapon points, on a wall or on a person
   laser(me) {

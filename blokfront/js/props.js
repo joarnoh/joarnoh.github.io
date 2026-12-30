@@ -71,6 +71,14 @@ function shape(t, low, far) {
 const RANGE = { tuft: 26, rock: 18, bag: 60, target: 60, tyre: 55 }, LOD = { boulder: 26, bag: 13 }, FLAT = ['tuft', 'rock', 'mountain', 'fence'];
 const PART = { tree: ['trunk', 'leaves'], fir: ['spire', 'spruce'], palm: ['palmtrunk', 'palmleaf'] };
 
+// Everything you can bump into really is there. Width, height, depth of things that have no box of their own on the map.
+const BODY = { duck: [.62, .085, 1.9, 'wood'], pallet: [1.16, .125, .98, 'wood'], worklight: [.42, 1.95, .42], bucket: [.3, .3, .3], cone: [.28, .55, .28], target: [.46, 1.65, .16, 'wood'], lantern: [.17, .34, .17], ladder: [.5, 3.5, .14], bulkhead: [.26, .16, .14], tyre: [.62, .2, .62], cushion: [.6, .16, .6, 'mud'], ac: [.82, .58, .34], pipe: [.12, 3.3, .14], drum: [.56, .88, .56], bin: [.5, .95, .5], pot: [.5, .68, .5], nightstand: [.46, .5, .4, 'wood'], boxes: [1.2, .85, .7, 'wood'], bags: [1.1, .5, 1, 'mud'], milcrate: [1, .96, 1, 'wood'], shells: [.9, .28, .8], chair: [.44, .95, .44, 'wood'], coffee: [1.1, .42, .6, 'wood'], bed: [.85, 1.8, 1.95, 'wood'], cooler: [.76, 1.9, .66], mast: [.7, 7.6, .7], boulder: [1.4, 1.1, 1.4, 'concrete'], hedge: [2.3, 1.05, .8, 'mud'], tree: [.42, 3, .42, 'wood'], fir: [.4, 3.6, .4, 'wood'], snag: [.4, 3.6, .4, 'wood'], spool: [.8, 1.1, 1.1, 'wood'], sensor: [.12, 6, .12], hydrant: [.3, .75, .3] };
+export function solidify(map) {
+  if (map.solidified) return; map.solidified = true; const S = map.items.filter(b => b.solid), G = {}, key = (x, z) => Math.floor(x / 4) + '|' + Math.floor(z / 4); for (const b of S) for (let i = Math.floor((b.x - b.w / 2) / 4); i <= Math.floor((b.x + b.w / 2) / 4); i++) for (let j = Math.floor((b.z - b.d / 2) / 4); j <= Math.floor((b.z + b.d / 2) / 4); j++) (G[i + '|' + j] ||= []).push(b);
+  for (const p of map.props || []) { let B = BODY[p.t]; const s = p.s || 1; if (p.t === 'rock' && s > .11) B = [1.7, 1.2, 1.7, 'concrete']; if (!B || p.far || p.rx && Math.abs(p.rx) > .3 || Math.abs(p.x) > (map.wide || map.half) + .5 || Math.abs(p.z) > map.half + .5) continue;
+    const w = B[0] * s * (p.sx || 1), h = B[1] * s * (p.sy || 1), d = B[2] * s * (p.sz || 1), y = p.t === 'rock' ? p.y - s * .5 : p.y, c = Math.abs(Math.cos(p.ry || 0)), q = Math.abs(Math.sin(p.ry || 0)), my = y + h / 2; if ((G[key(p.x, p.z)] || []).some(b => !b.earth && Math.abs(b.x - p.x) < b.w / 2 && Math.abs(b.z - p.z) < b.d / 2 && my > b.y - .02 && my < b.y + b.h + .02)) continue;
+    const k = c > .2 && q > .2 ? .82 : 1; map.items.push({ x: p.x, y, z: p.z, w: (w * c + d * q) * k, h, d: (w * q + d * c) * k, c: '#8a8a86', tex: 'plain', solid: true, hidden: true, snd: B[3] || 'metal', small: h < .2 }); }
+}
 export function buildProps(list, group, low, world) {
   const by = {}, plate = [], marks = [], signs = [], wires = [], drifts = [];
   for (const p of list) {
