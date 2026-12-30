@@ -1,11 +1,11 @@
-// Missions: go through a house room by room. Doors, charges, hostages and ten missions that keep getting harder.
+// Missions: go through a estate room by room. Doors, charges, hostages and ten missions that keep getting harder.
 import * as THREE from '../lib/three.module.min.js';
 import { MODELS, Mod } from './models.js';
 import { BOT_NAMES } from './config.js';
 import * as snd from './audio.js';
-export const MISSIONS = [['Knock knock', 'Three armed men inside. Go in and clear the house.'], ['Someone home', 'One hostage. Shoot nobody without a weapon.'], ['Locked in', 'Some doors are locked. Kick them in.'], ['Two at the table', 'Two hostages and a guard in the garden.'], ['Hard entry', 'The first steel door. Use a charge.'], ['Body armour', 'They wear plates now.'], ['Crossfire', 'More guns, less time to think.'], ['Three lives', 'Three hostages, guarded closely.'], ['Fortress', 'Steel doors and ten defenders.'], ['Last call', 'Everything they have. No mistakes.']];
+export const MISSIONS = [['Knock knock', 'Five armed men on the estate. Clear every building.'], ['Someone home', 'One hostage somewhere. Shoot nobody without a weapon.'], ['Locked in', 'Some doors are locked. Kick them in.'], ['Two at the table', 'Two hostages in two buildings, guards outside.'], ['Hard entry', 'The first steel door. Use a charge.'], ['Body armour', 'They wear plates now.'], ['Crossfire', 'More guns, less time to think.'], ['Three lives', 'Three hostages, guarded closely.'], ['Fortress', 'Steel doors and thirteen defenders.'], ['Last call', 'Everything they have. No mistakes.']];
 const N = MISSIONS.length, V = () => new THREE.Vector3(), A = V(), pick = a => a[Math.random() * a.length | 0], ease = (a, n) => a[Math.min(a.length, Math.max(1, n)) - 1];
-const FOES = [3, 4, 5, 5, 6, 7, 8, 9, 10, 12], HOST = [0, 1, 1, 2, 1, 2, 2, 3, 2, 3];
+const FOES = [5, 6, 7, 8, 9, 10, 11, 12, 13, 15], HOST = [0, 1, 1, 2, 1, 2, 2, 3, 2, 3];
 export const isRaid = L => L?.mode === 'raid';
 // what the game is started with: the number of the mission travels in the place of the match length
 export const cfgOf = L => isRaid(L) ? { ...L, map: 'house', time: Math.min(N, Math.max(1, L.mission | 0 || 1)) } : L;
@@ -22,7 +22,7 @@ export class Raid {
   constructor(game, n) {
     this.g = game; this.n = n; this.won = false; this.over = 0; this.why = ''; this.t = 0; const m = game.world.map; let sd = 91 + n * 577; const r = () => (sd = sd * 16807 % 2147483647) / 2147483647;
     if (!geo) { const s = new Mod(false); MODELS.door[0](s); geo = s.build(['a', 'g', 'e']); mats = {}; for (const k in TINT) mats[k] = new THREE.MeshStandardMaterial({ vertexColors: true, color: TINT[k], roughness: k === 'steel' ? .45 : .7, metalness: k === 'steel' ? .55 : 0 }); }
-    const steel = n < 5 ? 0 : n < 7 ? 1 : n < 9 ? 2 : 3, lock = n < 3 ? 0 : Math.min(5, n - 1), order = m.doors.map((_, i) => i).sort(() => r() - .5);
+    const steel = n < 5 ? 0 : n < 7 ? 2 : n < 9 ? 4 : 6, lock = n < 3 ? 0 : Math.min(12, n * 2 - 2), order = m.doors.map((_, i) => i).sort(() => r() - .5);
     this.doors = m.doors.map((d, i) => { const at = order.indexOf(i), kind = at < steel ? 'steel' : at < steel + lock ? 'lock' : 'wood', root = new THREE.Group(), q = new THREE.Mesh(geo, mats[kind].clone()); d.kind = kind; const l = game.world.lumAt(d.x, 1.2, d.z); q.material.color.multiply(A.set(...l).clampScalar(.25, 1.25) && new THREE.Color(A.x, A.y, A.z)); q.scale.set(d.w - .02, .935, 1); q.castShadow = q.receiveShadow = true; root.add(q); root.position.set(d.ax === 'x' ? d.x - d.w / 2 + .01 : d.x, .03, d.ax === 'x' ? d.z : d.z + d.w / 2 - .01); const base = d.ax === 'x' ? 0 : Math.PI / 2; root.rotation.y = base; game.scene.add(root); game.world.shut(i, true); return { i, d, kind, root, base, open: false, a: 0, to: 0, v: 0, hits: 0, fuse: 0 }; });
     this.box = new THREE.Mesh(new THREE.BoxGeometry(.16, .30, .05), new THREE.MeshStandardMaterial({ color: '#c9b98a', roughness: .8 })); this.box.visible = false; game.scene.add(this.box);
   }
@@ -32,9 +32,12 @@ export class Raid {
   // everybody gets a place in the house: first the hostages, each with a guard, then the rest spread over the rooms
   post(f) {
     const g = this.g, w = g.world, R = w.map.rooms, n = w.nav, seat = (r, far) => { const L = n.good.filter(i => n.Y[i] < .4 && n.X[i] > r.x0 + .3 && n.X[i] < r.x1 - .3 && n.Z[i] > r.z0 + .3 && n.Z[i] < r.z1 - .3 && Math.hypot(n.X[i] - r.dx, n.Z[i] - r.dz) > far && !g.fighters.some(o => o !== f && o.home && o.home.distanceTo(A.set(n.X[i], 0, n.Z[i])) < 1.3)); return L.length ? w.node(pick(L)) : null; };
-    if (!this.plan) { const inner = R.filter(r => !/hall/i.test(r.n)).sort(() => Math.random() - .5); this.plan = { civ: inner.slice(0, 3), foe: [...inner.slice(0, ease(HOST, this.n)), ...R.slice().sort(() => Math.random() - .5), ...R.slice().sort(() => Math.random() - .5)], c: 0, k: 0 }; }
+    if (!this.plan) { // hostages in different buildings; guards go round the buildings, so that none is empty
+      const mix = L => L.slice().sort(() => Math.random() - .5), by = {}; for (const r of mix(R)) (by[r.b || ''] ||= []).push(r); const B = mix(Object.values(by)), hide = B.map(L => L.find(r => !/hall/i.test(r.n))).filter(Boolean).slice(0, 3), foe = hide.slice(0, ease(HOST, this.n)), turn = [...B].sort((a, b) => b.length - a.length); for (let i = 0; foe.length < 40 && i < 12; i++) for (const L of turn) if (i < L.length || i % 2) foe.push(L[i % L.length]);
+      this.plan = { civ: hide, foe, yard: mix(w.map.yard || []), c: 0, k: 0, j: 0 };
+    }
     const P = this.plan; let r, p = null, out = false; if (f.civ) { r = P.civ[P.c++ % P.civ.length]; p = seat(r, 1.8) || seat(r, .5); }
-    else { out = this.n >= 4 && P.k > 1 && P.k % 5 === 4; if (out) { const L = n.good.filter(i => n.Z[i] < -15.5 || Math.abs(n.X[i]) > 10 && n.Z[i] < 4); p = L.length ? w.node(pick(L)) : null; } for (let i = 0; !p && i < 9; i++) { r = P.foe[P.k++ % P.foe.length]; p = seat(r, /hall/i.test(r.n) ? 4 : 1.7); } if (out) P.k++; }
+    else { out = P.yard.length && P.j++ % 3 === 2; if (out) { const [x, z] = P.yard[(P.y = (P.y || 0) + 1) % P.yard.length], i = w.near(V().set(x, 0, z)); p = i >= 0 ? w.node(i) : null; } for (let i = 0; !p && i < 12; i++) { r = P.foe[P.k++ % P.foe.length]; p = seat(r, /hall/i.test(r.n) ? 4 : 1.7); } }
     p ||= w.node(pick(n.good)); f.home = p.clone(); f.p.copy(p); f.yaw = out ? Math.atan2(p.x, p.z) + Math.PI : Math.atan2(-(r?.dx - p.x || 0), -(r?.dz - p.z || 1)); if (!out && Math.random() < .2) f.yaw += 1.4; if (f.civ) f.yaw += Math.PI * .5;
     if (f.brain) { f.brain.post = { p, yaw: f.yaw }; f.brain.hold = Math.random() < .45 + this.n * .03; }
   }
@@ -66,8 +69,8 @@ export class Raid {
     for (const o of g.fighters) { if (!o.alive || !o.own) continue; const l = o.p.distanceTo(P); if (o.team === 1 && l < 7.5) o.blind = Math.max(o.blind, 1.1 - l * .06); if (l < 2.6 && !o.civ) g.damage(o, 95 * (1 - l / 3), d.by, 'granaat', false); } this.noise(d, 16);
   }
   tick(dt) {
-    this.t += dt; const g = this.g;
-    for (const d of this.doors) {
+    this.t += dt; const g = this.g, eye = g.cam.position;
+    for (const d of this.doors) { d.root.visible = Math.abs(d.d.x - eye.x) + Math.abs(d.d.z - eye.z) < 62;
       if (d.fuse > 0) { const o = d.fuse; d.fuse -= dt; if (Math.ceil(o * 2) !== Math.ceil(d.fuse * 2)) g.at('tick', A.set(d.d.x, 1, d.d.z), .8, 14); if (d.fuse <= 0) this.blast(d); }
       if (d.open ? Math.abs(d.to - d.a) > .002 || Math.abs(d.v) > .02 : Math.abs(d.a) > .001 || Math.abs(d.v) > .01) { const h = Math.min(dt, .033); d.v += ((d.to - d.a) * (d.open ? d.fast ? 60 : 12 : 260) - d.v * (d.open ? d.fast ? 7 : 6 : 16)) * h; d.a += d.v * h; if (d.open && Math.abs(d.a) > 1.95) { d.a = Math.sign(d.a) * 1.95; d.v *= -.35; } d.root.rotation.y = d.base + d.a; }
     }
@@ -82,6 +85,8 @@ export class Raid {
   // from the host: over, won, reason
   follow([, over, w]) { if (over && !this.done) { this.done = true; this.won = w === 0; this.why = this.won ? 'House clear' : 'Mission failed'; } }
   info() { return [this.n, this.done ? 1 : 0, this.won ? 0 : 1, 0]; }
-  status() { const c = this.civs, left = c.filter(q => !q.free).length, f = this.foes; return this.done ? this.why : f && left ? `Find ${left} hostage${left > 1 ? 's' : ''}, ${f} hostile${f > 1 ? 's' : ''} left` : f ? `${f} hostile${f > 1 ? 's' : ''} left` : left ? `Secure ${left} hostage${left > 1 ? 's' : ''}` : 'House clear'; }
+  // the last few are hard to find on so much land: name the building they are in
+  where() { const o = this.g.fighters.find(f => f.team === 1 && f.alive); if (!o) return ''; let b = null, bd = 9; for (const r of this.g.world.map.rooms) { const d = Math.hypot(Math.max(r.x0 - o.p.x, 0, o.p.x - r.x1), Math.max(r.z0 - o.p.z, 0, o.p.z - r.z1)); if (d < bd) { bd = d; b = r.b; } } return b ? `, ${bd < .3 ? 'in' : 'near'} the ${b}` : ', outside'; }
+  status() { const c = this.civs, left = c.filter(q => !q.free).length, f = this.foes; return this.done ? this.why : f && left ? `Find ${left} hostage${left > 1 ? 's' : ''}, ${f} hostile${f > 1 ? 's' : ''} left` : f ? `${f} hostile${f > 1 ? 's' : ''} left${f < 4 ? this.where() : ''}` : left ? `Secure ${left} hostage${left > 1 ? 's' : ''}` : 'House clear'; }
 }
 export const prompt = (g, f) => { const o = g.raid?.near(f); return o ? g.raid.label(o, f) : ''; };

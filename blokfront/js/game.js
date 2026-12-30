@@ -55,17 +55,17 @@ export class Game {
 
   // builds the map in small steps, so the loading screen keeps moving; without a callback it runs in one go
   async prepare(id, say) {
-    if (this.world?.map.id === id && !this.world.stale) return; const w = World.steps(getMap(id), this.app.gl, this.app.quality() === 'low', this.app.touch() ? 512 : 1024), run = this.building = {}; let r, t = performance.now();
+    if (this.world?.map.id === id && !this.world.stale) return; const w = World.steps(getMap(id), this.app.gl, this.app.quality() === 'low', this.app.touch() ? 256 : 1024), run = this.building = {}; let r, t = performance.now();
     while (!(r = w.next()).done) if (performance.now() - t > 24) { say?.(r.value); await new Promise(q => setTimeout(q, 0)); if (this.building !== run) { r.value; return false; } t = performance.now(); }
     this.useWorld(r.value); return true;
   }
   loadMap(id) {
-    if (this.world?.map.id === id && !this.world.stale) return; this.building = null; const w = World.steps(getMap(id), this.app.gl, this.app.quality() === 'low', this.app.touch() ? 512 : 1024); let r; while (!(r = w.next()).done); this.useWorld(r.value);
+    if (this.world?.map.id === id && !this.world.stale) return; this.building = null; const w = World.steps(getMap(id), this.app.gl, this.app.quality() === 'low', this.app.touch() ? 256 : 1024); let r; while (!(r = w.next()).done); this.useWorld(r.value);
   }
   useWorld(w) {
     if (this.world) { this.scene.remove(this.world.group); for (const e of this.guns || []) { this.scene.remove(e.root); e.dispose(); } this.world.dispose(); }
     this.guns = (w.map.guns || []).map((o, i) => { const e = new Emplacement(o, i); this.scene.add(e.root); return e; });
-    const m = w.map; this.world = w; for (const o of w.group.children) if (o.userData.tex || o.isInstancedMesh) { o.updateMatrixWorld(true); o.matrixAutoUpdate = o.matrixWorldAutoUpdate = false; } this.scene.add(this.world.group); this.fx.clear(); this.air0(); this.app.applyQuality();
+    const m = w.map; this.world = w; if (m.artillery) snd.need('art'); for (const o of w.group.children) if (o.userData.tex || o.isInstancedMesh) { o.updateMatrixWorld(true); o.matrixAutoUpdate = o.matrixWorldAutoUpdate = false; } this.scene.add(this.world.group); this.fx.clear(); this.air0(); this.app.applyQuality();
   }
   // A browser runs code slowly the first time. Do the heavy things once behind the loading screen: finding routes, a falling body, explosions
   *rehearse() {
@@ -81,7 +81,7 @@ export class Game {
   setLive(on) { this.live = on; this.fx.light.visible = on; for (const f of this.fighters) f.char.setLive(on); }
   start(cfg) {
     const { map, mode, bots, time } = cfg; this.clean(); this.loadMap(map); if (!this.world.nav) this.world.buildNav(); { const k = fits(map, cfg.wx) ? cfg.wx : draw(map); this.wx = k; if (this.world.climate(k, this.app.gl, this.app.touch() ? 256 : 512)) { this.air0(); this.app.bake = true; } }
-    const m = this.mode = MODES[mode]; this.modeId = mode; this.level = bots; this.L = m.raid ? levelOf(time) : LEVELS[m.practice ? 'easy' : bots]; this.length = m.practice ? Infinity : m.rounds || (m.raid ? 600 : time * 60); this.round = 1; this.phase = 'live'; this.phT = 0; this.winner = -1; this.owner = -1; this.hillT = 0; this.white = 0; this.left = this.length; this.time = 0; this.over = false; this.shown = false; this.skip = false; this.held = false; this.slow = 1; this.net = this.app.net.on ? this.app.net : null; this.host = !this.net || this.net.isHost;
+    const m = this.mode = MODES[mode]; this.modeId = mode; this.level = bots; this.L = m.raid ? levelOf(time) : LEVELS[m.practice ? 'easy' : bots]; this.length = m.practice ? Infinity : m.rounds || (m.raid ? 1200 : time * 60); this.round = 1; this.phase = 'live'; this.phT = 0; this.winner = -1; this.owner = -1; this.hillT = 0; this.white = 0; this.left = this.length; this.time = 0; this.over = false; this.shown = false; this.skip = false; this.held = false; this.slow = 1; this.net = this.app.net.on ? this.app.net : null; this.host = !this.net || this.net.isHost;
     let roster = cfg.roster; // [verbinding, naam, team, wapen, wapenskin, outfit]
     if (!roster) { const names = [...BOT_NAMES].sort(() => Math.random() - .5), bot = t => roster.push([null, names.pop(), t, Math.random() < .45 ? 'kestrel' : pick(PRIMARIES), pick(['staal', 'staal', 'staal', 'zand']), pick(Object.keys(OUTFITS))]); roster = [['me', save.name || 'Player', 0, save.weapon, save.gunskin, save.outfit]]; if (m.raid) roster = rosterOf(time, roster); else { for (let i = 0; i < m.allies; i++) bot(0); for (let i = 0; i < m.enemies; i++) bot(m.teams ? 1 : i + 1); } }
     this.raid = m.raid ? new Raid(this, time) : null; for (const e of roster) this.add(e);
@@ -90,7 +90,7 @@ export class Game {
     this.vm.dull = this.world.map.dark ? .2 : this.world.map.dull ? .55 : 1; this.vm.outfit(this.me.outfit, m.teams ? TEAM[this.me.team] : null); this.heads = 0; this.streak = 0; this.best = 0; this.combo = null; this.view = 'me'; this.shake = 0; this.lean = 0; this.eyeY = H - EYE; this.fov = save.set.fov;
     for (const f of this.fighters) if (f.own) this.spawn(f);
     { const n = this.world.nav, G = n.good; for (let i = 0; i < 6 && G.length; i++) this.world.path(this.world.node(G[(i * 97) % G.length]), G[(i * 389 + 50) % G.length]); } // the first search on a new map is the slow one: do it before the countdown
-    this.warmed = 0; this.state = 'count'; this.count = 3.2; this.lastTick = 4; this.hud.begin(this); snd.ambient(this.world.map.ambient); this.hud.note(WX[this.wx].name);
+    this.warmed = 0; this.singles = this.vm.semis = {}; this.state = 'count'; this.count = 3.2; this.lastTick = 4; this.hold = false; this.hud.wait(''); this.hud.begin(this); snd.ambient(this.world.map.ambient); this.hud.note(WX[this.wx].name);
   }
   add([peer, name, team, primary, skin, outfit]) {
     const me = peer === (this.net ? this.net.me : 'me'), f = new Fighter({ id: this.fighters.length, me, peer, human: !!peer, name, team, primary, skin, outfit, own: me || (!peer && this.host), civ: this.mode.raid && team === 2, buf: [], off: 0, tac: me ? save.gear : pick(Object.keys(GEAR)) });
@@ -142,7 +142,8 @@ export class Game {
   /* ---------- hoofdlus ---------- */
   update(dt) {
     if (this.state === 'menu') return;
-    if (this.state === 'count') { this.count -= dt; const c = Math.ceil(this.count - .2); if (c !== this.lastTick) { this.lastTick = c; if (c > 0) snd.play('tick'); else snd.play('go'); this.hud.count(c); } if (this.count <= 0) this.state = 'play'; }
+    if (this.hold) { this.hold = this.state === 'count' && !!this.app.net.waits(dt); const n = this.app.net.isHost ? this.app.net.late().length : 0; this.hud.wait(this.hold ? n ? `Waiting for ${n} player${n > 1 ? 's' : ''}` : 'Waiting for the others' : ''); }
+    if (this.state === 'count' && !this.hold) { this.count -= dt; const c = Math.ceil(this.count - .2); if (c !== this.lastTick) { this.lastTick = c; if (c > 0) snd.play('tick'); else snd.play('go'); this.hud.count(c); } if (this.count <= 0) this.state = 'play'; }
     if (this.state === 'end') { this.slow = Math.max(.12, this.slow - dt * 1.4); this.endT -= dt; if (this.endT <= 0 && !this.shown) { this.shown = true; this.app.showResults(this.result); return; } dt *= this.slow; }
     this.time += dt; this.budget = 2;
     if (this.state === 'play') { if (this.phase === 'live') this.left -= dt; if (this.left <= 0) { this.left = 0; if (this.host && !this.mode.rounds) { if (this.raid) { this.raid.why = 'Out of time'; this.raid.done = true; } this.finish(); } } if (this.mode.rounds) this.roundTick(dt); if (this.mode.hill) this.hillTick(dt); }
@@ -223,6 +224,7 @@ export class Game {
     for (const a of q) {
       if (a === 'air') { if (!this.raid) this.air.call(f); continue; }
       if (a === 'light') { if (this.vm.torch) { this.vm.torchOn = !this.vm.torchOn; snd.play('tap', .7); } else this.hud.note('No flashlight on this weapon'); continue; }
+      if (a === 'mode') { if (!f.mount) this.mode1(f); continue; }
       if (a === 'use' || a === 'jump' && f.mount) { if (f.mount) this.leave(f); else if (this.raid?.near(f)) this.raid.act(f, this.raid.near(f)); else { const e = this.nearGun(f); if (e) this.man(f, e); } continue; } if (f.mount) continue;
       if (a === 'reload') this.reload(f); if (a === 'nade') this.use(f, 'frag'); if (a === 'gear') this.use(f, f.tac);
       if (a === 'swap') this.swap(f, WEAPONS[f.weapon].side ? f.primary : 'klik'); if (a === 'primary') this.swap(f, f.primary); if (a === 'side') this.swap(f, 'klik');
@@ -237,9 +239,12 @@ export class Game {
     if (sp && !this.wasSp && f.crouch && !f.slide) f.crouch = false; this.wasSp = sp;
     f.sprint = sp && !f.crouch && !f.ads && !input.fire;
     let fire = input.fire; if (S.autofire && input.touch && !fire && this.aimed && this.aimed.team !== f.team && !this.aimed.civ && f.rl < 0) fire = true;
-    const semi = !w.auto && this.held && !(S.autofire && input.touch); this.held = fire; f.trigger = fire && !semi;
+    const semi = (!w.auto || this.single(f)) && this.held && !(S.autofire && input.touch); this.held = fire; f.trigger = fire && !semi;
     if (fire && f.ammo <= 0 && f.rl < 0 && f.cool <= 0) { if (f.spare > 0) this.reload(f); else if (!semi) { snd.play('dry'); f.cool = .3; } }
   }
+  // single shots or full auto, remembered per weapon for as long as the match lasts
+  single(f) { return !!(f.me && this.singles?.[f.weapon]); }
+  mode1(f) { const w = f.w; if (!w.auto) { this.hud.note('This weapon only fires single shots'); return; } const m = this.singles ||= {}; m[f.weapon] = !m[f.weapon]; this.vm.semis = m; this.vm.rv += .22; this.vm.roll += .05; this.held = true; snd.play('tap', .8); this.hud.note(m[f.weapon] ? 'Semi: one shot per click' : 'Auto: hold to keep firing'); }
   // peek: the upper body moves sideways past a corner, never into a wall
   peek(f, dt) {
     if (f.mount) { f.pk = f.ox = f.oz = 0; return; }
@@ -296,7 +301,7 @@ export class Game {
   fire(f) {
     if (f.cool > 0 || f.rl >= 0 || f.use) return; const e0 = f.mount, w = e0 ? MG : f.w; if (!e0 && f.ammo <= 0) { this.reload(f); return; }
     if (f.me && f.slide <= 0 && f.sprinting) return;
-    f.cool = 60 / w.rpm + (w.auto && f.cool > -.04 ? f.cool : 0); // what a picture came too late is made up for, so the rate is right at every frame rate
+    f.cool = 60 / w.rpm + (w.auto && f.cool > -.04 && !(f.me && this.single(f)) ? f.cool : 0); // what a picture came too late is made up for, so the rate is right at every frame rate
     if (e0) { e0.fired(); if (e0.locked && f.me) this.hud.note('Barrel too hot'); } else f.ammo--; f.safe = 0; const hush = !e0 && (f.me ? w.quiet : hushed(f.weapon)), calm = !e0 && f.me && w.steady < 1 && f.crouch && f.ground && Math.hypot(f.v.x, f.v.z) < .4 ? w.steady : 1; if (!hush) f.spotted = 1.6; f.brain?.fired(); f.char.shot();
     f.eye(A); const base = f.dir(V()), aim = f.me ? this.ads : f.ads ? 1 : 0, mv = Math.min(1, Math.hypot(f.v.x, f.v.z) / 5.4);
     const spread = f.me ? w.spread * (this.vm.laser ? .75 : 1) * (1 - aim) * (.55 + mv * .7 + (f.ground ? 0 : .8) + f.bloom * .5 - (f.crouch ? .2 : 0)) + w.ads * aim * (1 + mv) : w.pellets ? w.spread : .012;
@@ -448,7 +453,7 @@ export class Game {
     if (this.raid) { win = this.raid.won; title = win ? 'Mission complete' : this.raid.why || 'Mission failed'; if (win && !quit) save.raid = Math.max(save.raid, Math.min(11, this.raid.n + 1)); } else if (m.practice) { win = null; title = 'Training done'; } else if (m.teams) { const [a, b] = this.teamScore; win = this.me.team ? b > a : a > b; draw = a === b; title = draw ? 'Draw' : a > b ? 'Blue wins' : 'Red wins'; } else { win = r[0] === me; title = win ? 'You win' : r[0].name + ' wins'; }
     const k = m.practice ? .5 : 1, xp = quit && !m.practice ? Math.round(me.score * .5) : Math.round((me.score + (win ? 250 + (this.raid?.n || 0) * 30 : 80)) * k), coins = Math.round((me.kills * 5 + (quit ? 0 : win ? 50 : 10)) * k), from = { level: save.level, xp: save.xp };
     save.coins += coins; const s = save.stats; if (!m.practice) { s.matches++; if (win && !quit) s.wins++; } s.kills += me.kills; s.deaths += me.deaths; s.heads += this.heads; const up = addXP(xp); store();
-    this.result = { raid: this.raid ? { n: this.raid.n, foes: this.raid.foes, civ: this.raid.civs.filter(c => c.free).length, of: this.raid.civs.length, t: 600 - this.left } : null, title: quit && !m.practice ? 'Match left' : title, win: quit ? null : win, draw, xp, coins, up, from, rank: r, teams: m.teams, score: this.teamScore, heads: this.heads, best: this.best }; me.trigger = false;
+    this.result = { raid: this.raid ? { n: this.raid.n, foes: this.raid.foes, civ: this.raid.civs.filter(c => c.free).length, of: this.raid.civs.length, t: 1200 - this.left } : null, title: quit && !m.practice ? 'Match left' : title, win: quit ? null : win, draw, xp, coins, up, from, rank: r, teams: m.teams, score: this.teamScore, heads: this.heads, best: this.best }; me.trigger = false;
     if (!quit) { snd.play(win || win === null ? 'win' : 'lose'); this.hud.banner(title); this.hud.ended(); } else { this.shown = true; this.app.showResults(this.result); }
   }
   toMenu() { this.endCam(); this.clean(); this.state = 'menu'; }

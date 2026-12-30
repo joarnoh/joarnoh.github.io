@@ -41,7 +41,7 @@ export const GEAR = {
 };
 export const USE = { frag: [.86, .5], flash: [.86, .5], smoke: [.86, .5], med: [1.9, 1.25], plate: [1.75, 1.15] }; // seconds: whole move, moment it works
 export const MODES = {
-  raid: { name: 'Missions', short: 'RAID', desc: 'Breach a house and free the hostages. Ten missions, each one harder.', teams: true, allies: 2, enemies: 3, limit: 0, raid: true },
+  raid: { name: 'Missions', short: 'RAID', desc: 'Clear a large estate, building by building, and free the hostages. Ten missions, each one harder.', teams: true, allies: 2, enemies: 3, limit: 0, raid: true },
   tdm: { name: 'Team deathmatch', short: 'TDM', desc: '5 v 5. First team to 60 kills wins.', teams: true, allies: 4, enemies: 5, limit: 60 },
   ffa: { name: 'Free for all', short: 'FFA', desc: 'Everyone for themselves. First to 25 kills wins.', teams: false, allies: 0, enemies: 7, limit: 25 },
   elim: { name: 'Elimination', short: 'ELIM', desc: '5 v 5 in rounds, one life each. First team to win 4 rounds.', teams: true, allies: 4, enemies: 5, limit: 4, rounds: 105 },

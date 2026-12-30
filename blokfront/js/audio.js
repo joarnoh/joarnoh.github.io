@@ -18,10 +18,14 @@ export function suspend(on) { if (ac) (on ? ac.suspend() : ac.resume()).catch(()
 export function volume() { if (!ac) return; const t = ac.currentTime; out.gain.setTargetAtTime(save.set.volume, t, .03); amb.gain.setTargetAtTime(save.set.volume * save.set.ambient * .6, t, .05); } // never in one jump: that clicks
 export const loaded = () => Object.keys(BUF).length;
 
-async function load() {
-  await Promise.all(Object.keys(SOUND).map(async k => {
+// On a phone recordings are unpacked at a rate that suits its speaker, and the background and the artillery only when a map uses them: well over half the memory
+const PHONE = matchMedia('(pointer:coarse)').matches, LATE = { rain: ['rain'], wind: ['wind'], art: ['art', 'artfar', 'whis'], jet: ['jet'] }, busy = new Set();
+const unpack = (d, k) => { if (!PHONE) return ac.decodeAudioData(d); const O = window.OfflineAudioContext || window.webkitOfflineAudioContext, r = /^(rain|wind|art|artfar|jet)$/.test(k) ? 24000 : 32000; try { return new O(1, 1, r).decodeAudioData(d); } catch { return ac.decodeAudioData(d); } };
+export const need = g => { if (ac && PHONE && LATE[g]) load(LATE[g].filter(k => SOUND[k])); };
+async function load(only) {
+  const late = Object.values(LATE).flat(); await Promise.all((only || Object.keys(SOUND).filter(k => !PHONE || !late.includes(k))).map(async k => { if (BUF[k] || busy.has(k)) return; busy.add(k);
     try {
-      const r = await fetch(new URL(`../sound/${k}.mp3`, import.meta.url)); if (!r.ok) return; const b = await ac.decodeAudioData(await r.arrayBuffer());
+      const r = await fetch(new URL(`../sound/${k}.mp3`, import.meta.url)); if (!r.ok) return; const b = await unpack(await r.arrayBuffer(), k);
       const d = b.getChannelData(0); let i = 0; while (i < d.length && Math.abs(d[i]) < .12) i++; OFF[k] = !ONSET[k] ? 0 : Math.max(-.02, Math.min(.12, i / b.sampleRate - ONSET[k])); BUF[k] = b; if (k === 'fx') walls(); if (!ONSET[k]) bedStart(); // some browsers keep the padding of the mp3
     } catch { /* this group stays silent */ }
   }));
@@ -103,10 +107,10 @@ function bedStart() {
 }
 // rain and wind strength (0 to 1) and how far you are under a roof
 export function weather(rain, wind, roof) {
-  if (!beds || !ac) return; const t = ac.currentTime; for (const [k, v] of [['rain', rain], ['wind', wind]]) { const b = beds[k]; if (!b) continue; b.g.gain.setTargetAtTime(v * (roof ? .5 : 1) * (k === 'rain' ? 1.05 : 1.3), t, .5); b.f.frequency.setTargetAtTime(roof ? 1100 : 15000, t, .22); } WX.rain = rain; WX.wind = wind;
+  if (!beds || !ac) return; if (rain > .02) need('rain'); const t = ac.currentTime; for (const [k, v] of [['rain', rain], ['wind', wind]]) { const b = beds[k]; if (!b) continue; b.g.gain.setTargetAtTime(v * (roof ? .5 : 1) * (k === 'rain' ? 1.05 : 1.3), t, .5); b.f.frequency.setTargetAtTime(roof ? 1100 : 15000, t, .22); } WX.rain = rain; WX.wind = wind;
 }
 // the open air of a place: the recorded wind, slow and far away
-export function ambient(kind) {
+export function ambient(kind) { need('wind'); if (kind === 'rain' || kind === 'storm') need('rain');
   if (kind === ambOn) return; ambOn = kind; const old = nodes; nodes = []; if (!ac) return; const t = ac.currentTime; for (const n of old) { n.g.gain.setTargetAtTime(0, t, .5); try { n.s.stop(t + 2.5); } catch { /* already stopped */ } } if (!kind || !BUF.wind) return;
   const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(), [a, l] = SOUND.wind[0]; s.buffer = BUF.wind; s.loop = true; s.loopStart = a + .03; s.loopEnd = a + .03 + l; s.playbackRate.value = .55; f.type = 'lowpass'; f.frequency.value = 420; g.gain.value = 0; g.gain.setTargetAtTime(.55, t, .8); s.connect(f); f.connect(g); g.connect(amb); s.start(0, a + .03 + Math.random() * l); nodes.push({ s, g });
 }

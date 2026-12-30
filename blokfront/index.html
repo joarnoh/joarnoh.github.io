@@ -69,7 +69,7 @@
     <div data-panel="guns" hidden><h2>Primary weapon</h2><div id="guns"></div><h2>Attachments</h2><div id="fitW" class="segs"></div><div id="fit"></div><h2>Equipment</h2><p class="hint">Everyone carries two frag grenades. Choose what else you bring.</p><div id="gear"></div><h2>Finish</h2><div id="gunskins" class="shop"></div></div>
     <div data-panel="skins" hidden><h2>Your name</h2><input id="name" maxlength="14" autocomplete="off" spellcheck="false" aria-label="Your name"><h2>Operator</h2><div id="outfits" class="shop"></div></div>
     <div data-panel="set" hidden><div id="settings"></div><h3>Your record</h3><div id="statsBox" class="nums"></div>
-      <h3 class="pc">Keys</h3><dl class="pc"><dt>WASD</dt><dd>Move</dd><dt>Shift</dt><dd>Sprint</dd><dt>C</dt><dd>Crouch, slide while sprinting</dd><dt>Space</dt><dd>Jump</dd><dt>Left click</dt><dd>Fire</dd><dt>Right click</dt><dd>Aim</dd><dt>R</dt><dd>Reload</dd><dt>Q, E</dt><dd>Hold to peek left or right</dd><dt>X, 1, 2, wheel</dt><dd>Switch weapon</dd><dt>G</dt><dd>Frag grenade</dd><dt>F</dt><dd>Use equipment</dd><dt>Tab</dt><dd>Scoreboard</dd><dt>Esc, P</dt><dd>Pause</dd></dl></div>
+      <h3 class="pc">Keys</h3><dl class="pc"><dt>WASD</dt><dd>Move</dd><dt>Shift</dt><dd>Sprint</dd><dt>C</dt><dd>Crouch, slide while sprinting</dd><dt>Space</dt><dd>Jump</dd><dt>Left click</dt><dd>Fire</dd><dt>Right click</dt><dd>Aim</dd><dt>R</dt><dd>Reload</dd><dt>V</dt><dd>Switch between semi and auto</dd><dt>L</dt><dd>Flashlight on or off</dd><dt>Q, E</dt><dd>Hold to peek left or right</dd><dt>X, 1, 2, wheel</dt><dd>Switch weapon</dd><dt>G</dt><dd>Frag grenade</dd><dt>F</dt><dd>Use equipment</dd><dt>Tab</dt><dd>Scoreboard</dd><dt>Esc, P</dt><dd>Pause</dd></dl></div>
   </div>
   <div id="inv" role="alert" hidden><b id="invT"></b><button id="invY" type="button" class="go">Join</button><button id="invN" type="button">Not now</button></div>
   <button id="play" type="button"><b>Play</b><small id="playD"></small></button>
@@ -84,7 +84,7 @@
   <b id="aimName"></b><div id="hill" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V4M6 4.500h11l-2.500 4 2.500 4H6"/></svg><small id="hillD"></small></div>
   <div id="kill"><span id="killS"></span><small id="killN"></small><b id="killD"></b><small id="killP"></small></div>
   <div id="reload"><small id="reloadT"></small><i class="bar"><i id="reloadB"></i></i></div>
-  <div id="note"></div><div id="count"></div>
+  <div id="note"></div><div id="count"></div><div id="wait" hidden></div>
   <div id="btm">
     <div id="hp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7.500-4.600-7.500-10A4.300 4.300 0 0 1 12 7.300 4.300 4.300 0 0 1 19.500 10c0 5.400-7.500 10-7.500 10z"/></svg><b id="hpN">100</b><span class="bars"><i class="bar"><i id="hpB"></i></i><i class="bar arm"><i id="arB"></i></i></span></div>
     <div id="ammo"><span class="g"><span><i id="frI"></i><b id="nadeN">2</b></span><span><i id="gearI"></i><b id="gearN">2</b></span></span><span class="n"><b id="ammoN">0</b><small id="ammoS">0</small></span><span class="x"><span id="ammoI"></span><small id="ammoW"></small></span></div>
@@ -97,6 +97,7 @@
     <button type="button" data-t="sprint" id="tSprint" aria-label="Sprint"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6l6 6-6 6M12.500 6l6 6-6 6"/></svg></button>
     <button type="button" data-t="leanL" id="tLeanL" aria-label="Peek left"><svg viewBox="0 0 24 24" aria-hidden="true" style="transform:scaleX(-1)"><circle cx="14.500" cy="5.500" r="2.500"/><path d="M12.800 9.500L8.500 20M8.500 13.500h5M16 13.500h4.500M18 11l2.500 2.500L18 16"/></svg></button>
     <button type="button" data-t="leanR" id="tLeanR" aria-label="Peek right"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="14.500" cy="5.500" r="2.500"/><path d="M12.800 9.500L8.500 20M8.500 13.500h5M16 13.500h4.500M18 11l2.500 2.500L18 16"/></svg></button>
+    <button type="button" data-t="mode" id="tMode" aria-label="Semi or auto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18v-7c0-2.500 1-4 2-5 1 1 2 2.500 2 5v7zM4 15h4"/><path class="more" d="M10 18v-7c0-2.500 1-4 2-5 1 1 2 2.500 2 5v7zM10 15h4M16 18v-7c0-2.500 1-4 2-5 1 1 2 2.500 2 5v7zM16 15h4"/></svg></button>
     <button type="button" data-t="light" id="tLight" aria-label="Flashlight"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3h8v4l-2 3v11h-4V10L8 7zM8 6h8M12 13v3"/></svg></button>
     <button type="button" data-t="air" id="tAir" aria-label="Call an airstrike"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.500c1 1.600 1.300 3.300 1.300 5.200l8.200 5.300v2l-8.200-2.200-.4 4.700 2.600 1.800v1.700L12 20l-3.500 1v-1.700l2.600-1.800-.4-4.700L2.500 15v-2l8.200-5.300c0-1.900.3-3.600 1.300-5.200z"/></svg></button>
     <button type="button" data-t="fire" aria-label="Fire"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.500 20.500h5v-8.500c0-3.400-1-6.200-2.500-8.500-1.500 2.300-2.500 5.100-2.500 8.500zM9.500 16.800h5"/></svg></button>

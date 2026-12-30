@@ -39,7 +39,7 @@ function sync() { $('tAds').classList.toggle('on', tAds); $('tSprint').classList
 export function init(cv, isActive, pause) {
   canvas = cv; active = isActive; onPause = pause;
   setTouch(matchMedia('(pointer:coarse)').matches || (!matchMedia('(any-pointer:fine)').matches && navigator.maxTouchPoints > 0));
-  const map = { KeyR: 'reload', KeyC: 'crouch', KeyX: 'swap', Digit1: 'primary', Digit2: 'side', KeyG: 'nade', KeyF: 'gear', KeyE: 'use', KeyT: 'air', KeyL: 'light', Space: 'jump' };
+  const map = { KeyR: 'reload', KeyC: 'crouch', KeyX: 'swap', Digit1: 'primary', Digit2: 'side', KeyG: 'nade', KeyF: 'gear', KeyE: 'use', KeyT: 'air', KeyL: 'light', KeyV: 'mode', Space: 'jump' };
   addEventListener('keydown', e => {
     if (e.target.matches?.('input,select') && !active()) return;
     if (e.code === 'Escape' || e.code === 'KeyP') { if (!e.repeat) onPause(); return; }
