@@ -1,5 +1,6 @@
 // Visual side of a car: body motion, wheels, lights, cockpit instruments and nitro flames.
 import { sunlit } from './relief.js';
+import { Cluster } from './cluster.js';
 import * as T from 'three';
 import { dressCar, carMaterials } from './carmat.js';
 import { loadCar } from './assets.js';
@@ -26,17 +27,13 @@ export class Vehicle {
   /** the detailed cabin is built while loading, so switching to it never stutters; parts the driver cannot see are switched off meanwhile */
   cabin() { if (!this.cab && this.spec.cabin) { this.cab = new Cockpit(this.info, this.spec, this.mats); this.tilt.add(this.cab.root); } }
   inside(on) {
-    if (on) this.cabin(); const c = this.cab; if (!c) return; c.root.visible = on; this.steer.parent.visible = !on; const H = new Set(['liner', 'dash', 'gap', 'alu', 'screen', 'gauge', 'black', 'cage', 'tail', 'taillens', 'tailglass', 'badge_r', 'plate_t', 'plate_r', 'chrome', 'headbowl', 'lens', 'drl', 'lampglass', 'badge_f', 'grille']); for (const o of this.body.children) if (H.has(o.name)) o.visible = !on; for (const h of this.hubs) h.traverse(o => { if (o.isMesh && !o.castShadow) o.visible = !on; });
+    if (on) this.cabin(); const c = this.cab; if (!c) return; c.root.visible = on; this.body.updateMatrix(); c.doors(this.body, on); this.steer.parent.visible = !on; const H = new Set(['liner', 'dash', 'gap', 'alu', 'screen', 'gauge', 'black', 'cage', 'tail', 'taillens', 'tailglass', 'badge_r', 'plate_t', 'plate_r', 'chrome', 'headbowl', 'lens', 'drl', 'lampglass', 'badge_f', 'grille']); for (const o of this.body.children) if (H.has(o.name)) o.visible = !on; for (const h of this.hubs) h.traverse(o => { if (o.isMesh && !o.castShadow) o.visible = !on; });
   }
   paint(hex) { this.mats.paint.color.set(hex); }
   instruments() {
-    const mk = (w, h, k) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.wrapS = T.RepeatWrapping; t.repeat.x = -1; t.offset.x = 1; const m = this.mats[k]; m.emissiveMap = t; m.color.set(0x000000); m.needsUpdate = true; return { g: c.getContext('2d'), t, w, h }; }; this.gg = mk(512, 180, 'gauge'); this.gs = mk(512, 240, 'screen'); this.last = -1; this.draw({ kmh: 0, rpm: 0, red: this.spec.red, gear: 1, nitro: 1 });
+    const mk = (w, h, k) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.wrapS = T.RepeatWrapping; t.repeat.x = -1; t.offset.x = 1; const m = this.mats[k]; m.emissiveMap = t; m.color.set(0x000000); m.needsUpdate = true; return { g: c.getContext('2d'), t, w, h }; }; this.gg = mk(1024, 350, 'gauge'); this.gs = mk(744, 368, 'screen'); this.cl = new Cluster(this.spec, this.gg, this.gs); this.draw({ kmh: 0, rpm: 0, red: this.spec.red, gear: 1, nitro: 1 });
   }
-  draw(d) {
-    const { g, w, h, t } = this.gg; g.fillStyle = '#030405'; g.fillRect(0, 0, w, h); const dial = (cx, v, lab, big, col) => { const r = 78; g.lineWidth = 7; g.strokeStyle = '#23292d'; g.beginPath(); g.arc(cx, 94, r, 2.3, 7.12); g.stroke(); g.strokeStyle = col; g.beginPath(); g.arc(cx, 94, r, 2.3, 2.3 + 4.82 * clamp(v, 0, 1)); g.stroke(); g.strokeStyle = '#cfd6d9'; g.lineWidth = 2; for (let i = 0; i <= 10; i++) { const a = 2.3 + i * .482; g.beginPath(); g.moveTo(cx + Math.cos(a) * 62, 94 + Math.sin(a) * 62); g.lineTo(cx + Math.cos(a) * 70, 94 + Math.sin(a) * 70); g.stroke(); } g.fillStyle = '#fff'; g.textAlign = 'center'; g.font = '700 46px "Saira Extra Condensed",Arial'; g.fillText(big, cx, 108); g.font = '500 17px "Saira Semi Condensed",Arial'; g.fillStyle = '#9aa5aa'; g.fillText(lab, cx, 134); };
-    dial(130, d.kmh / (this.spec.top * 1.05), 'km/h', Math.round(d.kmh), '#5ad1ff'); dial(382, d.rpm / d.red, this.spec.electric ? 'power' : 'rpm ×1000', this.spec.electric ? Math.round(d.thr * 100 || 0) + '%' : (d.rpm / 1000).toFixed(1), d.rpm > d.red * .9 ? '#ff4038' : '#ff9d3c'); g.fillStyle = '#fff'; g.font = '700 58px "Saira Extra Condensed",Arial'; g.fillText(d.gear < 0 ? 'R' : this.spec.electric ? 'D' : d.gear, 256, 104); g.fillStyle = '#16323f'; g.fillRect(216, 128, 80, 8); g.fillStyle = '#4db8ff'; g.fillRect(216, 128, 80 * d.nitro, 8); t.needsUpdate = true;
-    if (this.last < 0 || d.map) { const s = this.gs; s.g.fillStyle = '#0a1013'; s.g.fillRect(0, 0, s.w, s.h); if (d.map) s.g.drawImage(d.map, 0, 0, d.map.width, d.map.height, 136, 0, 240, 240); s.g.fillStyle = '#cfd8db'; s.g.font = '600 26px "Saira Semi Condensed",Arial'; s.g.textAlign = 'left'; s.g.fillText(this.spec.name, 16, 38); s.t.needsUpdate = true; } this.last = 1;
-  }
+  draw(d) { this.cl.draw(d); }
   flames() { this.fm = flameMat(); this.fl = []; const ex = this.info.exh?.length ? this.info.exh : [[this.info.xr - .02, .30, .45], [this.info.xr - .02, .30, -.45]]; for (const [x, y, z] of ex) { const g = new T.CylinderGeometry(.010, .054, 1, 14, 8, true); g.translate(0, .5, 0); g.rotateX(-Math.PI / 2); const m = new T.Mesh(g, this.fm); m.position.set(z, y, x + .02); m.visible = false; m.renderOrder = 5; this.fl.push(m); } }
   /** p: physics state */
   sync(p, dt, time) {

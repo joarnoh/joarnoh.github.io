@@ -31,6 +31,7 @@
     <p class="tag">Open roads of the north</p>
     <nav>
       <button id="mPlay" class="mi">PLAY</button>
+      <button id="mTrials" class="mi">TIME TRIALS</button>
       <button id="mGarage" class="mi">GARAGE</button>
       <button id="mMap" class="mi">MAP</button>
       <button id="mSettings" class="mi">SETTINGS</button>
@@ -50,6 +51,8 @@
     <div id="nos"><i></i></div>
     <p id="carName"></p>
   </div>
+  <div id="run"><b id="runT"></b><span id="runC"></span><em id="runD"></em></div>
+  <div id="skill"><span id="skL"></span><b id="skV"></b><em id="skM"></em></div>
   <p id="hint"></p><p id="toast" role="status"></p>
   <div id="touch">
     <button data-k="left" class="t st l" aria-label="Steer left"><svg viewBox="0 0 24 24"><path d="M15 4l-8 8 8 8"/></svg></button>
@@ -80,6 +83,16 @@
   <div class="mapBox"><canvas id="mapC" width="1024" height="1024" aria-label="Map of the valley"></canvas></div>
 </section>
 
+<section id="trials" class="screen panel">
+  <button class="back" data-back>Back</button>
+  <div class="set"><h1>Time trials</h1><p class="lead">Reach the finish before the gold time. Traffic stays off the road.</p><ul id="trList"></ul></div>
+</section>
+
+<section id="done" class="screen">
+  <div class="dbox"><p id="dName"></p><h1 id="dTime"></h1><p id="dMedal"></p><p id="dBest"></p>
+  <div class="drow"><button id="dAgain" class="go">Again</button><button id="dList" class="alt">All trials</button><button id="dFree" class="alt">Drive on</button></div></div>
+</section>
+
 <section id="settings" class="screen panel">
   <button class="back" data-back>Back</button>
   <div class="set"><h1>Settings</h1>
@@ -93,7 +106,7 @@
     <label class="f"><span>Music volume</span><input id="sMus" type="range" min="0" max="100"></label>
     <h2>Driving</h2>
     <label class="f"><span>Camera sensitivity</span><input id="sCam" type="range" min="20" max="200"></label>
-    <div class="f"><span>Stability assist</span><div class="seg" id="sS"><button data-v="1">On</button><button data-v="0">Off</button></div></div>
+    <div class="f"><span>Steering and stability aid</span><div class="seg" id="sS"><button data-v="1">On</button><button data-v="0">Off</button></div></div>
     <div class="f"><span>Touch controls</span><div class="seg" id="sT"><button data-v="auto">Auto</button><button data-v="on">On</button><button data-v="off">Off</button></div></div>
     <div class="f"><span>Play sideways on an upright phone</span><div class="seg" id="sR"><button data-v="1">On</button><button data-v="0">Off</button></div></div>
     <h2>Keyboard</h2><div id="keys"></div><button id="keyReset" class="link">Restore default keys</button>
@@ -103,7 +116,7 @@
 </section>
 
 <section id="pause" class="screen">
-  <div class="box"><h1>Paused</h1><button id="pResume" class="go">Resume</button><button id="pReset">Reset car to road</button><button id="pGarage">Garage</button><button id="pMap">Map</button><button id="pSettings">Settings</button><button id="pMenu">Main menu</button></div>
+  <div class="box"><h1>Paused</h1><button id="pResume" class="go">Resume</button><button id="pAgain" hidden>Restart trial</button><button id="pReset">Reset car to road</button><button id="pTrials">Time trials</button><button id="pGarage">Garage</button><button id="pMap">Map</button><button id="pWx"></button><button id="pSettings">Settings</button><button id="pMenu">Main menu</button></div>
 </section>
 <div id="turn"><svg viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M20 9a9 9 0 0 1-1 8M4 15a9 9 0 0 1 1-8"/></svg><span>Turn your phone sideways</span></div>
 <div id="err" role="alert"></div>

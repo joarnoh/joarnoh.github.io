@@ -1,5 +1,6 @@
 // Vehicle materials: turns a raw car GLB (named material slots) into a physically based, paintable car.
 import { sunlit } from './relief.js';
+import { wetShell } from './rain.js';
 import * as T from 'three';
 
 const canvas = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); return c; };
@@ -30,7 +31,7 @@ const textTex = (txt, o) => tex(canvas(o.w || 512, o.h || 64, (g, w, h) => {
 }));
 
 // Real glass: the pane tints what is behind it and the reflection is added on top, so highlights stay bright while the cabin stays visible.
-const pane = m => { m.onBeforeCompile = s => { sunlit(s); s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', `vec3 oL=clamp(outgoingLight,vec3(0.),vec3(40.)); float rA=clamp(max(oL.r,max(oL.g,oL.b)),0.,1.); float gA=1.-(1.-diffuseColor.a)*(1.-rA*.8); gl_FragColor=vec4(oL/max(gA,.02),gA);`); }; m.customProgramCacheKey = () => 'pane'; return m; };
+const pane = m => { m.onBeforeCompile = s => { sunlit(s); wetShell(s, true); s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', `vec3 oL=clamp(outgoingLight,vec3(0.),vec3(40.)); float rA=clamp(max(oL.r,max(oL.g,oL.b)),0.,1.); float gA=1.-(1.-diffuseColor.a)*(1.-rA*.8); gl_FragColor=vec4(oL/max(gA,.02),gA);`); }; m.customProgramCacheKey = () => 'pane'; return m; };
 
 /** Material library for one car. o: {color, name, plate, metal, rimColor, caliper, tail:'red'} */
 export function carMaterials(o = {}) {
@@ -59,10 +60,11 @@ export function carMaterials(o = {}) {
   };
   m.paint.normalMap = S.flake; m.paint.normalScale = new T.Vector2(.05, .05); m.paint.customProgramCacheKey = () => 'paint';
   // object-space flakes (no uv on body panels)
-  m.paint.onBeforeCompile = s => { sunlit(s);
+  m.paint.onBeforeCompile = s => { sunlit(s); wetShell(s);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vObj,vON;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvObj=position; vON=normal;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vObj,vON;').replace('#include <normal_fragment_maps>', `vec3 fw=pow(abs(vON)+.001,vec3(4.)); fw/=fw.x+fw.y+fw.z; vec3 fk=(texture2D(normalMap,vObj.zy*9.).xyz*fw.x+texture2D(normalMap,vObj.xz*9.).xyz*fw.y+texture2D(normalMap,vObj.xy*9.).xyz*fw.z-.5)*1.4; float fd=1.-smoothstep(3.,9.,length(vViewPosition)); normal=normalize(normal+fk*vec3(1.,1.,0.)*.09*fd);`);
   };
+  for (const k of ['blackgloss', 'trimgloss', 'roofcarbon', 'stripe', 'glasssolid', 'carbon', 'reflect', 'taillens']) { m[k].onBeforeCompile = s => { sunlit(s); wetShell(s); }; m[k].customProgramCacheKey = () => 'wet'; }
   m.glassr = m.glasss; m.blackgloss2 = m.blackgloss3 = m.blackgloss4 = m.blackgloss; m.plate_r = m.trim;
   m.badge_r = M({ map: textTex((o.name || 'VANTOR').toUpperCase(), { size: 50, ls: '14px', weight: 700 }), transparent: true, metalness: .9, roughness: .25, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
   m.badge_f = M({ map: tex(canvas(128, 128, g => { g.translate(64, 64); g.fillStyle = '#e8eaec'; g.beginPath(); g.moveTo(-46, -30); g.lineTo(-18, -30); g.lineTo(0, 14); g.lineTo(18, -30); g.lineTo(46, -30); g.lineTo(10, 44); g.lineTo(-10, 44); g.fill(); })), transparent: true, metalness: 1, roughness: .2, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });

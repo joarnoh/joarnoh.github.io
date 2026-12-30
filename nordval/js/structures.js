@@ -17,13 +17,23 @@ export class Geo {
   get empty() { return !this.i.length; }
 }
 
+let crackT = null;
+/** thin branching cracks, 8 x 8 m, tiling; drawn once so they stay fine and even at any distance */
+function crackTexture() {
+  if (crackT) return crackT; const N = 1024, c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d'), R = rng(77); g.fillStyle = '#000'; g.fillRect(0, 0, N, N); g.lineCap = 'round'; g.lineJoin = 'round';
+  const walk = (x, y, a, len, w, depth) => { const p = [[x, y, w]]; let d = a, l = 0; while (l < len) { const st = 5 + R() * 13; d = a + (R() - .5) * 1.7 + Math.sin(l * .011 + a * 9) * .35; x += Math.cos(d) * st; y += Math.sin(d) * st; l += st; const f = 1 - l / len; p.push([x, y, w * (.35 + .65 * Math.min(1, f * 3)) * (.7 + R() * .6)]); if (depth && R() < .045) walk(x, y, a + (R() < .5 ? -1 : 1) * (.6 + R() * .8), len * (.12 + R() * .22), w * .7, depth - 1); }
+    for (const ox of [-N, 0, N]) for (const oy of [-N, 0, N]) for (let k = 1; k < p.length; k++) { const a0 = p[k - 1], b0 = p[k]; g.strokeStyle = `rgba(255,255,255,${.45 + .4 * Math.min(1, b0[2] / 1.6)})`; g.lineWidth = b0[2]; g.beginPath(); g.moveTo(a0[0] + ox, a0[1] + oy); g.lineTo(b0[0] + ox, b0[1] + oy); g.stroke(); } };
+  for (let k = 0; k < 4; k++) walk(R() * N, R() * N, Math.PI / 2 + (R() - .5) * .3, N * (.35 + R() * .5), 1.5 + R() * .7, 2); for (let k = 0; k < 3; k++) walk(R() * N, R() * N, (R() - .5) * .5, N * (.15 + R() * .25), 1.2 + R() * .5, 1);
+  crackT = new T.CanvasTexture(c); crackT.wrapS = crackT.wrapT = T.RepeatWrapping; crackT.anisotropy = 8; return crackT;
+}
+
 export function roadMaterial(t) {
-  const m = new T.MeshStandardMaterial({ roughness: .9 }); const U = { tAsph: { value: t.asphalt }, tAsphN: { value: t.asphalt_n }, tGrass: { value: t.grass }, tDirt: { value: t.dirt }, tCliff: { value: t.cliff }, tNoise: { value: t.noise }, tRelief: { value: t.relief }, uWet: t.uWet };
+  const m = new T.MeshStandardMaterial({ roughness: .9 }); const U = { tAsph: { value: t.asphalt }, tAsphN: { value: t.asphalt_n }, tCrack: { value: crackTexture() }, tGrass: { value: t.grass }, tDirt: { value: t.dirt }, tCliff: { value: t.cliff }, tNoise: { value: t.noise }, tRelief: { value: t.relief }, uWet: t.uWet };
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, U); sunlit(s);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aR; attribute float aF; varying vec4 vR; varying float vF; varying vec3 vW;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vR=aR; vF=aF; vW=position;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', /* glsl */`#include <common>
-      varying vec4 vR; varying float vF; varying vec3 vW; uniform sampler2D tAsph,tAsphN;
+      varying vec4 vR; varying float vF; varying vec3 vW; uniform sampler2D tAsph,tAsphN,tCrack;
       ${GROUND_GLSL}
       float ln(float x,float c,float w,float aa){ return 1.-smoothstep(w-aa,w+aa,abs(x-c)); }
       float dash(float s,float on,float per,float aa){ float q=mod(s,per); return smoothstep(-aa,aa,q)*(1.-smoothstep(on-aa,on+aa,q)); }
@@ -36,9 +46,9 @@ export function roadMaterial(t) {
       float wear; if(typ<.5){ wear=ln(al,1.05,.30,.34)+ln(al,2.65,.30,.34); } else if(typ<1.5){ wear=ln(al,2.45,.3,.34)+ln(al,4.1,.3,.34)+ln(al,6.1,.3,.34)+ln(al,7.8,.3,.34); } else wear=.4*nz.g; wear*=.75+.5*nz2.r; asph*=1.-.24*wear; asph=mix(asph,asph*vec3(1.10,1.06,1.0)+.010,(1.-wear)*.5);
       float oil=typ<.5?ln(al,1.85,.16,.32):0.; asph*=1.-.16*oil*nz.g*1.6; asph*=1.-.25*smoothstep(.62,.8,nz2.r)*smoothstep(.5,.7,nz.g);
       float seam=ln(al,.03,.02,aa)*.35*(typ<.5?1.:0.); asph*=1.-seam;
-      float pc=floor(s/31.),ph=fract(sin(pc*127.1+vR.z*31.)*43758.5),pw=fract(ph*17.3); vec2 pq=vec2(abs(lat-(ph-.5)*hf*1.1)-(.7+pw*.9),abs(mod(s,31.)-15.5)-(2.+pw*9.)); float pd=max(pq.x,pq.y); float patchy=step(.45,ph)*step(typ,1.5); asph*=1.-.20*patchy*(1.-smoothstep(-.03,.03,pd)); asph*=1.-.55*patchy*(1.-smoothstep(.02,.02+aa+.02,abs(pd)));
-      float pm=length(vec2(length(dFdx(wp)),length(dFdy(wp))))*.6, cw=.007+pm*.55, cf=min(1.,.014/(.007+pm*.45)); float cn=texture2D(tNoise,vec2(lat*.11,s*.013)).r; float cr=abs(cn-.5)*pm/(fwidth(cn)+pm*.012); /* distance in metres, so the crack keeps an even width */ float crk=(1.-smoothstep(.003,cw,cr))*cf*smoothstep(.56,.66,nz.b)*step(typ,1.5)*.6; float cm=texture2D(tNoise,wp*.075+.6).b; float ck2=abs(cm-.5)*pm/(fwidth(cm)+pm*.05); crk=max(crk,(1.-smoothstep(.002,cw,ck2))*cf*smoothstep(.56,.66,nz2.r)*smoothstep(.45,.6,nz.r)*step(typ,1.5)*.28); asph*=1.-.42*crk;
-      /* tar-sealed cross joints */ float jx=ln(mod(s+1.3*nz2.g+(ph-.5)*9.,62.),31.,.045,as)*step(typ,1.5)*step(.35,pw); asph*=1.-.62*jx; float tar=max(jx,patchy*(1.-smoothstep(.02,.02+aa+.02,abs(pd))));
+      float pc=floor(s/31.),ph=fract(sin(mod(pc,97.)*12.71+floor(hf+.5)*3.1)*437.585),pw=fract(ph*17.3); vec2 pq=vec2(abs(lat-(ph-.5)*hf*1.1)-(.7+pw*.9),abs(mod(s,31.)-15.5)-(2.+pw*9.)); float pd=max(pq.x,pq.y); float patchy=step(.45,ph)*step(typ,1.5); asph*=1.-.20*patchy*(1.-smoothstep(-.03,.03,pd)); asph*=1.-.55*patchy*(1.-smoothstep(.02,.02+aa+.02,abs(pd)));
+      float crk=texture2D(tCrack,vec2(lat,s)*.125).r*smoothstep(.53,.63,nz.b)*step(typ,2.5); asph*=1.-.62*crk;
+      /* tar-sealed cross joints */ float jx=ln(mod(s+.16*nz2.g+(ph-.5)*9.,62.),31.,.028,as)*step(typ,1.5)*step(.35,pw); asph*=1.-.62*jx; float tar=max(jx,patchy*(1.-smoothstep(.02,.02+aa+.02,abs(pd))));
       float mk=0.; float open=vF<0.?1.:0.; float curve=abs(vF);
       if(typ<.5){ float e=ln(al,hf-.28,.065,aa); mk=e*mix(1.,dash(s,1.,2.,as),open); float solid=step(1.5,curve)*(1.-open); mk=max(mk,mix(ln(lat,0.,.06,aa)*dash(s,3.,9.,as),ln(al,.11,.05,aa),solid)); }
       else if(typ<1.5){ mk=max(ln(al,1.62,.08,aa),ln(al,8.95,.10,aa)*mix(1.,dash(s,1.,3.,as),open)); mk=max(mk,ln(al,5.28,.07,aa)*dash(s,3.,12.,as)); }

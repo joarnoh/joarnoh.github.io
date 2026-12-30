@@ -110,10 +110,12 @@ function terrainMaterial(t) {
       vec3 dirt=vec3(.112,.085,.070); if(dist<420.) dirt=mix(textureGrad(tDirt,vW.xz*.23,gx*.23,gy*.23).rgb*1.9,dirt,smoothstep(240.,420.,dist)); float fr=vMix.y;
       // heather and bilberry on the open slopes, straw-coloured grass on ridges, damp green in hollows
       float ht=dist>650.?.30:heath(vW.xz)*smoothstep(3.,12.,vMix.x)*(1.-fr*.7); vec3 hc=mix(vec3(.105,.062,.058),vec3(.075,.085,.035),nz.b)*(.6+1.1*dot(grass,vec3(.9))+.7*r2.b); grass=mix(grass,hc*1.25,clamp(ht*.75+up*.45*nz.r,0.,.85)); grass*=1.+.55*clamp(hol,-.8,.8); grass=mix(grass,grass*vec3(1.22,1.06,.80),clamp(hol*1.1,0.,1.)*.6);
-      float slope=1.-n2.y; float rk=smoothstep(.17,.27,slope+(nz.r-.5)*.12+hol*.085+up*.075-.035*fr);
+      float slope=1.-n2.y; float nf2=dist<520.?textureGrad(tNoise,vW.xz*.085+vW.y*.06,gx*.085+dX.y*.06,gy*.085+dY.y*.06).r-.5:0.; float rk=smoothstep(.17,.25,slope+(nz.r-.5)*.12+nf2*.13+hol*.085+up*.075-.035*fr);
       vec3 bw=abs(wn); bw=pow(bw,vec3(4.)); bw/=bw.x+bw.y+bw.z; float sc=.052; vec3 cliff=vec3(.2);
-      if(rk>.004){ vec3 ca=textureGrad(tCliff,vW.zy*sc,dX.zy*sc,dY.zy*sc).rgb*bw.x+textureGrad(tCliff,vW.xz*sc,dX.xz*sc,dY.xz*sc).rgb*bw.y+textureGrad(tCliff,vW.xy*sc,dX.xy*sc,dY.xy*sc).rgb*bw.z; vec2 fu=vW.xz+vW.y*vec2(.35,-.5),fx=dX.xz+dX.y*vec2(.35,-.5),fy=dY.xz+dY.y*vec2(.35,-.5); vec2 sq=vec2((vW.x+vW.z)*.0016,vW.y*.026);
-        float big=dot(textureGrad(tCliff,fu*.0093,fx*.0093,fy*.0093).rgb,vec3(.33)); float str=textureLod(tNoise,sq,clamp(dist*.004,0.,5.)).g; float cl=dot(ca,vec3(.33))/.146; float fine=dot(textureGrad(tCliff,fu.yx*.21,fx.yx*.21,fy.yx*.21).rgb,vec3(.33))/.146; float rel=pow(cl,2.6)*pow(fine,2.4)*pow(big/.146,3.2); cliff=mix(vec3(1.),ca/.146,.55)*vec3(.148,.150,.152)*(.52+.96*str)*mix(1.,clamp(rel,.15,3.),.85)*(1.+1.05*clamp(hol,-.75,.6)); cliff*=mix(vec3(1.),vec3(1.12,1.0,.80),smoothstep(.52,.7,nz.g)*.55); }
+      float tw=smoothstep(.34,.66,bw.y); bool sx=bw.x+nf2*.25>bw.z; vec2 sp=sx?vW.zy:vW.xy,spx=sx?dX.zy:dX.xy,spy=sx?dY.zy:dY.xy;
+      if(rk>.004){ vec3 ca=mix(textureGrad(tCliff,sp*sc,spx*sc,spy*sc).rgb,textureGrad(tCliff,vW.xz*sc,dX.xz*sc,dY.xz*sc).rgb,tw);
+        float big=dot(mix(textureGrad(tCliff,sp*.0093,spx*.0093,spy*.0093).rgb,textureGrad(tCliff,vW.xz*.0093,dX.xz*.0093,dY.xz*.0093).rgb,tw),vec3(.33)); float fine=dot(mix(textureGrad(tCliff,sp.yx*.21,spx.yx*.21,spy.yx*.21).rgb,textureGrad(tCliff,vW.zx*.21,dX.zx*.21,dY.zx*.21).rgb,tw),vec3(.33))/.146;
+        float str=textureLod(tNoise,vec2((vW.x+vW.z)*.0045+vW.y*.004,vW.y*.021+nz.r*.35),clamp(dist*.004,0.,5.)).g; float cl=dot(ca,vec3(.33))/.146; float rel=pow(cl,2.7)*pow(fine,3.)*pow(big/.146,1.5); cliff=mix(vec3(1.),ca/.146,.55)*vec3(.142,.143,.144)*(.82+.36*str)*mix(1.,clamp(rel,.14,2.5),.92)*(1.+nf2*.6)*(1.+1.05*clamp(hol,-.75,.6)); cliff*=mix(vec3(1.),vec3(1.12,1.0,.80),smoothstep(.52,.7,nz.g)*.55); }
       float litter=smoothstep(.25,.7,fr+(nz.g-.5)*.8); vec3 forestFloor=mix(dirt*vec3(.95,.92,.72),grass*vec3(.62,.74,.55),.62+.5*(nz.b-.5));
       vec3 g=mix(grass,forestFloor,litter*(1.-smoothstep(150.,420.,dist)*.6));
       float farT=smoothstep(260.,900.,dist)*smoothstep(.18,.6,fr); g=mix(g,vec3(.026,.038,.020)*(.55+1.0*r2.b+.7*(nz.g-.5)),farT*.92); // tree cover seen from afar
@@ -124,7 +126,7 @@ function terrainMaterial(t) {
       float snow=smoothstep(300.,400.,vW.y+(nz.r-.5)*110.-hol*70.)*smoothstep(.60,.78,n2.y+(nz.g-.5)*.16-hol*.10); col=mix(col,vec3(.80,.84,.90),snow);
       col*=mix(1.,.62,uWet*(1.-snow)); diffuseColor.rgb=col;`)
       .replace('#include <normal_fragment_maps>', /* glsl */`
-      { float nf=1.-smoothstep(50.,260.,dist); vec3 d=vec3(rs.x,0.,rs.y)*(1.-snow*.55); if(rk>.004){ vec3 a=textureGrad(tCliffN,vW.zy*sc,dX.zy*sc,dY.zy*sc).xyz*2.-1.,b=textureGrad(tCliffN,vW.xz*sc,dX.xz*sc,dY.xz*sc).xyz*2.-1.,c=textureGrad(tCliffN,vW.xy*sc,dX.xy*sc,dY.xy*sc).xyz*2.-1.; d+=(vec3(0.,a.y,a.x)*bw.x+vec3(b.x,0.,b.y)*bw.y+vec3(c.x,c.y,0.)*bw.z)*rk*1.25*(.45+.55*nf); }
+      { float nf=1.-smoothstep(50.,260.,dist); vec3 d=vec3(rs.x,0.,rs.y)*(1.-snow*.55); if(rk>.004){ vec3 a=textureGrad(tCliffN,vW.zy*sc,dX.zy*sc,dY.zy*sc).xyz*2.-1.,b=textureGrad(tCliffN,vW.xz*sc,dX.xz*sc,dY.xz*sc).xyz*2.-1.,c=textureGrad(tCliffN,vW.xy*sc,dX.xy*sc,dY.xy*sc).xyz*2.-1.; d+=(vec3(0.,a.y,a.x)*bw.x+vec3(b.x,0.,b.y)*bw.y+vec3(c.x,c.y,0.)*bw.z)*rk*1.75*(.45+.55*nf); }
         if(dist<260.&&rk<.98){ vec3 dn=textureGrad(tDirtN,vW.xz*.23,gx*.23,gy*.23).xyz*2.-1.; d+=vec3(dn.x,0.,dn.y)*(1.-rk)*.60*nf; } normal=normalize(normal+mat3(viewMatrix)*d); }`);
   };
   return m;

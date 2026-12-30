@@ -18,7 +18,7 @@
 - Wind: "20080322.wind.medium" by [dobroide](http://www.freesound.org/people/dobroide/sounds/51036/), CC BY.
 - Rain: "Driving in rain" by [Polmantz](http://www.freesound.org/people/Polmantz/sounds/143929/), CC0.
 - Crickets: "barrage_of_crickets_chirping" by [ianjuby](http://www.freesound.org/people/ianjuby/sounds/134802/), CC0.
-- Engines were generated with [engine-sound-generator](https://github.com/Antonio-R1/engine-sound-generator), MIT.
+- Engines: recordings by [lonemonk](https://freesound.org/people/lonemonk/) and [Corsica_S](https://freesound.org/people/Corsica_S/), CC BY.
 
 **Fonts**
 - Jost and Saira, SIL Open Font License 1.1.
