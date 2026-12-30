@@ -4,8 +4,8 @@ import { save, store } from './save.js';
 import { Post } from './post.js';
 import { Showcase } from './showcase.js';
 import { ViewModel } from './viewmodel.js';
-import { Character, warmOutfit, liteOps } from './character.js';
-import { gunGeo, worldGun, keepGuns, liteGuns } from './guns.js';
+import { Character, warmOutfit, warmHands, liteOps } from './character.js';
+import { gunGeo, worldGun, worldMag, keepGuns, liteGuns } from './guns.js';
 import { WEAPONS, OUTFITS } from './config.js';
 import { grips } from './grips.js';
 import { pickOf } from './parts.js';
@@ -64,7 +64,7 @@ class App {
     const job = this.job = { id, show }; job.p = (async () => { this.loading = true; const ok = await this.game.prepare(id, say); if (this.job === job) { this.job = null; this.loading = false; } return ok !== false; })(); return job.p;
   }
   // all operators and weapons once, spread over short steps
-  async staff() { if (this.staffed) return; this.staffed = true; const W = Object.keys(WEAPONS), jobs = [...GEAR.map(k => () => gearGeo(k)), ...Object.keys(OUTFITS).flatMap(o => ['#2f78e6', '#e5432f', null].map(t => () => warmOutfit(o, t))), ...W.map(w => () => { if (!this.touch()) gunGeo(w, 'staal'); worldGun(w, 'staal'); worldGun(w, 'zand'); })]; let t = performance.now(); for (const j of jobs) { j(); if (performance.now() - t > 20) { await new Promise(r => setTimeout(r, 0)); t = performance.now(); } } }
+  async staff() { if (this.staffed) return; this.staffed = true; const W = Object.keys(WEAPONS), jobs = [...GEAR.map(k => () => gearGeo(k)), ...Object.keys(OUTFITS).flatMap(o => ['#2f78e6', '#e5432f', null].map(t => () => warmOutfit(o, t))), ...W.map(w => () => { if (!this.touch()) gunGeo(w, 'staal'); worldGun(w, 'staal'); worldGun(w, 'zand'); }), ...W.flatMap(w => ['staal', 'zand'].map(k => () => worldMag(w, k))), ...Object.keys(OUTFITS).map(o => () => warmHands(o))]; let t = performance.now(); for (const j of jobs) { j(); if (performance.now() - t > 20) { await new Promise(r => setTimeout(r, 0)); t = performance.now(); } } }
   // the weapons of this match in your own finish and with your own sights, so that switching never has to wait
   async armoury() { const k = save.gunskin + (this.touch() ? save.weapon : '') + JSON.stringify(save.att); if (this.armK === k) return; this.armK = k; let t = performance.now(); const phone = this.touch(), keep = new Set(); for (const w of phone ? [...new Set([save.weapon, 'klik'])] : Object.keys(WEAPONS)) for (const a of phone ? [save.att[w] || {}] : [save.att[w] || {}, {}]) { const G = gunGeo(w, save.gunskin, a.sight, a.laser, a); keep.add(G.key); this.gl.initTexture(G.vol.t); this.gl.initTexture(G.text.material.map); grips(w, G.def.S, pickOf(w, 'grip', a)); if (performance.now() - t > 20) { await new Promise(r => setTimeout(r, 0)); t = performance.now(); } } for (const q of ['frag', 'flash', 'smoke', 'med', 'plate']) this.vm.useItem({ k: q, t: .3 }, .01); this.vm.useItem(null, 0); if (phone) { keep.add(this.vm.G?.key); keep.add(this.show.G?.key); keepGuns(keep); } }
   async firstLoad() { const id = cfgOf(save.last).map; this.loader(id, true); if (this.job) this.job.show = true; try { await this.probe(); await this.load(id, true); this.progress(1); await this.staff(); await this.armoury(); await this.gloves(); this.lobby(); await this.prime(); await this.rehearse(); this.warm(); this.measure(); $('boot')?.remove(); this.loader(null, false); this.ready = true; } catch (e) { console.error(e); this.fail('The game could not finish loading. Check your connection and try again.'); } }
@@ -175,7 +175,7 @@ class App {
   guns() { return this.game.state === 'menu' && document.body.dataset.screen === 'menu' && this.menu.tab === 'guns'; }
   stage(dt) { // menu: je eigen poppetje in de gekozen map
     const L = this.game.world.map.lobby, d = this.doll, t = this.t, a = L.yaw + Math.sin(t * .2) * .13, wide = this.w > this.h * 1.05, flat = wide && this.h < 480, R = flat ? 4.1 : wide ? 3.5 : 4.2, side = this.menu.tab === 'play' ? 1 : -1; this.sx = this.sx === undefined ? side : this.sx + (side - this.sx) * Math.min(1, dt * 6);
-    d.hide(false); d.pose({ p: new THREE.Vector3(L.x, .02, L.z), yaw: L.yaw + Math.PI + .35 + Math.sin(t * .45) * .08, pitch: -.03 + Math.sin(t * 1.1) * .015, speed: 0, crouch: false, slide: false, ground: true, reload: false }, dt);
+    d.hide(false); d.pose({ p: new THREE.Vector3(L.x, .02, L.z), yaw: L.yaw + Math.PI + .35 + Math.sin(t * .45) * .08, pitch: -.03 + Math.sin(t * 1.1) * .015, speed: 0, crouch: false, slide: false, ground: true, reload: false, alert: false }, dt);
     const c = this.cam; c.position.set(L.x + Math.sin(a) * R, 1.15, L.z + Math.cos(a) * R); c.rotation.set(.0, a, 0); c.fov = wide ? 40 : 62; c.aspect = this.w / this.h;
     if (wide) c.setViewOffset(this.w, this.h, -this.w * .17 * this.sx, this.h * ((flat ? -.02 : .09) * Math.max(0, this.sx)), this.w, this.h); else c.setViewOffset(this.w, this.h, 0, this.h * (this.menu.tab === 'play' ? .13 : .26), this.w, this.h);
   }

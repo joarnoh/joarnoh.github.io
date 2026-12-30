@@ -480,12 +480,17 @@ function print(id, d) {
   const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; const L = marks(id, w, h, x, y, f), m = new THREE.Mesh(L.scale(d.S, d.S, d.S), new THREE.MeshStandardMaterial({ map: t, transparent: true, roughness: .7, polygonOffset: true, polygonOffsetFactor: -2, depthWrite: false })); m.receiveShadow = true; m.userData.on = id === 'klik' ? 'bolt' : 'g'; return m;
 }
 const low = {};
+// the same weapon without its magazine, and that magazine by itself: for reloading in the hands of others
+export function worldMag(id, sk) {
+  const key = id + sk + '-'; if (low[key]) return low[key]; const d = make(id, sk), part = f => { const s = new Solid(true); s.tight = true; if (SIGHTS_FOR[id][0] !== 'iron') s.no = { iron: 1 }; f(s); const g = s.build(KINDS).scale(d.S, d.S, d.S); g.clearGroups(); return g; }, k = SIGHTS_FOR[id][0];
+  const bare = part(s => { d.body(s); d.bolt(s); d.cover?.(s); if (k !== 'iron') SIGHTS[k](s, d.rail[0] + LIFT[k], d.rail[1], (GUNSKINS[sk] || GUNSKINS.staal).a); }), mag = part(s => { d.mag(s); d.lid?.(s); }); low[key + 'm'] = mag; return low[key] = Object.assign(bare, { userData: { mag } });
+}
 export function worldGun(id, sk) { // lichte versie voor bots
   const key = id + sk; if (!low[key]) { const d = make(id, sk), s = new Solid(true); s.tight = true; if (SIGHTS_FOR[id][0] !== 'iron') s.no = { iron: 1 }; d.body(s); d.mag(s); d.belt?.(s); d.lid?.(s); d.bolt(s); d.cover?.(s); const k = SIGHTS_FOR[id][0]; if (k !== 'iron') SIGHTS[k](s, d.rail[0] + LIFT[k], d.rail[1], (GUNSKINS[sk] || GUNSKINS.staal).a); low[key] = s.build(KINDS).scale(d.S, d.S, d.S); low[key].clearGroups(); }
   const m = new THREE.Mesh(low[key], material('gun')); m.castShadow = true; return m;
 }
 // where the hands go, in weapon space
-export function holdOf(id) { const d = make(id, 'staal'), S = d.S; return { x: d.lh[0] * S, y: d.lh[1] * S, z: d.lh[2] * S, my: d.magAt[1] * S, mz: d.magAt[2] * S, side: !!d.pistol, mz0: -d.muzzle[2] * S + .05 }; }
+export function holdOf(id) { const d = make(id, 'staal'), S = d.S; return { x: d.lh[0] * S, y: d.lh[1] * S, z: d.lh[2] * S, my: d.magAt[1] * S, mz: d.magAt[2] * S, side: !!d.pistol, S, pump: !!d.pump, mz0: -d.muzzle[2] * S + .05 }; }
 // lets go of every finished weapon that is not in this list
 export function keepGuns(keys) {
   const live = new Set(); for (const k in cache) if (keys.has(k) || k.endsWith('~')) for (const g of Object.values(cache[k])) if (g?.isBufferGeometry) live.add(g);
