@@ -27,11 +27,12 @@ export class Account {
   async key(name, pw) { const k = await crypto.subtle.importKey('raw', enc.encode(pw.normalize('NFKC')), 'PBKDF2', false, ['deriveBits']), b = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', iterations: 300000, salt: enc.encode('breachyard|' + name.normalize('NFKC').replace(/\s+/g, ' ').trim().toLowerCase()) }, k, 256); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
 
   /* ---- progress ---- */
-  data() { const s = save; return { level: s.level, xp: Math.round(s.xp), coins: s.coins, outfits: s.outfits, gunskins: s.gunskins, stats: s.stats, outfit: s.outfit, gunskin: s.gunskin, weapon: s.weapon, gear: s.gear, att: s.att, ret: s.ret }; }
+  data() { const s = save; return { level: s.level, xp: Math.round(s.xp), coins: s.coins, outfits: s.outfits, gunskins: s.gunskins, stats: s.stats, outfit: s.outfit, gunskin: s.gunskin, weapon: s.weapon, gear: s.gear, att: s.att, ret: s.ret, raid: s.raid }; }
   // what was earned here since the last time is added to what the server has; things you own are never lost
   merge(d, base, taste) {
     const t = Math.max(0, total(d) + total(save) - (base?.total ?? total(save))), own = (a, b, all) => [...new Set([...a, ...b])].filter(k => all[k]); save.coins = Math.max(0, d.coins + save.coins - (base?.coins ?? save.coins)); save.level = 1; save.xp = t; while (save.xp >= need(save.level)) { save.xp -= need(save.level); save.level++; }
     save.outfits = own(d.outfits, save.outfits, OUTFITS); save.gunskins = own(d.gunskins, save.gunskins, GUNSKINS); for (const k in save.stats) save.stats[k] = Math.max(0, d.stats[k] + save.stats[k] - (base?.stats?.[k] ?? save.stats[k]));
+    if (d.raid > save.raid) { save.raid = Math.min(11, d.raid); save.last.mission = Math.min(10, save.raid); } // missions you have reached are never lost
     if (taste) { for (const [k, all, has] of [['outfit', OUTFITS, save.outfits], ['gunskin', GUNSKINS, save.gunskins]]) if (all[d[k]] && has.includes(d[k])) save[k] = d[k]; if (WEAPONS[d.weapon] && !WEAPONS[d.weapon].side && WEAPONS[d.weapon].level <= save.level) save.weapon = d.weapon; if (GEAR[d.gear]) save.gear = d.gear; if (Object.keys(d.att).length) save.att = d.att; if (d.ret.s) save.ret = d.ret; }
     store(); const m = this.app.menu; m.top(); if (this.idle()) { m.open(m.tab); if (taste && this.app.doll) this.app.avatar(); }
   }

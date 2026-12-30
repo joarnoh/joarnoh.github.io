@@ -265,7 +265,7 @@ function night() {
 /* ============ 5. The house: missions. Rooms behind closed doors, a garden, evening sun ============ */
 function house() {
   const k = new Kit(), W = 17, H = 30, WL = '#ece6da', TR = '#f3efe6', doors = [], rooms = [];
-  k.deco(0, -.5, 0, W * 2 + 10, .5, H * 2 + 10, '#8a9a62', 'ground', { floor: true, fine: true }); k.floor(.5, 13.2, 1.8, 14.2, '#b9b3a6', 'paving', .02); k.floor(-11.6, 14, 4.6, 15.6, '#8d8d8c', 'asphalt', .015); k.floor(0, 25.6, W * 2, 8.8, '#8d8d8c', 'asphalt', .018); k.floor(4.4, -17, 6.4, 5.6, '#c2bbad', 'paving', .02);
+  k.deco(0, -.5, 0, W * 2 + 10, .5, H * 2 + 10, '#8a9a62', 'ground', { floor: true, fine: true }); k.floor(.5, 13.2, 1.8, 14.2, '#b9b3a6', 'paving', .02); k.floor(-11.6, 14, 4.6, 15.6, '#8d8d8c', 'asphalt', .015); k.floor(0, 25.6, W * 2, 8.8, '#8d8d8c', 'asphalt', .018); k.floor(.5, -17, 6.4, 5.6, '#c2bbad', 'paving', .02);
   // garden walls
   for (const [ax, q, a, b] of [['x', H + .1, -W, W], ['x', -H - .1, -W, W], ['z', W + .1, -H, H], ['z', -W - .1, -H, H]]) k.wall(ax, q, a, b, 2.5, { c: '#a8644c', tex: 'brick', t: .3, cap: '#b9b2a6' });
   // openings: door [middle, width] or window [middle, width, from, to]; what = door kind for the list of doors
@@ -277,35 +277,46 @@ function house() {
     for (const [m, w = 1.1, hi, no] of ds) if (!no) doors.push({ ax, x: ax === 'x' ? m : q, z: ax === 'x' ? q : m, w, ext: !!out });
   };
   const T = .24, I = .14;
-  wall('x', 5.88, -8, 8, T, [[.5]], [[-5.6, 2], [-3, 1.2], [4.6, 2]], 1); wall('x', -13.88, -8, 8, T, [[5.5]], [[-4.6, 2], [2, 1.6]], -1);
-  wall('z', -7.88, -13.76, 5.76, T, [[-6.5]], [[2.5, 2], [-3.4, 1.4], [-11, 1.6]], -1); wall('z', 7.88, -13.76, 5.76, T, [], [[3.5, 1.8], [-5.5, 1.6], [-11, 1.6]], 1);
-  wall('z', -1.2, -8, 5.76, I, [[3.5], [-4.5]]); wall('z', 1.2, -8, 5.76, I, [[4.5], [-.5], [-5.5]]); wall('x', -1, -7.76, -1.27, I, [[-4.5, 1.6, 2.2, 1]]); wall('x', 1, 1.27, 7.76, I, [[6.5]]); wall('x', -3, 1.27, 7.76, I); wall('z', 4.4, -2.93, .93, I); wall('x', -8, -7.76, 7.76, I, [[-5.5], [.5], [6.5]]); wall('z', -1.2, -13.76, -8.07, I, [[-11.5]]);
+  // a hall from the front door to the back door, with a door halfway; every room has its own door on it
+  wall('x', 5.88, -8, 8, T, [[.5]], [[-5.6, 2], [-3, 1.2], [4.6, 2]], 1); wall('x', -13.88, -8, 8, T, [[.5]], [[-4.6, 2], [2.4, 1.2]], -1);
+  wall('z', -7.88, -13.76, 5.76, T, [[-2.5]], [[4.6, 1.4], [-5.4, 1.4], [-11, 1.6]], -1); wall('z', 7.88, -13.76, 5.76, T, [[-9.5]], [[3.5, 1.8], [-5.6, 1.6], [-12, 1.2]], 1);
+  wall('z', -1.2, -13.76, 5.76, I, [[2.5], [-6.5], [-9.5]]); wall('z', 1.2, -13.76, 5.76, I, [[4.5], [-.5], [-4.5], [-11.5]]); wall('x', -2.4, -1.13, 1.13, I, [[.5]]);
+  wall('x', -1, -7.76, -1.27, I, [[-4.5, 1.6, 2.2, 1]]); wall('x', -8, -7.76, -1.27, I); wall('x', 1, 1.27, 7.76, I); wall('x', -3, 1.27, 7.76, I, [[5.5]]); wall('z', 4.4, -2.93, .93, I); wall('x', -8, 1.27, 7.76, I);
   const room = (n, x0, x1, z0, z1, dx, dz, lamp = 'pendant') => { rooms.push({ n, x0, x1, z0, z1, dx, dz }); const x = (x0 + x1) / 2, z = (z0 + z1) / 2; k.prop(lamp, x, lamp === 'tube' ? 2.64 : 2.18, z, {}); k.light(x, 2.12, z, '#ffd9a6', 1.7, 8.5, 0, DOWN); };
-  room('Living room', -7.7, -1.3, -.9, 5.7, -1.2, 3.5); room('Kitchen', -7.7, -1.3, -7.9, -1.1, -1.2, -4.5, 'tube'); room('Hall', -1.1, 1.1, -7.9, 5.7, .5, 5.8); room('Study', 1.3, 7.7, 1.1, 5.7, 1.2, 4.5); room('Bathroom', 1.3, 4.3, -2.9, .9, 1.2, -.5, 'tube'); room('Storage', 4.5, 7.7, -2.9, .9, 6.5, 1); room('Bedroom', 1.3, 7.7, -7.9, -3.1, 1.2, -5.5); room('Main bedroom', -7.7, -1.3, -13.7, -8.1, -1.2, -11.5); room('Workshop', -1.1, 7.7, -13.7, -8.1, .5, -8, 'tube');
+  room('Living room', -7.7, -1.3, -.9, 5.7, -1.2, 2.5); room('Kitchen', -7.7, -1.3, -7.9, -1.1, -1.2, -6.5, 'tube'); room('Hall', -1.1, 1.1, -2.3, 5.7, .5, 5.8); room('Back hall', -1.1, 1.1, -13.7, -2.5, .5, -13.8); room('Study', 1.3, 7.7, 1.1, 5.7, 1.2, 4.5); room('Bathroom', 1.3, 4.3, -2.9, .9, 1.2, -.5, 'tube'); room('Wardrobe', 4.5, 7.7, -2.9, .9, 5.5, -3); room('Bedroom', 1.3, 7.7, -7.9, -3.1, 1.2, -4.5); room('Main bedroom', -7.7, -1.3, -13.7, -8.1, -1.2, -9.5); room('Workshop', 1.3, 7.7, -13.7, -8.1, 1.2, -11.5, 'tube');
+  for (const z of [-4.4, -11.9]) { k.prop('pendant', 0, 2.18, z, {}); k.light(0, 2.12, z, '#ffd9a6', 1.2, 6, 0, DOWN); }
   // floors, ceiling and roof
-  k.floor(0, -4, 15.8, 19.8, '#b98d5e', 'plank', .03); k.floor(-4.5, -4.5, 6.3, 6.8, '#d9d4c8', 'tiles', .04); k.floor(2.8, -1, 2.95, 3.8, '#cfd8d8', 'tiles', .04); k.floor(3.3, -10.9, 8.7, 5.6, '#a7a39a', 'concrete', .04);
+  k.floor(0, -4, 15.8, 19.8, '#b98d5e', 'plank', .03); k.floor(-4.5, -4.5, 6.3, 6.8, '#d9d4c8', 'tiles', .04); k.floor(2.8, -1, 2.95, 3.8, '#cfd8d8', 'tiles', .04); k.floor(4.5, -10.9, 6.4, 5.6, '#a7a39a', 'concrete', .04);
   k.add(0, 2.72, -4, 16.2, .14, 20.2, '#efebe2', 'plaster'); const A = Math.atan2(2.3, 8.6), L = Math.hypot(8.6, 2.3) + .1; for (const s of [-1, 1]) { k.deco(s * 4.28, 3.92, -4, L, .09, 21.4, '#54585c', 'ribs', { rot: ['z', -s * A] }); k.deco(s * 8.62, 2.72, -4, .12, .16, 21.4, '#e9e4d8', 'pine'); } k.deco(0, 5.05, -4, .5, .08, 21.4, '#43474b', 'metal'); k.hide(0, 2.86, -4, 9, 1.1, 20, '#555', { solid: true });
   for (const z of [6, -14]) for (let i = 0; i < 14; i++) k.deco(0, 2.86 + i * .155, z - Math.sign(z) * .12, (7.75 - i * .58) * 2, .156, .2, '#d8cbb2', 'stucco'); k.put('roofac', 5, 2.9, -9, 0, 0, 0, 0);
   // roller shutters are down at the front, so nobody can see who is standing where
   for (const [x, w] of [[-5.6, 2], [-3, 1.2], [4.6, 2]]) { k.add(x, 1, 5.94, w, 1.15, .05, '#d9d6cc', 'ribs', { snd: 'metal' }); k.deco(x, 2.0, 6.04, w + .1, .2, .16, '#c9c5ba', 'metal'); }
-  // living room
-  k.put('sofa', -4.6, 0, 1.2, 1.9, .82, .85, 2, { c: '#6f7f86', snd: 'mud' }); k.put('table', -4.6, 0, 3.1, 1.6, .74, .85, 0, { snd: 'wood' }); k.put('shelf', -7.4, 0, .4, 1.95, 2.05, .44, 1, { snd: 'wood' }); k.prop('rug', -4.6, .032, 2.6, {}); k.put('pot', -7.2, 0, 5.2, .5, .7, .5, 0, { c: '#8a5b44' }); k.put('chair', -2.4, 0, 5, .44, .95, .44, 2, { snd: 'wood' });
-  // kitchen
-  k.put('counter', -6.2, 0, -7.5, 2.6, .98, .7, 2, { snd: 'wood' }); k.put('fridge', -2.1, 0, -7.55, 1.2, 2, .7, 2); k.put('table', -4.4, 0, -4.2, 1.6, .74, .85, 1, { snd: 'wood' }); for (const [x, z, r] of [[-5.6, -4.2, 1], [-3.2, -3.4, 3]]) k.put('chair', x, 0, z, .44, .95, .44, r, { snd: 'wood' });
-  // study, bathroom, storage
-  k.put('desk', 6.2, 0, 5.2, 1.7, .76, .75, 0, { snd: 'wood' }); k.put('chair', 6.2, 0, 4.3, .44, .95, .44, 2, { snd: 'wood' }); k.put('shelf', 3.4, 0, 1.34, 1.95, 2.05, .44, 2, { snd: 'wood' }); k.put('locker', 7.4, 0, 2.4, 1.6, 1.9, .5, 3);
-  k.put('counter', 3.8, 0, -1.4, 2.6, .98, .7, 3, { snd: 'concrete' }); k.put('boxes', 5.3, 0, -2.2, 1.3, .85, .7, 0, { snd: 'wood' }); k.put('shelf', 7.4, 0, -1.2, 1.95, 2.05, .44, 3, { snd: 'wood' });
-  // bedrooms
-  k.put('bed', 7.1, 0, -6.6, .85, 1.9, 1.95, 0, { snd: 'wood' }); k.put('desk', 3.4, 0, -7.45, 1.7, .76, .75, 2, { snd: 'wood' }); k.prop('rug', 4.4, .032, -5.4, { ry: Math.PI / 2 }); k.put('locker', 2.6, 0, -3.4, 1.6, 1.9, .5, 0);
-  k.put('sofa', -6.8, 0, -9.4, 1.9, .82, .85, 1, { c: '#7d6a5c', snd: 'mud' }); k.put('bed', -6.6, 0, -12.6, .85, 1.9, 1.95, 0, { snd: 'wood' }); k.put('table', -3.4, 0, -13.1, 1.6, .74, .85, 0, { snd: 'wood' }); k.prop('rug', -4.4, .032, -10.8, {});
-  // workshop
-  k.put('toolcart', 7.2, 0, -8.8, .78, .9, .5, 1); k.crate(2.4, 0, -10.6, 1.1); k.put('shelf', 1.4, 0, -13.45, 1.95, 2.05, .44, 0, { snd: 'wood' }); k.barrel(7.2, -13.2, '#4c6f8f'); k.put('lumber', 4.6, 0, -9.2, 1.1, .55, 3, 1, { snd: 'wood' }); k.put('boxes', -.3, 0, -13.2, 1.3, .85, .7, 0, { snd: 'wood' });
+  // Furniture stands with its back to a wall and never within a good step of a door. r: back to 0 = +z, 1 = +x, 2 = -z, 3 = -x
+  const W1 = { snd: 'wood' }, SO = { snd: 'mud' };
+  // living room: sofa looks at the television
+  k.put('tvunit', -7.5, 0, 1.9, 1.8, 1.3, .44, 3, W1); k.put('sofa', -4.5, 0, 1.9, 1.9, .82, .85, 1, { c: '#6f7f86', ...SO }); k.put('coffee', -6.0, 0, 1.9, 1.1, .42, .6, 1, W1); k.prop('rug', -5.9, .032, 1.9, { ry: Math.PI / 2 }); k.put('shelf', -6.7, 0, -.68, 1.95, 2.05, .44, 2, W1); k.put('sofa', -5.6, 0, 5.28, 1.9, .82, .85, 0, { c: '#7d6a5c', ...SO }); k.put('pot', -7.35, 0, 5.35, .5, .7, .5, 0, { c: '#8a5b44' }); k.put('nightstand', -3, 0, 5.52, .46, .5, .4, 0, W1);
+  // kitchen: worktop, stove and fridge in one line, table in the middle
+  k.put('counter', -6.4, 0, -7.55, 2.6, .98, .7, 2, W1); k.put('stove', -4.74, 0, -7.57, .62, .95, .66, 2); k.put('cooler', -4.0, 0, -7.55, .76, 1.92, .68, 2); k.put('table', -4.9, 0, -4.5, 1.6, .74, .85, 0, W1); for (const [x, z, r] of [[-5.3, -3.78, 0], [-4.5, -3.78, 0], [-5.3, -5.24, 2], [-4.5, -5.24, 2]]) k.put('chair', x, 0, z, .44, .95, .44, r, W1);
+  // hall
+  k.prop('rug', 0, .032, 2.2, { ry: Math.PI / 2 }); k.prop('rug', 0, .032, -8, { ry: Math.PI / 2 });
+  // study: desk at the window, books, a sofa to read on
+  k.put('desk', 7.36, 0, 3.5, 1.7, .76, .75, 1, W1); k.put('chair', 6.55, 0, 3.4, .44, .95, .44, 3, W1); k.put('shelf', 3.2, 0, 1.33, 1.95, 2.05, .44, 2, W1); k.put('shelf', 5.3, 0, 1.33, 1.95, 2.05, .44, 2, W1); k.put('sofa', 4.6, 0, 5.28, 1.9, .82, .85, 0, { c: '#56614f', ...SO }); k.prop('rug', 4.4, .032, 3.5, {});
+  // bathroom
+  k.put('bath', 3.4, 0, -2.52, 1.7, .56, .75, 2, { snd: 'concrete' }); k.put('wc', 3.95, 0, -1.1, .42, .78, .62, 1, { snd: 'concrete' }); k.put('basin', 3.2, 0, .66, .96, .88, .5, 0, W1);
+  // walk-in wardrobe behind the bedroom
+  k.put('wardrobe', 7.44, 0, -1.95, 1.6, 2.1, .6, 1, W1); k.put('wardrobe', 7.44, 0, -.3, 1.6, 2.1, .6, 1, W1); k.put('shelf', 5.6, 0, .68, 1.95, 2.05, .44, 0, W1);
+  // bedroom
+  k.put('dbed', 6.66, 0, -5.6, 1.7, .66, 2.1, 1, SO); for (const z of [-4.45, -6.75]) k.put('nightstand', 7.52, 0, z, .46, .5, .4, 1, W1); k.put('desk', 3.2, 0, -7.52, 1.7, .76, .75, 2, W1); k.put('chair', 3.3, 0, -6.72, .44, .95, .44, 0, W1); k.prop('rug', 4.4, .032, -5.6, { ry: Math.PI / 2 });
+  // main bedroom
+  k.put('dbed', -6.66, 0, -11, 1.7, .66, 2.1, 3, SO); for (const z of [-9.85, -12.15]) k.put('nightstand', -7.52, 0, z, .46, .5, .4, 3, W1); for (const x of [-6.6, -4.96]) k.put('wardrobe', x, 0, -8.4, 1.6, 2.1, .6, 0, W1); k.put('tvunit', -2.4, 0, -13.5, 1.8, 1.3, .44, 2, W1); k.put('sofa', -1.75, 0, -11.9, 1.9, .82, .85, 1, { c: '#7d6a5c', ...SO }); k.prop('rug', -4.2, .032, -11, { ry: Math.PI / 2 });
+  // workshop with its own door to the garden
+  k.put('counter', 3.2, 0, -8.45, 2.6, .98, .7, 0, W1); k.put('toolcart', 5.2, 0, -8.42, .78, .9, .5, 0); k.put('shelf', 4.3, 0, -13.45, 1.95, 2.05, .44, 2, W1); k.put('shelf', 6.4, 0, -13.45, 1.95, 2.05, .44, 2, W1); k.put('lumber', 4.9, 0, -11.1, 1.1, .55, 3, 1, W1); k.barrel(7.35, -11.6, '#4c6f8f');
   // outside: the van you came with, cover on the way to the house, garden
   k.car(-4.6, 24.6, '#1f2933', 1, 'van'); k.car(-11.6, 15.4, '#7c8a92', 2); k.car(11, 26.6, '#a6a19a', 1); k.barrier(5.4, 21.6, 'x', 2.4); k.barrier(1.6, 22.4, 'x', 2.4);
   for (const [x, z, r] of [[4.2, 11.4, 0], [9.2, 11.4, 0], [-3.6, 11.4, 0], [12.4, 3, 1], [12.4, -2, 1], [-13.4, -6, 1]]) k.put('hedge', x, 0, z, 2.4, 1.05, .8, r, { snd: 'mud' }); for (const [x, z] of [[-3.4, 8.8], [4.6, 8.6]]) k.put('planter', x, 0, z, 1.5, .64, 1.5, 0, { c: '#a49b8c', snd: 'concrete' });
   k.put('bench', 4.6, 0, -19.4, 1.7, .9, .6, 0, { snd: 'wood' }); k.put('dumpster', -12.6, 0, -13, 1.9, 1.3, 1.4, 1, { c: '#3f5a46' }); k.crate(9.8, 0, -16, 1.2); k.crate(-6, 0, -18.4, 1.2); k.put('spool', 12.6, 0, -11, .8, 1.1, 1.1, 0, { snd: 'wood' }); k.put('bin', -9.2, 0, 7, .55, .95, .55, 0); k.put('hydrant', 14.4, 0, 21, .3, .75, .3, 0); k.lamp(-14.6, 21.4, Math.PI / 2, { i: 2 }); k.lamp(14.8, 12, -Math.PI / 2 + Math.PI, { i: 2 });
-  for (const [x, z] of [[-13.6, -20], [12.8, -22.4], [13.8, 7.6], [-14.6, 3]]) k.tree(x, z, '#c9d3a0', 1.25); for (const [x, z, r] of [[1.6, 6.14, 0], [6.6, -14.14, Math.PI], [-8.14, -5.4, Math.PI / 2]]) { k.prop('bulkhead', x, 2.3, z, { ry: r + Math.PI }); k.light(x + Math.sin(r) * .5, 2.25, z + Math.cos(r) * .5, '#ffd9a0', 1.3, 6); }
-  return { id: 'house', name: 'Maple Street 17', desc: 'Nine rooms behind closed doors', half: H, wide: W, doors, rooms, hidden: true, items: k.items, props: k.props, guns: k.guns, zoneA: [0, 24.5], zoneR: [9, 3.4], lobby: { x: 2.6, z: 14.6, yaw: .25 }, ambient: 'wind', weather: null, wet: .25, wind: .35, step: 'mud', lamps: k.lamps, dust: '#6a5c42', creep: .25, smoke: .75, tufts: 260, water: [0, 1], terrain: { ...FIR, c1: '#6b7048', c2: '#4e5838' },
+  for (const [x, z] of [[-13.6, -20], [12.8, -22.4], [13.8, 7.6], [-14.6, 3]]) k.tree(x, z, '#c9d3a0', 1.25); for (const [x, z, r] of [[1.45, 6.14, 0], [1.45, -14.14, Math.PI], [-8.14, -1.55, -Math.PI / 2], [8.14, -8.35, Math.PI / 2]]) { k.prop('bulkhead', x, 2.3, z, { ry: r + Math.PI }); k.light(x + Math.sin(r) * .5, 2.25, z + Math.cos(r) * .5, '#ffd9a0', 1.3, 6); }
+  return { id: 'house', name: 'Maple Street 17', desc: 'Ten rooms behind closed doors', half: H, wide: W, doors, rooms, hidden: true, items: k.items, props: k.props, guns: k.guns, zoneA: [0, 24.5], zoneR: [9, 3.4], lobby: { x: 2.6, z: 14.6, yaw: .25 }, ambient: 'wind', weather: null, wet: .25, wind: .35, step: 'mud', lamps: k.lamps, dust: '#6a5c42', creep: .25, smoke: .75, tufts: 260, water: [0, 1], terrain: { ...FIR, c1: '#6b7048', c2: '#4e5838' },
     sky: { top: '#5f7a9c', low: '#efc79c', glow: '#ffbd78', clouds: .55 }, fog: ['#d9c3a6', 40, 230], light: { sky: '#c2cfe2', ground: '#7d7050', hemi: 2.3, sun: '#ffc790', power: 4.2, dir: [.62, .42, .66] }, look: { gain: [1.01, .985, .94], lift: [.006, .006, .007], sat: .95, con: 1.02, ex: 1.02 } };
 }
 

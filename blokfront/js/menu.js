@@ -32,6 +32,8 @@ export class Menu {
     $('joinC').oninput = () => { $('joinC').value = codeOf($('joinC').value); }; $('joinC').onkeydown = e => { if (e.key === 'Enter') $('joinB').click(); };
     $('copy').onclick = () => { const b = $('copy'), ok = () => { b.textContent = 'Copied'; setTimeout(() => { b.textContent = SERVER ? 'Share link' : 'Copy code'; }, 1600); }; snd.play('ui'); const url = `${location.origin}${location.pathname}#k-${net.code}`; if (SERVER && navigator.share && this.app.touch()) { navigator.share({ text: `Play Breachyard with me. Code: ${net.code}`, url }).catch(() => {}); return; } try { navigator.clipboard.writeText(SERVER ? url : net.code).then(ok, () => this.say('Copying is blocked here. Type the code instead.')); } catch { this.say('Copying is blocked here. Type the code instead.'); } };
     $('leave').onclick = () => { snd.play('ui'); net.leave(); this.room(); this.account?.poll(true); }; $('fill').onchange = () => { net.fill = $('fill').checked; };
+    // a link that puts back missions that were lost: #mission-7
+    const back = /^#mission-(\d{1,2})$/.exec(location.hash); if (back) { const n = Math.max(1, Math.min(10, +back[1])); save.raid = Math.max(save.raid, n); save.last.mode = 'raid'; save.last.mission = n; store(); history.replaceState(null, '', location.pathname + location.search); }
     const h = /^#k-([a-z0-9]{5})$/i.exec(location.hash); if (SERVER) $('copy').textContent = 'Share link'; if (h) { $('joinC').value = h[1].toUpperCase(); setTimeout(() => { if (!SERVER) { this.open('team'); return; } history.replaceState(null, '', location.pathname + location.search); this.join(h[1].toUpperCase()); }, 0); } this.room();
   }
   say(t) { $('teamMsg').textContent = t; }

@@ -4,14 +4,27 @@ import { place, initLayout, apply } from './layout.js';
 const $ = id => document.getElementById(id);
 export const input = { x: 0, z: 0, dx: 0, dy: 0, fire: false, ads: false, sprint: false, jump: false, lean: 0, score: false, touch: false, locked: false, queue: [] };
 const keys = {}, want = { jump: false, sprint: false };
-let edgeX = 0, lastPoll = 0;
+let edgeX = 0, edgeT = Infinity, lastPoll = 0;
 let active = () => false, onPause = () => {}, canvas, joy = null, look = null, tSprint = false, tAds = false, tFire = null, tJump = false, tLean = 0, tx = 0, tz = 0, edge = false;
 const press = a => input.queue.push(a);
 
 export function setTouch(on) { input.touch = on; document.body.classList.toggle('touch', on); }
+let raw = true;
+// Browsers now and then report one huge mouse step that never happened. A step far out of line with the last ones waits
+// for the next: if the hand really moves that way it still counts, otherwise it is thrown away.
+const mouse = { v: 0, t: 0, held: null, skip: 0 };
+export function calm(x, y, now) {
+  const m = Math.hypot(x, y), gap = Math.min(50, Math.max(1, now - mouse.t)), h = mouse.held; mouse.t = now; mouse.held = null;
+  if (now < mouse.skip) { mouse.v = 0; return [0, 0]; }
+  if (h && now - h.t < 60 && m > h.m * .25 && (x * h.x + y * h.y) > .6 * m * h.m) { mouse.v = Math.max(m, h.m) / gap; return [x + h.x, y + h.y]; }
+  if (m > 45 + mouse.v * gap * 4) { mouse.held = { x, y, m, t: now }; return [0, 0]; }
+  mouse.v += (m / gap - mouse.v) * .3; return [x, y];
+}
 export function lock() {
   if (input.touch || !canvas.requestPointerLock) return;
-  try { const p = canvas.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch { /* vrije muis */ }
+  // straight from the mouse where the browser can: no acceleration and no jumps from the hidden pointer being put back
+  const plain = () => { try { const p = canvas.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch { /* vrije muis */ } };
+  if (!raw) { plain(); return; } try { const p = canvas.requestPointerLock({ unadjustedMovement: true }); if (p && p.catch) p.catch(e => { if (e?.name === 'NotSupportedError') { raw = false; plain(); } }); } catch { raw = false; plain(); }
 }
 export function unlockMouse() { if (document.pointerLockElement) document.exitPointerLock(); }
 export function clear() {
@@ -39,14 +52,14 @@ export function init(cv, isActive, pause) {
   // going full screen can drop the mouse; take it again as soon as that is done
   const retry = () => setTimeout(() => { if (active() && !input.locked && !input.touch && document.hasFocus()) lock(); }, 260); let tries = 0;
   for (const e of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(e, retry); document.addEventListener('pointerlockerror', () => { if (tries++ < 3) retry(); });
-  addEventListener('blur', () => { for (const k in keys) keys[k] = false; if (!input.touch) { input.fire = false; if (!save.set.adsToggle) input.ads = false; } });
-  document.addEventListener('pointerlockchange', () => { const was = input.locked; input.locked = document.pointerLockElement === canvas; if (was && !input.locked && active()) onPause(true); });
-  let first = true, real = 0;
+  addEventListener('focus', () => { mouse.skip = performance.now() + 90; }); addEventListener('blur', () => { edgeX = 0; for (const k in keys) keys[k] = false; if (!input.touch) { input.fire = false; if (!save.set.adsToggle) input.ads = false; } });
+  document.addEventListener('pointerlockchange', () => { const was = input.locked; input.locked = document.pointerLockElement === canvas; mouse.skip = performance.now() + 90; mouse.held = null; edgeX = 0; if (input.locked) { tries = 0; could = true; } if (was && !input.locked && active()) onPause(true); });
+  let could = false, first = true, real = 0; document.documentElement.addEventListener('mouseleave', () => { edgeT = performance.now() + 450; }); document.documentElement.addEventListener('mouseenter', () => { edgeT = Infinity; mouse.skip = performance.now() + 30; });
   addEventListener('pointermove', e => { if (input.touch && e.pointerType === 'mouse' && active() && e.isTrusted && matchMedia('(any-hover:hover)').matches && ++real > 6) { real = 0; clear(); setTouch(false); } }, true);
   addEventListener('mousemove', e => {
     if (!active() || input.touch) return; if (first) { first = false; return; }
-    edgeX = input.locked ? 0 : e.clientX <= 2 ? -1 : e.clientX >= innerWidth - 3 ? 1 : 0;
-    const k = .0021 * save.set.sens; input.dx += Math.max(-160, Math.min(160, e.movementX)) * k; input.dy += Math.max(-160, Math.min(160, e.movementY)) * k;
+    edgeX = input.locked || could ? 0 : e.clientX <= 2 ? -1 : e.clientX >= innerWidth - 3 ? 1 : 0;
+    const k = .0021 * save.set.sens, [mx, my] = calm(e.movementX || 0, e.movementY || 0, performance.now()); input.dx += Math.max(-400, Math.min(400, mx)) * k; input.dy += Math.max(-400, Math.min(400, my)) * k;
   });
   canvas.addEventListener('mousedown', e => {
     if (!active() || input.touch) return;
@@ -99,7 +112,7 @@ function touch() {
 export function poll() {
   if (input.touch) { input.x = tx; input.z = tz; input.fire = tFire !== null; input.ads = tAds; input.jump = tJump; input.sprint = tSprint || edge; input.lean = tLean; return; }
   // no mouse capture in this browser: keep turning while the pointer rests against the edge of the window
-  const now = performance.now(), dt = Math.min(.05, (now - lastPoll) / 1000); lastPoll = now; if (edgeX && !input.locked) input.dx += edgeX * dt * 2.2 * save.set.sens;
+  const now = performance.now(), dt = Math.min(.05, (now - lastPoll) / 1000); lastPoll = now; if (edgeX && !input.locked && now < edgeT) input.dx += edgeX * dt * 2.2 * save.set.sens;
   const k = c => keys[c] ? 1 : 0;
   input.x = (k('KeyD') || k('ArrowRight')) - (k('KeyA') || k('ArrowLeft')); input.z = (k('KeyS') || k('ArrowDown')) - (k('KeyW') || k('ArrowUp'));
   input.jump = !!keys.Space; input.sprint = !!(keys.ShiftLeft || keys.ShiftRight); input.score = !!keys.Tab; input.lean = k('KeyE') - k('KeyQ');

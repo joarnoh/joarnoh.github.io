@@ -32,9 +32,9 @@ export class Raid {
   // everybody gets a place in the house: first the hostages, each with a guard, then the rest spread over the rooms
   post(f) {
     const g = this.g, w = g.world, R = w.map.rooms, n = w.nav, seat = (r, far) => { const L = n.good.filter(i => n.Y[i] < .4 && n.X[i] > r.x0 + .3 && n.X[i] < r.x1 - .3 && n.Z[i] > r.z0 + .3 && n.Z[i] < r.z1 - .3 && Math.hypot(n.X[i] - r.dx, n.Z[i] - r.dz) > far && !g.fighters.some(o => o !== f && o.home && o.home.distanceTo(A.set(n.X[i], 0, n.Z[i])) < 1.3)); return L.length ? w.node(pick(L)) : null; };
-    if (!this.plan) { const inner = R.filter(r => r.n !== 'Hall').sort(() => Math.random() - .5); this.plan = { civ: inner.slice(0, 3), foe: [...inner.slice(0, ease(HOST, this.n)), ...R.slice().sort(() => Math.random() - .5), ...R.slice().sort(() => Math.random() - .5)], c: 0, k: 0 }; }
+    if (!this.plan) { const inner = R.filter(r => !/hall/i.test(r.n)).sort(() => Math.random() - .5); this.plan = { civ: inner.slice(0, 3), foe: [...inner.slice(0, ease(HOST, this.n)), ...R.slice().sort(() => Math.random() - .5), ...R.slice().sort(() => Math.random() - .5)], c: 0, k: 0 }; }
     const P = this.plan; let r, p = null, out = false; if (f.civ) { r = P.civ[P.c++ % P.civ.length]; p = seat(r, 1.8) || seat(r, .5); }
-    else { out = this.n >= 4 && P.k > 1 && P.k % 5 === 4; if (out) { const L = n.good.filter(i => n.Z[i] < -15.5 || Math.abs(n.X[i]) > 10 && n.Z[i] < 4); p = L.length ? w.node(pick(L)) : null; } for (let i = 0; !p && i < 9; i++) { r = P.foe[P.k++ % P.foe.length]; p = seat(r, r.n === 'Hall' ? 4 : 1.7); } if (out) P.k++; }
+    else { out = this.n >= 4 && P.k > 1 && P.k % 5 === 4; if (out) { const L = n.good.filter(i => n.Z[i] < -15.5 || Math.abs(n.X[i]) > 10 && n.Z[i] < 4); p = L.length ? w.node(pick(L)) : null; } for (let i = 0; !p && i < 9; i++) { r = P.foe[P.k++ % P.foe.length]; p = seat(r, /hall/i.test(r.n) ? 4 : 1.7); } if (out) P.k++; }
     p ||= w.node(pick(n.good)); f.home = p.clone(); f.p.copy(p); f.yaw = out ? Math.atan2(p.x, p.z) + Math.PI : Math.atan2(-(r?.dx - p.x || 0), -(r?.dz - p.z || 1)); if (!out && Math.random() < .2) f.yaw += 1.4; if (f.civ) f.yaw += Math.PI * .5;
     if (f.brain) { f.brain.post = { p, yaw: f.yaw }; f.brain.hold = Math.random() < .45 + this.n * .03; }
   }
