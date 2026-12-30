@@ -77,10 +77,13 @@ const FX = {
   // menu and match: parts of a rifle and shots far away
   ui(d, t) { fx(d, t, 'ui', { vol: .3 }); }, no(d, t) { fx(d, t, 'no', { vol: .5 }); }, play(d, t) { fx(d, t, 'start', { vol: .8 }); }, buy(d, t) { fx(d, t, 'buy', { vol: .55 }); },
   tick(d, t) { fx(d, t, 'tick', { vol: .5 }); }, go(d, t) { fx(d, t, 'go', { vol: .75 }); }, win(d, t) { fx(d, t, 'win', { vol: .8 }); }, lose(d, t) { fx(d, t, 'lose', { vol: .85 }); }, round(d, t) { fx(d, t, 'round', { vol: .75 }); },
+  // shell bursts: close by the crack and the earth coming down, further off only the thud and the roll
+  art(d, t, _, o) { const m = o?.dist || 0, k = Math.max(0, Math.min(1, (m - 25) / 85)), f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = Math.max(700, 18000 * Math.exp(-m / 42)); f.connect(d); const rate = .92 + Math.random() * .16; if (k < 1) clip(f, t, 'art', SOUND.art[pick('art', 3)], { rate, vol: 1.15 * (1 - k * k) }); if (k > .02) clip(d, t, 'artfar', SOUND.artfar[pick('artfar', 4)], { rate, vol: 1.1 * Math.sqrt(k) }); },
+  artFar(d, t) { clip(d, t, 'artfar', SOUND.artfar[pick('artfar', 4)], { rate: .8 + Math.random() * .3, vol: 1 }); }, whis(d, t) { clip(d, t, 'whis', SOUND.whis[pick('whis', 3)], { rate: .96 + Math.random() * .1, vol: .5 }); },
   jet(d, t) { clip(d, t, 'jet', SOUND.jet[0], { vol: 1.15 }); },
   radio(d, t) { fx(d, t, 'radio', { vol: .3 }); }, thunder(d, t) { fx(d, t, 'thunder', { vol: .9, rate: .9 + Math.random() * .2 }); },
 };
-const KEEP = { shot: 1, hit: 1, head: 1, kill: 1, hurt: 1, boom: 1, die: 1, magin: 1, magout: 1, bolt: 1, step: 1 };
+const KEEP = { shot: 1, hit: 1, head: 1, kill: 1, hurt: 1, boom: 1, art: 1, whis: 1, die: 1, magin: 1, magout: 1, bolt: 1, step: 1 };
 // o: {low: muffled by a wall, delay: seconds the sound travels, dist, run}
 export function play(name, vol = 1, pan = 0, arg, o) { if (!ac || ac.state !== 'running' || vol < .012 || voices > (KEEP[name] ? 70 : 46)) return; const room = (inside.k || 0) > .05; FX[name](chain(vol, pan, room || o?.low ? { low: o?.low, room } : null), ac.currentTime + .001 + (o?.delay || 0), arg, o || {}); }
 // flash grenade: hearing is gone for a moment and slowly comes back

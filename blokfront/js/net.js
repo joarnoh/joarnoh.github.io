@@ -85,6 +85,7 @@ export class Net {
     else if (t === 'h') { const by = F[a[0]], e = F[a[1]]; if (mine(by) && e?.own) g.damage(e, num(a[2], 0, 200), by, a[4] === 'granaat' || a[4] === 'lucht' ? a[4] : has(WEAPONS, a[4], 'wesp'), !!a[3]); }
     else if (t === 'k') { const e = F[a[0]]; if (mine(e)) g.applyKill(e, F[a[1]] || null, a[2] === 'granaat' || a[2] === 'lucht' ? a[2] : has(WEAPONS, a[2], 'wesp'), !!a[3], Array.isArray(a[4]) ? a[4] : []); }
     else if (t === 'a' && !g.raid) { const f = F[a[0]]; if (mine(f) && !g.air.list.some(k => k.f === f)) g.air.start(f, num(a[1], -60, 60), num(a[2], -60, 60), num(a[3], -1, 1), num(a[4], -1, 1)); }
+    else if (t === 'b') { if (g.world?.map.artillery) g.art.fall(num(a[0], -20, 20), num(a[1], -50, 50), true); }
     else if (t === 'd' && g.raid) { const f = F[a[2]] || g.me, i = num(a[0], 0, 40) | 0, k = num(a[1], 0, 3) | 0; if (k === 3 && g.raid.doors[i]) g.raid.doors[i].hits = 2; g.raid.use(i, Math.min(k === 3 ? 1 : k, 2), f); }
     else if (t === 'c' && g.raid) { const f = F[a[0]]; if (f?.civ) g.raid.free(f); }
     else if (t === 'g') { const f = F[a[0]]; if (mine(f)) g.netNade(f, v(1), v(4), K[num(a[7], 0, 2) | 0]); }

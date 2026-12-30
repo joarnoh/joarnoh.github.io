@@ -18,7 +18,7 @@ function load() {
   if (d.name === 'Speler') d.name = 'Player';
   if (!OUTFITS[d.outfit]) d.outfit = 'rekruut'; if (!GUNSKINS[d.gunskin]) d.gunskin = 'staal';
   if (!WEAPONS[d.weapon] || WEAPONS[d.weapon].side || WEAPONS[d.weapon].level > d.level) d.weapon = 'wesp';
-  if (!MODES[d.last.mode]) d.last.mode = 'tdm'; if (!LEVELS[d.last.bots]) d.last.bots = 'normal'; if (!['arena', 'maze', 'tower', 'night'].includes(d.last.map)) d.last.map = 'arena'; d.raid = Math.max(1, Math.min(11, d.raid | 0)); d.last.mission = Math.max(1, Math.min(10, d.raid, d.last.mission | 0));
+  if (!MODES[d.last.mode]) d.last.mode = 'tdm'; if (!LEVELS[d.last.bots]) d.last.bots = 'normal'; if (!['arena', 'maze', 'tower', 'night', 'trench'].includes(d.last.map)) d.last.map = 'arena'; d.raid = Math.max(1, Math.min(11, d.raid | 0)); d.last.mission = Math.max(1, Math.min(10, d.raid, d.last.mission | 0));
   return d;
 }
 export const save = load();

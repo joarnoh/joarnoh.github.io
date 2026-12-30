@@ -11,6 +11,7 @@ import { save, addXP, store } from './save.js';
 import * as snd from './audio.js';
 import { Emplacement, MG } from './emplace.js';
 import { Air } from './airstrike.js';
+import { Artillery } from './artillery.js';
 import { Raid, rosterOf, levelOf, prompt } from './raid.js';
 
 export const TEAM = ['#2f78e6', '#e5432f'];
@@ -37,7 +38,7 @@ const FUSE = { frag: 2, flash: 1.35, smoke: 1.3 }, HEAR = V();
 
 const LQ = new THREE.Quaternion(), LE = new THREE.Euler(0, 0, 0, 'YXZ'), LP = new THREE.Vector3();
 export class Game {
-  constructor(app) { this.app = app; this.scene = app.scene; this.cam = app.cam; this.vm = app.vm; this.hud = app.hud; this.fx = new Effects(this.scene); this.fx.eye = app.cam.position; const LQ = []; this.fx.bright = (p, n) => { const w = this.world; if (!w) return .7; w.lamp(p.x + n.x * .1, p.y + n.y * .1, p.z + n.z * .1, n.x, n.y, n.z, LQ); return this.fx.lum * (.35 + .75 * w.open(p.x + n.x * .3, p.y + .1, p.z + n.z * .3)) + (LQ[0] + LQ[1] + LQ[2]) * .22; }; this.fx.pond(); this.air = new Air(this); this.fx.onBrass = p => { if (Math.random() < .55) this.at('brass', p, .8, 9, this.world.under(p.x, p.z, p.y)); }; this.state = 'menu'; this.fighters = []; this.nades = []; this.packs = []; this.smokes = []; this.time = 0; this.budget = 0; }
+  constructor(app) { this.app = app; this.scene = app.scene; this.cam = app.cam; this.vm = app.vm; this.hud = app.hud; this.fx = new Effects(this.scene); this.fx.eye = app.cam.position; const LQ = []; this.fx.bright = (p, n) => { const w = this.world; if (!w) return .7; w.lamp(p.x + n.x * .1, p.y + n.y * .1, p.z + n.z * .1, n.x, n.y, n.z, LQ); return this.fx.lum * (.35 + .75 * w.open(p.x + n.x * .3, p.y + .1, p.z + n.z * .3)) + (LQ[0] + LQ[1] + LQ[2]) * .22; }; this.fx.pond(); this.air = new Air(this); this.art = new Artillery(this); this.fx.onBrass = p => { if (Math.random() < .55) this.at('brass', p, .8, 9, this.world.under(p.x, p.z, p.y)); }; this.state = 'menu'; this.fighters = []; this.nades = []; this.packs = []; this.smokes = []; this.time = 0; this.budget = 0; }
 
   // builds the map in small steps, so the loading screen keeps moving; without a callback it runs in one go
   async prepare(id, say) {
@@ -84,7 +85,7 @@ export class Game {
   gunAt(f) { this.at('shotAt', f.p, 1, 130, f.mount ? 'lmg' : WEAPONS[f.weapon].sound); }
   // a round that passes close to your head cracks
   whizz(a, b) { if (this.view === 'cam') return; const c = this.cam.position; N.subVectors(b, a); const l = N.length(); if (l < 2) return; N.divideScalar(l); const t = B.subVectors(c, a).dot(N); if (t < 2 || t > l) return; B.copy(a).addScaledVector(N, t); const d = B.distanceTo(c); if (d < 1.7) this.at('crack', B, .5 * (1 - d / 2.4), 9); }
-  clean() { this.air.clear(); this.raid?.dispose(); this.raid = null; for (const e of this.guns || []) { e.by = null; e.heat = 0; e.locked = false; e.noHands(); }
+  clean() { this.air.clear(); this.art.clear(); this.raid?.dispose(); this.raid = null; for (const e of this.guns || []) { e.by = null; e.heat = 0; e.locked = false; e.noHands(); }
     for (const f of this.fighters) { this.scene.remove(f.char.root); f.char.dispose(); } for (const x of [...this.nades, ...this.packs]) this.scene.remove(x.m); this.fighters = []; this.nades = []; this.packs = []; this.smokes = []; this.fx.clear(); this.me = null; }
 
   // take a fixed gun or let go of it
@@ -122,7 +123,7 @@ export class Game {
     this.time += dt; this.budget = 2;
     if (this.state === 'play') { if (this.phase === 'live') this.left -= dt; if (this.left <= 0) { this.left = 0; if (this.host && !this.mode.rounds) { if (this.raid) { this.raid.why = 'Out of time'; this.raid.done = true; } this.finish(); } } if (this.mode.rounds) this.roundTick(dt); if (this.mode.hill) this.hillTick(dt); }
     const frozen = this.state === 'count';
-    poll(); this.raid?.tick(dt); this.air.tick(dt);
+    poll(); this.raid?.tick(dt); this.air.tick(dt); this.art.tick(dt);
     for (const f of this.fighters) {
       if (!f.own) { if (!f.gone) { this.net.move(f, dt); this.peek(f, dt); const s = Math.hypot(f.v.x, f.v.z); if (f.alive && f.ground && s > .5 && s < 12 && !f.slide) this.stride(f, s * dt / (s > 5 ? 1.82 : f.crouch ? 1.02 : 1.38), f.crouch); f.spotted -= dt; } continue; }
       if (!f.alive) { if (!f.me && !this.mode.rounds && !this.raid && this.state === 'play' && (f.dead += dt) > 4.2) this.spawn(f); continue; }

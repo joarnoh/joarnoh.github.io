@@ -87,6 +87,16 @@ export class Effects {
     for (let i = 0; i < 34; i++) this.pf.add(p, V.set(rr(-11, 11), rr(1, 12), rr(-11, 11)), { s: .09, e: .02, l: rr(.3, .95), a: 1, c: '#ffb765', b: 4, d: 1.6, g: 12, add: 1, pic: 2, f: .01 });
     this.chips(p, W, chip, 34, 9, .075); const i = this.bI++ % 8; Q.setFromAxisAngle(V.set(1, 0, 0), -Math.PI / 2); Q.multiply(Q2.setFromAxisAngle(Z, Math.random() * 6)); M.compose(S.set(p.x, p.y - .13, p.z), Q, V.setScalar(rr(.85, 1.15))); this.bm.setMatrixAt(i, M); this.bm.instanceMatrix.needsUpdate = true;
   }
+  // a heavy shell in wet ground: flash, a tall fountain of earth, clods that rain down, then smoke that drifts away
+  shell(p, k = 1, far = 0, mark = false) {
+    this.flash(p, 150, .22); const q = this.lite ? .55 : 1, n = v => Math.round(v * q), lum = this.lum;
+    for (let i = 0; i < n(10); i++) this.pf.add(p, V.set(rr(-5, 5), rr(2, 9), rr(-5, 5)), { s: .7 * k, e: rr(1.6, 2.8) * k, l: rr(.10, .22), a: 1, c: i % 3 ? '#ff9a3c' : '#ffe6b0', b: 4, d: 7, add: .9, pic: 2, f: .01 });
+    for (let i = 0; i < n(46); i++) { const a = Math.random() * 6.283, u = Math.random(), v = rr(.6, 6.5) * (1.1 - u * .75) * k; this.pf.add(p, V.set(Math.cos(a) * v, (5 + u * 19) * Math.sqrt(k), Math.sin(a) * v), { s: rr(.5, .9) * k, e: rr(2.2, 4.4) * k, l: rr(1.3, 2.7), a: rr(.5, .8), c: ['#3b3025', '#4a3d2e', '#5a4b39', '#332a21'][i % 4], b: lum, d: 1.25, g: 10 }); }
+    for (let i = 0; i < n(16); i++) { const a = i / 16 * 6.283, v = rr(4, 9) * k; this.pf.add(p, V.set(Math.cos(a) * v, rr(.3, 1.6), Math.sin(a) * v), { s: .5 * k, e: rr(2.4, 4.2) * k, l: rr(1.2, 2.6), a: .5, c: '#6b5b47', b: lum, d: 2.6 }); }
+    for (let i = 0; i < n(9); i++) this.pf.add(p, V.set(rr(-1, 1), rr(1.5, 4.5), rr(-1, 1)), { s: 1.1 * k, e: rr(4.2, 7) * k, l: rr(3.5, 6.5), a: .4, c: i % 2 ? '#57504a' : '#6e665c', b: lum, d: .9, g: -.25 });
+    if (far < 60) { W.set(0, 1, 0); this.chips(p, W, '#3a2d20', this.lite ? 20 : 46, 13, .11); }
+    if (mark) { const i = this.bI++ % 8; Q.setFromAxisAngle(V.set(1, 0, 0), -Math.PI / 2); Q.multiply(Q2.setFromAxisAngle(Z, Math.random() * 6)); M.compose(S.set(p.x, p.y - .18, p.z), Q, V.setScalar(rr(1.1, 1.5))); this.bm.setMatrixAt(i, M); this.bm.instanceMatrix.needsUpdate = true; }
+  }
   smoke(s) { const n = this.lite ? 20 : 34; for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, d = Math.sqrt(Math.random()) * s.r * .78, y = rr(-.7, 1.4), T = 3.2; this.pf.add(V.copy(s.p).setY(s.p.y - .7), W.set(Math.cos(a) * d * T, (y + .7) * T * .8, Math.sin(a) * d * T), { s: .7, e: rr(3.1, 4.5), l: s.t * rr(.86, 1), a: this.lite ? .62 : .5, c: i % 2 ? '#c9ccca' : '#b4b8b6', b: this.lum, d: T, w: rr(-.16, .16), f: .05 }); } }
   update(dt) { this.ripple(dt);
     for (let i = this.wait.length; i--;) { const q = this.wait[i]; if ((q.t -= dt) <= 0) { this.wait.splice(i, 1); q.fn(); } }

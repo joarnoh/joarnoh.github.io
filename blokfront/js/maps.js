@@ -55,7 +55,7 @@ class Kit {
     return this;
   }
   bags(x, z, along, L, rows, y = 0) { // gestapelde zandzakken
-    const X = along === 'x', C = ['#a8977a', '#9c8b6c', '#b3a283', '#948465']; this.add(x, y, z, X ? L : .42, rows * .148 + .02, X ? .42 : L, '#a8977a', 'plain', { hidden: true, snd: 'sand' });
+    const X = along === 'x', C = this.sack || ['#a8977a', '#9c8b6c', '#b3a283', '#948465']; this.add(x, y, z, X ? L : .42, rows * .148 + .02, X ? .42 : L, '#a8977a', 'plain', { hidden: true, snd: 'sand' });
     for (let r = 0; r < rows; r++) { const n = Math.round(L / .5), cross = r % 3 === 2; for (let i = 0; i < n + (r % 2 ? 0 : 0); i++) { const l = (i + .5 + (r % 2 ? .25 : -.05)) / n * L - L / 2, h = Math.abs(Math.sin(i * 12.9 + r * 78.2 + x * 3 + z)) * 43758.5 % 1; if (l > L / 2 - .1) continue; for (const o of cross ? [0] : [-.1, .1]) this.prop('bag', x + (X ? l : o), y + .078 + r * .148, z + (X ? o : l), { ry: (X ? 0 : Math.PI / 2) + (cross ? .1 : 0) + (h - .5) * .3, rz: (h - .5) * .1, s: 1 + h * .08, sx: cross ? .95 : 1, c: C[(i + r * 3) % 4] }); } }
     return this;
   }
@@ -320,8 +320,67 @@ function house() {
     sky: { top: '#5f7a9c', low: '#efc79c', glow: '#ffbd78', clouds: .55 }, fog: ['#d9c3a6', 40, 230], light: { sky: '#c2cfe2', ground: '#7d7050', hemi: 2.3, sun: '#ffc790', power: 4.2, dir: [.62, .42, .66] }, look: { gain: [1.01, .985, .94], lift: [.006, .006, .007], sat: .95, con: 1.02, ex: 1.02 } };
 }
 
-const build = { arena, maze, tower, night, house }, done = {};
-export const MAP_IDS = ['arena', 'maze', 'tower', 'night'];
+/* ============ 6. No Man's Land: two lines of trenches in shelled farmland, deep mud, artillery ============ */
+function trench() {
+  const k = new Kit(); k.sack = ['#80705a', '#6f614c', '#8a7a62', '#665943']; const W = 17, H = 48, TOP = 1.9, nx = W * 2, nz = H * 2, E = new Float32Array(nx * nz).fill(TOP); let sd = 77; const r = () => (sd = sd * 16807 % 2147483647) / 2147483647, at = (x, z) => x < -W || x >= W || z < -H || z >= H ? TOP : E[Math.floor(z + H) * nx + Math.floor(x + W)];
+  const put = (x, z, h) => { if (x >= -W && x < W && z >= -H && z < H) E[Math.floor(z + H) * nx + Math.floor(x + W)] = h; };
+  // everything is dug twice: once for each side, turned half a turn
+  const dig = (x0, x1, z0, z1, h = 0) => { for (let z = z0; z < z1; z++) for (let x = x0; x < x1; x++) { put(x + .5, z + .5, h); put(-x - .5, -z - .5, h); } };
+  const walks = []; const run = (x0, x1, z0, z1) => { dig(x0, x1, z0, z1); walks.push([x0, x1, z0, z1]); };
+  const crater = (x, z, R, deep = 3) => { for (const s of [1, -1]) for (let j = -R - 1; j <= R + 1; j++) for (let i = -R - 1; i <= R + 1; i++) { const cx = s * (x + .5) + i, cz = s * (z + .5) + j, d = Math.hypot(i, j), n = Math.min(deep, Math.floor(R + .5 - d)); if (n > 0 && at(cx, cz) > 1) put(cx, cz, Math.min(at(cx, cz), TOP - .38 * n)); } };
+  // craters first, so that trenches cut through them
+  crater(-7, 5, 3); crater(6, 6, 4, 4); crater(-12, 13, 2, 2); crater(12, 14, 2, 2); crater(-2, 12, 2, 2); crater(6, 23, 2, 2); crater(-13, 22, 2, 2); crater(-6, 28, 3); crater(14, 31, 2, 2); crater(-10, 38, 2, 2); crater(6, 39, 2, 2); crater(8, 1, 2, 2); crater(3, 10, 1, 1); crater(-4, 6, 1, 1);
+  // the rear, then the supply trenches, the second line, the ways forward and the front line with its bays
+  dig(-16, 16, 41, 47); run(-13, -11, 36, 41); run(-1, 1, 36, 41); run(11, 13, 36, 41);
+  run(-15, -5, 34, 36); run(-7, -5, 31, 34); run(-5, 3, 31, 33); run(1, 3, 33, 36); run(3, 14, 34, 36); run(-1, 1, 33, 36);
+  run(-14, -12, 27, 34); run(-14, -9, 25, 27); run(-11, -9, 20, 25); run(-3, -1, 26, 31); run(-3, 2, 24, 26); run(0, 2, 20, 24); run(11, 13, 28, 34); run(8, 13, 26, 28); run(8, 10, 20, 26);
+  run(-16, -7, 18, 20); run(-9, -7, 15, 18); run(-7, -2, 15, 17); run(-4, -2, 17, 20); run(-2, 5, 18, 20); run(3, 5, 15, 18); run(5, 10, 15, 17); run(8, 10, 17, 20); run(10, 16, 18, 20);
+  // saps through no man's land; they meet in the big shell hole in the middle
+  run(-16, -14, 9, 18); run(-14, -11, 9, 11); run(-13, -11, 0, 9); run(14, 16, 10, 18); run(11, 14, 10, 12); run(11, 13, 0, 10); run(3, 11, -1, 1); run(0, 2, 9, 18); run(-2, 0, 9, 11); run(-2, 0, 3, 9); dig(-3, 3, 0, 3);
+  // dugouts
+  dig(4, 9, 29, 33); dig(3, 4, 31, 33); dig(8, 9, 28, 29); dig(-8, -3, 21, 24); dig(-9, -8, 22, 24); dig(-3, -2, 23, 25);
+  // ways up: slots with steps
+  const ups = [[-6, 12, -1], [6, 12, -1], [-15, 20, 1], [13, 20, 1], [-4, 36, 1], [8, 36, 1], [-10, 11, 0]].filter(u => u[2]); for (const [x, z] of ups) dig(x, x + 2, z, z + 3);
+  k.deco(0, -.5, 0, H * 2 + 10, .5, H * 2 + 10, '#d9cbb8', 'mud', { floor: true, fine: true });
+  // blocks for walking and shooting: neighbouring cells of one height become one block
+  const used = new Uint8Array(nx * nz); for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const h = E[j * nx + i]; if (used[j * nx + i] || h < .05) continue; let a = i; while (a + 1 < nx && !used[j * nx + a + 1] && Math.abs(E[j * nx + a + 1] - h) < .01) a++; let b = j; grow: while (b + 1 < nz) { for (let q = i; q <= a; q++) if (used[(b + 1) * nx + q] || Math.abs(E[(b + 1) * nx + q] - h) > .01) break grow; b++; } for (let v = j; v <= b; v++) for (let q = i; q <= a; q++) used[v * nx + q] = 1; k.add((i + a + 1) / 2 - W, 0, (j + b + 1) / 2 - H, a - i + 1, h, b - j + 1, '#cdbda8', 'mud', { earth: true }); }
+  // walls of the trenches: boards on posts, old roofing sheets, woven branches, or bare earth
+  const P = ['#5f5344', '#4d4439', '#6b5e4c', '#463d34', '#57503f'], face = (ax, q, a, b, s) => { const X = ax === 'x', L = b - a, m = (a + b) / 2, o = q + s * .05, box = (l, y, w, h, d, off, c, t) => X ? k.deco(l, y, o + s * off, w, h, d, c, t) : k.deco(o + s * off, y, l, d, h, w, c, t), kind = r();
+    if (kind < .56) { let y = .02; while (y < 1.62) { const h = .20 + r() * .07; box(m + (r() - .5) * .04, y, L - r() * .10, h, .035, (r() - .5) * .02, P[r() * 5 | 0], 'pine'); y += h + .012 + r() * .03; } } else if (kind < .74) { for (let x = a; x < b - .1; x += 1) box(Math.min(x + .5, b - .5), .02 + r() * .06, 1.06, 1.62 + r() * .14, .02, (r() - .5) * .02, ['#7d5f4a', '#6b5a4e', '#8a6248'][r() * 3 | 0], 'ribs'); } else if (kind < .9) { for (let y = .03; y < 1.6; y += .095) box(m, y, L, .072, .045, (Math.round(y * 10.5) % 2 ? .012 : -.012), P[(y * 31 | 0) % 5], 'pine'); }
+    if (kind < .9) { const n = Math.max(1, Math.round(L / 1.3)); for (let i = 0; i <= n; i++) box(Math.max(a + .06, Math.min(b - .06, a + L * i / n)), 0, .11, 1.86 + r() * .22, .10, .06, P[r() * 5 | 0], 'pine'); } };
+  const wallOf = (lo, hi) => lo < .05 && hi > 1.4; for (let j = 0; j <= nz; j++) for (const s of [1, -1]) { let a = null; for (let i = 0; i <= nx; i++) { const u = i < nx ? at(i - W + .5, j - H - .5) : 9, v = i < nx ? at(i - W + .5, j - H + .5) : 9, ok = i < nx && (s > 0 ? wallOf(v, u) : wallOf(u, v)); if (ok && a === null) a = i; if (a !== null && (!ok || i - a >= 6)) { face('x', j - H, a - W, i - W, s); a = ok ? i : null; } } }
+  for (let i = 0; i <= nx; i++) for (const s of [1, -1]) { let a = null; for (let j = 0; j <= nz; j++) { const u = j < nz ? at(i - W - .5, j - H + .5) : 9, v = j < nz ? at(i - W + .5, j - H + .5) : 9, ok = j < nz && (s > 0 ? wallOf(v, u) : wallOf(u, v)); if (ok && a === null) a = j; if (a !== null && (!ok || j - a >= 6)) { face('z', i - W, a - H, j - H, s); a = ok ? j : null; } } }
+  // steps up, fire steps, duckboards and pallets
+  const DW = '#8a7355'; for (const s of [1, -1]) { k.s = s; for (const [x, z, d] of ups) { k.stairs(x + 1, d < 0 ? z + 3 : z, 0, d, 1.9, TOP, DW, 'plank', .6); }
+    for (const [x0, x1, z] of [[-14, -9, 18], [-7, -4, 15], [-2, 0, 18], [2, 3, 18], [5, 8, 15], [10, 14, 18]]) { k.add((x0 + x1) / 2, 0, z + .42, x1 - x0, .5, .72, DW, 'plank'); for (let x = x0 + .2; x < x1; x += 1.2) k.deco(x, 0, z + .8, .1, .5, .06, '#5d4c39', 'pine'); }
+    // sandbags on the edge, with gaps to shoot through
+    for (const [x, z, a, L, n] of [[-13, 17.5, 'x', 2, 3], [-10.2, 17.5, 'x', 1.6, 2], [-5.9, 14.5, 'x', 1.6, 3], [-3.2, 14.5, 'x', 1.4, 2], [-1.4, 17.5, 'x', 1.4, 3], [3, 17.4, 'x', 1, 2], [5.6, 14.5, 'x', 1.4, 3], [8.6, 14.5, 'x', 2, 2], [11, 17.5, 'x', 1.6, 3], [13.6, 17.5, 'x', 1.6, 2], [-2.6, 7, 'z', 2.4, 2], [2.6, 12, 'z', 2.4, 2], [-10.4, 5, 'z', 2.4, 3], [10.4, 5.6, 'z', 2.4, 2], [-3.4, 1.6, 'z', 2, 2]]) if (at(s * x, s * z) > 1.8) k.bags(x, z, a, L, n, TOP); k.bags(-9.6, 41.5, 'z', 1.6, 6); k.bags(9.6, 41.6, 'z', 1.8, 6); k.bags(-1.9, 43.6, 'x', 3, 6); k.bags(4.6, 44.6, 'x', 3, 5);
+    // dugouts: beams, a roof of earth, bags on top
+    for (const [x0, x1, z0, z1] of [[4, 9, 29, 33], [-8, -3, 21, 24]]) { const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, w = x1 - x0, d = z1 - z0; for (let x = x0 + .1; x <= x1; x += .62) k.deco(x, 2.0, cz, .2, .2, d + .8, '#5d4c39', 'pine'); k.add(cx, 2.2, cz, w + 1.6, .55, d + 1.4, '#c4b39c', 'mud'); for (const q of [-1, 1]) { k.bags(cx, cz + q * (d / 2 + .3), 'x', w + .6, 2, 2.72); k.bags(cx + q * (w / 2 + .4), cz, 'z', d - .4, 2, 2.72); for (let x = x0 + .5; x < x1; x++) { const z = q < 0 ? z0 - .3 : z1 + .3; if (at(s * x, s * z) > 1.8) k.bags(x, z, 'x', 1, 2, TOP); } for (let z = z0 + .5; z < z1; z++) { const x = q < 0 ? x0 - .3 : x1 + .3; if (at(s * x, s * z) > 1.8) k.bags(x, z, 'z', 1, 2, TOP); } } for (const x of [x0 + .16, x1 - .16]) for (const z of [z0 + .16, z1 - .16]) k.deco(x, 0, z, .18, 2.05, .18, '#54463a', 'pine'); k.prop('lantern', cx, 1.72, cz, {}); k.light(cx, 1.7, cz, '#ffb765', 1.5, 6.5, .25); }
+    k.put('bed', 8.5, 0, 31.6, .85, 1.9, 1.95, 0, { snd: 'wood' }); k.put('table', 6, 0, 29.55, 1.6, .74, .85, 0, { snd: 'wood' }); k.put('milcrate', 4.6, 0, 29.6, 1, .98, 1, 0, { s: .8, c: '#6d7350', snd: 'wood' }); k.put('shells', -7.4, 0, 21.5, .95, .3, .8, 0); k.put('milcrate', -4, 0, 21.6, 1, .98, 1, 0, { c: '#5f6648', snd: 'wood' }); k.put('desk', -5.6, 0, 21.5, 1.7, .76, .75, 2, { snd: 'wood' });
+    for (const [x0, x1, z0, z1] of walks) { const X = x1 - x0 > z1 - z0, L = X ? x1 - x0 : z1 - z0; for (let l = 1; l < L; l += 2.02) { const u = r(), x = X ? x0 + l : (x0 + x1) / 2, z = X ? (z0 + z1) / 2 : z0 + l, j = (r() - .5) * .16; if (u < .62) k.prop('duck', x + (X ? 0 : j), .02 + r() * .015, z + (X ? j : 0), { ry: (X ? Math.PI / 2 : 0) + j * .5, rz: (r() - .5) * .05 }); else if (u < .76) k.prop('pallet', x, .012, z, { ry: r() * .5 + (X ? 1.57 : 0), c: '#b39a78' }); } }
+    // pallets here and there: lying, stacked, leaning against the wall
+    for (const [x, z, n, a] of [[-14.2, 43.4, 4, .1], [13.6, 45, 5, .3], [-6, 45.6, 3, 1.4], [2.2, 1.6, 1, .6], [-15.1, 19, 1, .2], [4.2, 16, 1, 1.5]]) { for (let i = 0; i < n; i++) k.prop('pallet', x + (r() - .5) * .08, i * .13, z, { ry: a + (r() - .5) * .14 }); if (n > 2) k.hide(x, 0, z, 1.15, n * .13, 1.15, '#a98556', { snd: 'wood' }); } for (const [x, z, a] of [[-4.6, 31.18, 0], [12.4, 34.2, 0], [-11.2, 26.8, Math.PI], [9.2, 27.8, Math.PI]]) k.prop('pallet', x, .5, z, { ry: a, rx: 1.35 });
+    // the rear: stores, tent, barrels, light
+    k.crate(-14.6, 0, 45.4, 1.3); k.crate(-13.2, 0, 45.8, 1.1); k.put('milcrate', 7.4, 0, 46, 1, .98, 1, 0, { c: '#6d7350', snd: 'wood' }); k.put('milcrate', 8.6, 0, 46.1, 1, .98, 1, 0, { c: '#5f6648', snd: 'wood' }); k.put('milcrate', 8, .98, 46, 1, .98, 1, 0, { c: '#747a58', snd: 'wood' }); k.put('shells', 6, 0, 46.2, .95, .3, .8, 0); k.put('shells', 4.8, 0, 46.2, .95, .3, .8, 0); k.barrel(14.8, 42.4, '#4d5a44'); k.barrel(15.3, 43.1, '#6b4a34'); k.barrel(-15.2, 42.2, '#4d5a44'); k.put('lumber', 11.4, 0, 45.6, 1.1, .55, 3, 1, { snd: 'wood' }); k.prop('bucket', -3.6, 0, 45.8, { c: '#6b7078' });
+    for (const [x, z, c] of [[-12, 41.6, 1], [0, 41.6, 1], [12, 41.6, 1]]) { k.prop('lantern', x + 1.2, 1.5, z - .5, {}); k.light(x + 1.2, 1.5, z - .2, '#ffb765', 1.1, 5.5, .2); } for (const [x, z] of [[-9.8, 19.7], [4.8, 15.4], [-1.8, 24.3], [9.8, 26.3], [-5.3, 33.6], [-12.9, 9.3], [12.9, 10.3]]) { k.prop('lantern', x, 1.35, z, {}); k.light(x, 1.35, z, '#ffb765', 1.0, 5, .3); }
+    // no man's land and the ground between the lines: shattered trunks, living firs at the sides, wire, rubble of a farm
+    const clear = (x, z, q = 1) => { for (let j = -q; j <= q; j++) for (let i = -q; i <= q; i++) if (at(s * x + i, s * z + j) < 1.8) return false; return true; }, spots = [];
+    const tree = (t, x, z, size, col) => { if (!clear(x, z, t === 'fir' ? 2 : 1) || spots.some(p => Math.hypot(p[0] - x, p[1] - z) < 1.8)) return; spots.push([x, z]); k.hide(x, TOP, z, .42, 3, .42, '#4a4038', { snd: 'wood' }); k.prop(t, x, TOP - .1, z, { s: size, sy: .8 + r() * .5, ry: r() * 6, rz: (r() - .5) * .12, c: col }); };
+    for (let i = 0; i < 90; i++) { const x = (r() * 2 - 1) * (W - .8), z = 3 + r() * 11; if (r() < .30) tree('snag', x, z, .75 + r() * .5); } for (let i = 0; i < 420; i++) { const x = (r() * 2 - 1) * (W - .8), z = 20 + r() * 21, e = Math.abs(x) > 14; if (r() < (e ? .9 : .4)) r() < .4 ? tree('snag', x, z, .8 + r() * .5) : tree('fir', x, z, .62 + r() * .5, ['#ffffff', '#dfe6e0', '#c9d4cc'][r() * 3 | 0]); }
+    for (const [x, z, a, n] of [[-9.6, 12.6, 0, 1], [-5.2, 10.4, .1, 2], [5.4, 11.2, -.08, 2], [9.4, 9.0, .1, 1], [-8.4, 1.4, 0, 1], [6.6, 2.2, .12, 1], [-15, 6, 1.5, 1], [15.2, 5, 1.6, 2], [-5, 21.3, 0, 0], [5.6, 19, .05, 1], [-15.4, 30, 1.5, 2], [15.6, 25, 1.6, 2]]) for (let i = 0; i < n; i++) { const X = x + Math.cos(a) * 2.4 * i, Z = z - Math.sin(a) * 2.4 * i; if (!clear(X, Z, 0)) continue; const v = Math.abs(Math.sin(a)) > .7; k.prop('barb', X, TOP - .04, Z, { ry: a }); k.hide(X, TOP, Z, v ? .5 : 2.4, .95, v ? 2.4 : .5, '#6a5a4c', { snd: 'metal' }); }
+    // corner of a farmhouse that is no longer there
+    for (const [x, z, w, h, d] of [[-10, 7.2, 3, 2.3, .36], [-10.9, 7.2, 1.2, 3.1, .36], [-11.32 + 2.98, 6.4, .36, 1.2, 1.9]]) if (s > 0 || 1) k.add(x + 1.2, TOP - .1, z, w, h, d, '#a8644c', 'brick'); for (let i = 0; i < 40; i++) { const x = -8.8 + (r() - .5) * 4.6, z = 7 + (r() - .5) * 3.4; if (at(s * x, s * z) > 1.8) k.prop('rock', x, TOP, z, { ry: r() * 6, s: .06 + r() * .16, c: r() < .6 ? '#a8604a' : '#a39a8c' }); }
+  } k.s = 1;
+  // dead grass and stones on the land above
+  for (let i = 0; i < 1500; i++) { const x = (r() * 2 - 1) * (W - .3), z = (r() * 2 - 1) * (H - .3); if (at(x, z) < 1.8 || r() < .45 * Math.max(0, 1 - Math.abs(z) / 20)) continue; r() < .8 ? k.prop('tuft', x, TOP - .02, z, { ry: r() * 6, s: .6 + r() * .9, sy: .6 + r() * .7, c: ['#c2b184', '#a3956a', '#cbb58a', '#8c8258'][i % 4] }) : k.prop('rock', x, TOP + .01, z, { ry: r() * 6, s: .04 + r() ** 3 * .2, c: '#9c8f7e' }); }
+  for (let i = 0; i < 7; i++) k.line([-16.8, 2.9 + (i % 2) * .2, -44 + i * 14], [-16.8, 3 + (i % 3) * .1, -32 + i * 14], .5);
+  return { id: 'trench', name: 'No Man\u2019s Land', desc: 'Two trench lines in deep mud, with shells coming down', half: H, wide: W, items: k.items, props: k.props, guns: k.guns, earth: { E, nx, nz, top: TOP, c: '#cdbda8' }, artillery: 1, zoneA: [0, H - 3.6], zoneR: [14, 2.6], lobby: { x: -1, z: 43.2, yaw: .5 }, ambient: 'wind', weather: null, wet: .8, wind: .5, step: 'mud', lamps: k.lamps, dust: '#4a3a2a', creep: 1.1, smoke: .6, dull: 1, tufts: 0, water: [.52, 19], terrain: { ...FIR, c1: '#5a4f3a', c2: '#454030', base: 1.8, trees: 240 },
+    sky: { top: '#747b80', low: '#c4beb2', glow: '#f2dcb8', clouds: .75, over: 1 }, fog: ['#b3ada2', 18, 135], light: { sky: '#cfd3d6', ground: '#6e5a45', hemi: 2.6, sun: '#ffe3bd', power: 2.6, dir: [-.55, .48, .62] }, look: { gain: [.99, .965, .915], lift: [.008, .008, .008], sat: .78, con: 1.04, ex: 1 } };
+}
+
+const build = { arena, maze, tower, night, trench, house }, done = {};
+export const MAP_IDS = ['arena', 'maze', 'tower', 'night', 'trench'];
 export const getMap = id => done[id] || (done[id] = build[id]());
 
 // bovenaanzicht als canvas; dient als menuplaatje en als radarkaart
@@ -331,7 +390,7 @@ export function topView(id, size = 256) {
   const m = getMap(id), c = document.createElement('canvas'); c.width = c.height = size;
   const g = c.getContext('2d'), s = size / (m.half * 2), o = m.half;
   for (const b of m.items.filter(b => !(b.h <= .25 && b.y > 4) && !(m.rooms && b.y > 2.5) && !b.door).sort((a, b) => (a.y + a.h) - (b.y + b.h))) {
-    const t = b.y + b.h; g.fillStyle = WOOD[b.tex] || b.c;
+    const t = b.y + b.h; g.fillStyle = b.earth ? b.h > 1.8 ? '#75674f' : '#5f523f' : WOOD[b.tex] || b.c;
     const x = (b.x - b.w / 2 + o) * s, y = (b.z - b.d / 2 + o) * s, w = b.w * s, h = b.d * s;
     if (b.rot) continue; if (t > .5 && b.solid) { g.save(); g.fillStyle = 'rgba(20,24,34,.28)'; g.fillRect(x + t * .7, y + t * .7, w, h); g.restore(); }
     g.fillRect(x, y, w, h);
