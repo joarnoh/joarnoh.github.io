@@ -79,6 +79,7 @@ const FX = {
   tick(d, t) { fx(d, t, 'tick', { vol: .5 }); }, go(d, t) { fx(d, t, 'go', { vol: .75 }); }, win(d, t) { fx(d, t, 'win', { vol: .8 }); }, lose(d, t) { fx(d, t, 'lose', { vol: .85 }); }, round(d, t) { fx(d, t, 'round', { vol: .75 }); },
   // shell bursts: close by the crack and the earth coming down, further off only the thud and the roll
   art(d, t, _, o) { const m = o?.dist || 0, k = Math.max(0, Math.min(1, (m - 25) / 85)), f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = Math.max(700, 18000 * Math.exp(-m / 42)); f.connect(d); const rate = .92 + Math.random() * .16; if (k < 1) clip(f, t, 'art', SOUND.art[pick('art', 3)], { rate, vol: 1.15 * (1 - k * k) }); if (k > .02) clip(d, t, 'artfar', SOUND.artfar[pick('artfar', 4)], { rate, vol: 1.1 * Math.sqrt(k) }); },
+  flak(d, t, _, o) { clip(d, t, 'artfar', SOUND.artfar[pick('artfar', 4)], { rate: 1.75 + Math.random() * .5, vol: .85, cut: 1.9 }); clip(d, t, 'art', SOUND.art[pick('art', 3)], { rate: 1.5, vol: .16, cut: .7 }); },
   artFar(d, t) { clip(d, t, 'artfar', SOUND.artfar[pick('artfar', 4)], { rate: .8 + Math.random() * .3, vol: 1 }); }, whis(d, t) { clip(d, t, 'whis', SOUND.whis[pick('whis', 3)], { rate: .96 + Math.random() * .1, vol: .5 }); },
   jet(d, t) { clip(d, t, 'jet', SOUND.jet[0], { vol: 1.15 }); },
   radio(d, t) { fx(d, t, 'radio', { vol: .3 }); }, thunder(d, t) { fx(d, t, 'thunder', { vol: .9, rate: .9 + Math.random() * .2 }); },

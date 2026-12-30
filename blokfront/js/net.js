@@ -3,6 +3,7 @@
 import { WEAPONS, MODES, LEVELS, OUTFITS, GUNSKINS, BOT_NAMES, PRIMARIES, SIZE, USE } from './config.js';
 import { cfgOf, rosterOf } from './raid.js';
 import { MAP_IDS } from './maps.js';
+import { draw } from './climate.js';
 import { save } from './save.js';
 const IDS = [...MAP_IDS, 'house'];
 const W = Object.keys(WEAPONS), K = Object.keys(USE), ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', MAX = 10, DELAY = 125, R2 = v => Math.round(v * 100) / 100;
@@ -97,11 +98,11 @@ export class Net {
   start() {
     const L = save.last, m = MODES[L.mode], P = this.peers.slice(0, MAX), r = [], names = [...BOT_NAMES].sort(() => Math.random() - .5), any = a => a[Math.random() * a.length | 0];
     P.sort((a, b) => (b.sameTab ? 1 : 0) - (a.sameTab ? 1 : 0)); for (const p of P) r.push(this.entry(p, m, r));
-    if (m.raid) { const c = cfgOf(L); for (const e of r) e[2] = 0; this.match = { i: Math.random().toString(36).slice(2, 8), map: c.map, mode: L.mode, bots: L.bots, time: c.time, r: rosterOf(c.time, r, this.fill) }; this.ev = []; this.sh = []; this.link.set({ m: this.match }); this.app.begin({ ...this.match, roster: this.match.r }); this.acc = 1; return; }
+    if (m.raid) { const c = cfgOf(L); for (const e of r) e[2] = 0; this.match = { i: Math.random().toString(36).slice(2, 8), map: c.map, wx: draw(c.map), mode: L.mode, bots: L.bots, time: c.time, r: rosterOf(c.time, r, this.fill) }; this.ev = []; this.sh = []; this.link.set({ m: this.match }); this.app.begin({ ...this.match, roster: this.match.r }); this.acc = 1; return; }
     const bot = t => r.push([null, names.pop(), t, Math.random() < .45 ? 'kestrel' : any(PRIMARIES), any(['staal', 'staal', 'zand']), any(Object.keys(OUTFITS))]);
     if (m.teams) { if (this.fill) for (const t of [0, 1]) while (r.filter(e => e[2] === t).length < 5) bot(t); else if (!r.some(e => e[2] === 1) || !r.some(e => e[2] === 0)) bot(r.some(e => e[2] === 1) ? 0 : 1); }
     else if (this.fill || r.length < 2) while (r.length < (m.practice ? P.length + 4 : 8)) bot(r.length);
-    this.match = { i: Math.random().toString(36).slice(2, 8), map: L.map, mode: L.mode, bots: L.bots, time: L.time, r }; this.ev = []; this.sh = []; this.link.set({ m: this.match }); this.app.begin({ ...this.match, roster: r }); this.acc = 1;
+    this.match = { i: Math.random().toString(36).slice(2, 8), map: L.map, wx: draw(L.map), mode: L.mode, bots: L.bots, time: L.time, r }; this.ev = []; this.sh = []; this.link.set({ m: this.match }); this.app.begin({ ...this.match, roster: r }); this.acc = 1;
   }
   entry(p, m, r) { const d = p.presence || {}, c = t => r.filter(e => e[2] === t).length; return [p.peer, clean(d.n), m.teams ? (d.t === 0 || d.t === 1 ? d.t : c(0) <= c(1) ? 0 : 1) : r.length, has(WEAPONS, d.w, 'wesp'), has(GUNSKINS, d.k, 'staal'), has(OUTFITS, d.o, 'rekruut')]; }
   roster() { // binnenkomers en vertrekkers tijdens een wedstrijd
@@ -113,7 +114,7 @@ export class Net {
   follow(m, s) {
     if (this.isHost || !Array.isArray(m.r) || !this.me) return; const g = this.app.game, r = m.r.slice(0, 26).filter(Array.isArray).map((e, i) => [typeof e[0] === 'string' ? e[0] : null, clean(e[1]), num(e[2], 0, 20) | 0, has(WEAPONS, e[3], 'wesp'), has(GUNSKINS, e[4], 'staal'), has(OUTFITS, e[5], 'rekruut')]);
     const id = String(m.i).slice(0, 12); if (!r.some(e => e[0] === this.me) || id === this.done) return;
-    if (!this.match || this.match.i !== id) { if (this.app.loading) return; if (Array.isArray(s) && s[1] === 'end') return; const mode = has(MODES, m.mode, 'tdm'); this.match = { i: id }; this.ev = []; this.sh = []; this.app.begin({ map: IDS.includes(m.map) ? m.map : 'arena', mode, bots: has(LEVELS, m.bots, 'normal'), time: num(m.time, 1, 30) || 5, roster: r }, Array.isArray(s) && s[1] === 'play' ? () => { g.count = 0; g.left = g.mode.practice ? Infinity : num(s[0], 0, 9999); } : null); for (const p of this.peers) if (!p.sameTab) this.info.delete(p.peer); }
+    if (!this.match || this.match.i !== id) { if (this.app.loading) return; if (Array.isArray(s) && s[1] === 'end') return; const mode = has(MODES, m.mode, 'tdm'); this.match = { i: id }; this.ev = []; this.sh = []; this.app.begin({ map: IDS.includes(m.map) ? m.map : 'arena', wx: typeof m.wx === 'string' ? m.wx.slice(0, 12) : '', mode, bots: has(LEVELS, m.bots, 'normal'), time: num(m.time, 1, 30) || 5, roster: r }, Array.isArray(s) && s[1] === 'play' ? () => { g.count = 0; g.left = g.mode.practice ? Infinity : num(s[0], 0, 9999); } : null); for (const p of this.peers) if (!p.sameTab) this.info.delete(p.peer); }
     else for (let i = g.fighters.length; i < r.length && g.fighters.length; i++) g.join(r[i]);
   }
   clock(s) { const g = this.app.game; if (this.isHost || g.over) return; if (!g.mode.practice && s[1] === 'play') { const l = num(s[0], 0, 9999); if (Math.abs(l - g.left) > .6) g.left = l; } if (Array.isArray(s[2])) { g.teamScore = [num(s[2][0]), num(s[2][1])]; } if (Array.isArray(s[3])) s[3].forEach((t, i) => { const f = g.fighters[i]; if (f && Array.isArray(t)) { f.kills = num(t[0]); f.deaths = num(t[1]); f.score = num(t[2]); } }); if (Array.isArray(s[4])) g.follow(s[4]); if (s[1] === 'end') { this.done = this.match.i; g.finish(false); } }

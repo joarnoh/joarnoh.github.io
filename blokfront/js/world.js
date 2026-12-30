@@ -7,6 +7,7 @@ import { Weather } from './weather.js';
 import { buildGlow } from './glow.js';
 import * as snd from './audio.js';
 import { makeSky, makeSun } from './sky.js';
+import { WX } from './climate.js';
 
 const CH = 16, CELL = 4, STEP = .56;
 const BULB = [[0, 0, 0], [.13, .02, .03], [-.13, -.02, -.03], [.03, .03, .13], [-.03, -.03, -.13]], cone = (d, x, y, z) => { const k = -(x * d[0] + y * d[1] + z * d[2]), t = Math.max(0, Math.min(1, (k - d[3] + .35) / .6)); return t * t * (3 - 2 * t); };
@@ -30,7 +31,7 @@ export class World {
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
       const x = i / n * 2 * H - H, z = j / n * 2 * H - H, f = vn(x * .16, z * .16) * .52 + vn(x * .37 + 9, z * .37) * .29 + vn(x * .9, z * .9 + 5) * .19; let low = (f - (1 - amount)) * 5.2, rut = 0, ridge = 0;
       for (const [ax, sg, A, w, o] of tracks) { const l = ax ? x : z, q = ax ? z : x, c = sg * ((ax ? this.half : this.wide) * .42) + Math.sin(l * w + o + seed) * A; for (const e of [-.78, .78]) { const d = Math.abs(q - c - e + (vn(l * .8, e * 9) - .5) * .16); rut = Math.max(rut, Math.max(0, 1 - d / .24)); ridge = Math.max(ridge, Math.max(0, 1 - Math.abs(d - .30) / .13)); } }
-      low = Math.max(0, Math.min(1, low)); low = Math.max(low, rut * (.10 + .75 * Math.max(0, vn(x * .22 + 3, z * .22 + 8) - .30))); if (roof[j * n + i]) low *= .0; if (this.map.earth) { const Q = this.map.earth, a = Math.floor(x + Q.nx / 2), b = Math.floor(z + Q.nz / 2), h = a < 0 || b < 0 || a >= Q.nx || b >= Q.nz ? Q.top : Q.E[b * Q.nx + a]; low = h > Q.top - .1 ? low * .30 - .05 : h > .05 ? h < Q.top - .9 ? Math.max(low, .62) : low * .4 : low; low = Math.max(0, low); } W[j * n + i] = low; const hgt = Math.max(0, Math.min(1, .5 - rut * .34 + ridge * .20 - low * .25 + (vn(x * 2.2, z * 2.2) - .5) * .22)); px.set([low * 255, hgt * 255, roof[j * n + i] * 255, 255], (j * n + i) * 4);
+      low = Math.max(0, Math.min(1, low)); low = Math.max(low, rut * (.10 + .75 * Math.max(0, vn(x * .22 + 3, z * .22 + 8) - .30))); if (roof[j * n + i]) low *= .0; if (this.map.earth) { const Q = this.map.earth, a = Math.floor(x + Q.nx / 2), b = Math.floor(z + Q.nz / 2), h = a < 0 || b < 0 || a >= Q.nx || b >= Q.nz ? Q.top : Q.E[b * Q.nx + a]; low = h > Q.top - .1 ? low * .14 - .03 : h > .05 ? h < Q.top - .9 ? Math.max(low, .62) : low * .4 : low; low = Math.max(0, low); } W[j * n + i] = low; const hgt = Math.max(0, Math.min(1, .5 - rut * .34 + ridge * .20 - low * .25 + (vn(x * 2.2, z * 2.2) - .5) * .22)); px.set([low * 255, hgt * 255, roof[j * n + i] * 255, 255], (j * n + i) * 4);
     }
     const t = this.pud = new THREE.DataTexture(px, n, n); t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true;
   }
@@ -258,7 +259,20 @@ export class World {
     // stofjes die in het zonlicht zweven
     const p = new Float32Array(1500).map((_, i) => i % 3 === 1 ? rnd() * 5 + .2 : (rnd() * 2 - 1) * this.half), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); this.dust = new THREE.Points(g, new THREE.PointsMaterial({ color: '#fff1d0', size: .018, transparent: true, opacity: .5, depthWrite: false })); this.dust.frustumCulled = false; if (!this.low && !this.map.weather) this.group.add(this.dust);
   }
-  tick(dt, cam) {
+  // other weather over the same ground: new sky and light, everything that was built stays
+  climate(kind, gl, size) {
+    if (this.kind === kind || !WX[kind]) return false; this.kind = kind; const old = this.base ||= this.map; this.map = { ...old, dull: 0, dark: old.dark && WX[kind].night ? 1 : 0, ...WX[kind], id: old.id, name: old.name, light: { ...(WX[kind].light || old.light), dir: old.light.dir } };
+    // the trenches never lose their mist, whatever the sky does
+    if (old.mist) { const M = this.map, F = M.fog; M.mist = kind === 'fog' ? 1.5 : 1; M.fog = [F[0], F[1] * .22, Math.max(38, F[2] * .36)]; M.sky = { ...M.sky, over: Math.max(M.sky.over, .72) }; M.wet = M.weather === 'snow' ? 0 : Math.max(.95, M.wet); M.light.power *= .82; }
+    this.sun.shadow.map?.dispose(); this.group.remove(this.hemi, this.sun, this.sun.target, this.sunS, this.dust, this.weather.group); this.dome.dispose(); this.sunS.material.map.dispose(); this.sunS.material.dispose(); this.dust.geometry.dispose(); this.dust.material.dispose(); this.weather.dispose();
+    this.buildLight(); this.buildSky(gl, size); this.weather = new Weather(this); this.group.add(this.weather.group); this.lit0 = null; this.bolt = 0; this.boltT = 5; return true;
+  }
+  // lightning: a double flash over everything, the thunder follows later
+  lightning(dt) {
+    if (!this.map.storm) return; this.lit0 ||= [this.hemi.intensity, this.sun.intensity]; if ((this.boltT -= dt) <= 0) { this.boltT = 5 + Math.random() * 13; this.boltK = .42; const far = Math.random(); setTimeout(() => snd.play('thunder', 1.1 - far * .5, Math.random() * 1.4 - .7), 250 + far * 3200); }
+    const t = this.boltK = Math.max(0, (this.boltK || 0) - dt), k = this.bolt = t > .34 ? (t - .34) / .08 : t > .22 ? 0 : t > 0 ? (t / .22) ** 2 * .8 : 0; this.hemi.intensity = this.lit0[0] * (1 + k * 5); this.sun.intensity = this.lit0[1] * (1 + k * 2.2);
+  }
+  tick(dt, cam) { this.lightning(dt);
     this.time = (this.time || 0) + dt; land.uTime.value = this.time % 600; this.sky(dt, cam); land.uRain.value = this.weather?.group.visible === false ? 0 : this.rain || 0; const F = Math.sin(this.time * 23) * Math.sin(this.time * 7.3) * Math.sin(this.time * 3.1); flick.value = F > .32 ? .12 : 1; this.weather?.update(dt, cam, this.rain, this.gust); this.sunS.position.copy(cam).addScaledVector(this.sunDir, 170); const seen = this.ray(cam, this.sunDir, 90).t >= 89 ? 1 : 0; this.sunS.material.opacity += (seen - this.sunS.material.opacity) * Math.min(1, dt * 9);
     const p = this.dust.geometry.attributes.position; if (!this.low && (this.odd = !this.odd)) { dt *= 2; for (let i = 0; i < p.count; i++) { p.array[i * 3] += Math.sin(this.time * .4 + i) * dt * .12 + dt * .05; p.array[i * 3 + 1] += Math.cos(this.time * .3 + i * 2) * dt * .05; if (p.array[i * 3] > this.half) p.array[i * 3] = -this.half; } p.needsUpdate = true; }
   }
@@ -270,7 +284,7 @@ export class World {
   }
   // far away details are switched off; checked a few times a second
   detail(cam) { for (const o of this.group.children) { const R = o.userData.range, L = o.userData.lod; if (!R && !L) continue; const d = o.userData.mid.distanceTo(cam); o.visible = (!R || d < R) && (!L || (d > L[0]) === !!L[1]); } }
-  setLow(low) { if (this.low === low) return; this.low = low; this.group.traverse(o => { if (o.userData.tex) o.material = surface(o.userData.tex, low); }); this.hemi.intensity = this.map.light.hemi * (low ? 1 : .16); }
+  setLow(low) { if (this.low === low) return; this.low = low; this.group.traverse(o => { if (o.userData.tex) o.material = surface(o.userData.tex, low); }); this.hemi.intensity = this.map.light.hemi * (low ? 1 : .16); this.lit0 = null; }
 
   dispose() { this.group.traverse(o => { if (o.userData.keep && o.isInstancedMesh) { const g = o.geometry; g.index = null; for (const k of Object.keys(g.attributes)) if (k !== 'iOpen' && k !== 'iLum') g.deleteAttribute(k); g.dispose(); } if (o.geometry && !o.userData.keep && !o.isSprite) o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); }); this.dome.dispose(); this.sunS.material.map.dispose(); this.sunS.material.dispose(); this.dust.material.dispose(); this.weather?.dispose(); this.pud?.dispose(); this.lampT?.dispose(); this.sun.shadow.map?.dispose(); freeTextures(); }
 

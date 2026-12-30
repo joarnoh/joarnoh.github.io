@@ -12,6 +12,7 @@ import * as snd from './audio.js';
 import { Emplacement, MG } from './emplace.js';
 import { Air } from './airstrike.js';
 import { Artillery } from './artillery.js';
+import { WX, fits, draw } from './climate.js';
 import { Raid, rosterOf, levelOf, prompt } from './raid.js';
 
 export const TEAM = ['#2f78e6', '#e5432f'];
@@ -52,13 +53,15 @@ export class Game {
   useWorld(w) {
     if (this.world) { this.scene.remove(this.world.group); for (const e of this.guns || []) { this.scene.remove(e.root); e.dispose(); } this.world.dispose(); }
     this.guns = (w.map.guns || []).map((o, i) => { const e = new Emplacement(o, i); this.scene.add(e.root); return e; });
-    const m = w.map; this.world = w; for (const o of w.group.children) if (o.userData.tex || o.isInstancedMesh) { o.updateMatrixWorld(true); o.matrixAutoUpdate = o.matrixWorldAutoUpdate = false; } this.scene.add(this.world.group); this.scene.background = this.world.dome.cube; this.scene.environment = this.world.dome.env; this.scene.fog = new THREE.Fog(...m.fog); this.fx.clear(); this.fx.tone(m); const l = m.light; bounce.lo.value.set(l.ground).multiplyScalar(l.hemi * .17); bounce.hi.value.set(l.sky).multiplyScalar(l.hemi * .075); this.app.applyQuality();
+    const m = w.map; this.world = w; for (const o of w.group.children) if (o.userData.tex || o.isInstancedMesh) { o.updateMatrixWorld(true); o.matrixAutoUpdate = o.matrixWorldAutoUpdate = false; } this.scene.add(this.world.group); this.fx.clear(); this.air0(); this.app.applyQuality();
   }
+  // sky, haze and light that bounces back, from the weather of this moment
+  air0() { const m = this.world.map, l = m.light; this.scene.background = this.world.dome.cube; this.scene.backgroundIntensity = 1; this.scene.environment = this.world.dome.env; this.scene.fog = new THREE.Fog(...m.fog); this.fx.tone(m); bounce.lo.value.set(l.ground).multiplyScalar(l.hemi * .17); bounce.hi.value.set(l.sky).multiplyScalar(l.hemi * .075); }
 
   touch() { return this.app.touch(); }
   setLive(on) { this.live = on; this.fx.light.visible = on; for (const f of this.fighters) f.char.setLive(on); }
   start(cfg) {
-    const { map, mode, bots, time } = cfg; this.clean(); this.loadMap(map); if (!this.world.nav) this.world.buildNav();
+    const { map, mode, bots, time } = cfg; this.clean(); this.loadMap(map); if (!this.world.nav) this.world.buildNav(); { const k = fits(map, cfg.wx) ? cfg.wx : draw(map); this.wx = k; if (this.world.climate(k, this.app.gl, this.app.touch() ? 256 : 512)) { this.air0(); this.app.bake = true; } }
     const m = this.mode = MODES[mode]; this.modeId = mode; this.level = bots; this.L = m.raid ? levelOf(time) : LEVELS[m.practice ? 'easy' : bots]; this.length = m.practice ? Infinity : m.rounds || (m.raid ? 600 : time * 60); this.round = 1; this.phase = 'live'; this.phT = 0; this.winner = -1; this.owner = -1; this.hillT = 0; this.white = 0; this.left = this.length; this.time = 0; this.over = false; this.shown = false; this.skip = false; this.held = false; this.slow = 1; this.net = this.app.net.on ? this.app.net : null; this.host = !this.net || this.net.isHost;
     let roster = cfg.roster; // [verbinding, naam, team, wapen, wapenskin, outfit]
     if (!roster) { const names = [...BOT_NAMES].sort(() => Math.random() - .5), bot = t => roster.push([null, names.pop(), t, Math.random() < .45 ? 'kestrel' : pick(PRIMARIES), pick(['staal', 'staal', 'staal', 'zand']), pick(Object.keys(OUTFITS))]); roster = [['me', save.name || 'Player', 0, save.weapon, save.gunskin, save.outfit]]; if (m.raid) roster = rosterOf(time, roster); else { for (let i = 0; i < m.allies; i++) bot(0); for (let i = 0; i < m.enemies; i++) bot(m.teams ? 1 : i + 1); } }
@@ -66,7 +69,7 @@ export class Game {
     this.teamScore = [0, 0]; this.ring = Array.from({ length: RING }, () => ({ t: -1, d: new Float32Array(28 * 9) })); this.ri = 0; this.rt = 0; this.shots = [];
     this.vm.dull = this.world.map.dark ? .2 : this.world.map.dull ? .55 : 1; this.vm.outfit(this.me.outfit, m.teams ? TEAM[this.me.team] : null); this.heads = 0; this.streak = 0; this.best = 0; this.combo = null; this.view = 'me'; this.shake = 0; this.lean = 0; this.eyeY = H - EYE; this.fov = save.set.fov;
     for (const f of this.fighters) if (f.own) this.spawn(f);
-    this.warmed = 0; this.state = 'count'; this.count = 3.2; this.lastTick = 4; this.hud.begin(this); snd.ambient(this.world.map.ambient);
+    this.warmed = 0; this.state = 'count'; this.count = 3.2; this.lastTick = 4; this.hud.begin(this); snd.ambient(this.world.map.ambient); this.hud.note(WX[this.wx].name);
   }
   add([peer, name, team, primary, skin, outfit]) {
     const me = peer === (this.net ? this.net.me : 'me'), f = new Fighter({ id: this.fighters.length, me, peer, human: !!peer, name, team, primary, skin, outfit, own: me || (!peer && this.host), civ: this.mode.raid && team === 2, buf: [], off: 0, tac: me ? save.gear : pick(Object.keys(GEAR)) });
@@ -123,7 +126,7 @@ export class Game {
     this.time += dt; this.budget = 2;
     if (this.state === 'play') { if (this.phase === 'live') this.left -= dt; if (this.left <= 0) { this.left = 0; if (this.host && !this.mode.rounds) { if (this.raid) { this.raid.why = 'Out of time'; this.raid.done = true; } this.finish(); } } if (this.mode.rounds) this.roundTick(dt); if (this.mode.hill) this.hillTick(dt); }
     const frozen = this.state === 'count';
-    poll(); this.raid?.tick(dt); this.air.tick(dt); this.art.tick(dt);
+    if (this.world.map.storm) this.scene.backgroundIntensity = 1 + (this.world.bolt || 0) * 1.6; poll(); this.raid?.tick(dt); this.air.tick(dt); this.art.tick(dt);
     for (const f of this.fighters) {
       if (!f.own) { if (!f.gone) { this.net.move(f, dt); this.peek(f, dt); const s = Math.hypot(f.v.x, f.v.z); if (f.alive && f.ground && s > .5 && s < 12 && !f.slide) this.stride(f, s * dt / (s > 5 ? 1.82 : f.crouch ? 1.02 : 1.38), f.crouch); f.spotted -= dt; } continue; }
       if (!f.alive) { if (!f.me && !this.mode.rounds && !this.raid && this.state === 'play' && (f.dead += dt) > 4.2) this.spawn(f); continue; }
