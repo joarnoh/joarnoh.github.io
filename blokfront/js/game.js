@@ -90,7 +90,7 @@ export class Game {
     this.vm.dull = this.world.map.dark ? .2 : this.world.map.dull ? .55 : 1; this.vm.outfit(this.me.outfit, m.teams ? TEAM[this.me.team] : null); this.heads = 0; this.streak = 0; this.best = 0; this.combo = null; this.view = 'me'; this.shake = 0; this.lean = 0; this.eyeY = H - EYE; this.fov = save.set.fov;
     for (const f of this.fighters) if (f.own) this.spawn(f);
     { const n = this.world.nav, G = n.good; for (let i = 0; i < 6 && G.length; i++) this.world.path(this.world.node(G[(i * 97) % G.length]), G[(i * 389 + 50) % G.length]); } // the first search on a new map is the slow one: do it before the countdown
-    this.warmed = 0; this.singles = this.vm.semis = {}; this.state = 'count'; this.count = 3.2; this.lastTick = 4; this.hud.begin(this); snd.ambient(this.world.map.ambient); this.hud.note(WX[this.wx].name);
+    this.warmed = 0; this.state = 'count'; this.count = 3.2; this.lastTick = 4; this.hud.begin(this); snd.ambient(this.world.map.ambient); this.hud.note(WX[this.wx].name);
   }
   add([peer, name, team, primary, skin, outfit]) {
     const me = peer === (this.net ? this.net.me : 'me'), f = new Fighter({ id: this.fighters.length, me, peer, human: !!peer, name, team, primary, skin, outfit, own: me || (!peer && this.host), civ: this.mode.raid && team === 2, buf: [], off: 0, tac: me ? save.gear : pick(Object.keys(GEAR)) });
@@ -223,7 +223,6 @@ export class Game {
     for (const a of q) {
       if (a === 'air') { if (!this.raid) this.air.call(f); continue; }
       if (a === 'light') { if (this.vm.torch) { this.vm.torchOn = !this.vm.torchOn; snd.play('tap', .7); } else this.hud.note('No flashlight on this weapon'); continue; }
-      if (a === 'mode') { if (!f.mount) this.mode1(f); continue; }
       if (a === 'use' || a === 'jump' && f.mount) { if (f.mount) this.leave(f); else if (this.raid?.near(f)) this.raid.act(f, this.raid.near(f)); else { const e = this.nearGun(f); if (e) this.man(f, e); } continue; } if (f.mount) continue;
       if (a === 'reload') this.reload(f); if (a === 'nade') this.use(f, 'frag'); if (a === 'gear') this.use(f, f.tac);
       if (a === 'swap') this.swap(f, WEAPONS[f.weapon].side ? f.primary : 'klik'); if (a === 'primary') this.swap(f, f.primary); if (a === 'side') this.swap(f, 'klik');
@@ -238,12 +237,9 @@ export class Game {
     if (sp && !this.wasSp && f.crouch && !f.slide) f.crouch = false; this.wasSp = sp;
     f.sprint = sp && !f.crouch && !f.ads && !input.fire;
     let fire = input.fire; if (S.autofire && input.touch && !fire && this.aimed && this.aimed.team !== f.team && !this.aimed.civ && f.rl < 0) fire = true;
-    const semi = (!w.auto || this.single(f)) && this.held && !(S.autofire && input.touch); this.held = fire; f.trigger = fire && !semi;
+    const semi = !w.auto && this.held && !(S.autofire && input.touch); this.held = fire; f.trigger = fire && !semi;
     if (fire && f.ammo <= 0 && f.rl < 0 && f.cool <= 0) { if (f.spare > 0) this.reload(f); else if (!semi) { snd.play('dry'); f.cool = .3; } }
   }
-  // single shots or full auto, remembered per weapon for as long as the match lasts
-  single(f) { return !!(f.me && this.singles?.[f.weapon]); }
-  mode1(f) { const w = f.w; if (!w.auto) { this.hud.note('This weapon only fires single shots'); return; } const m = this.singles ||= {}; m[f.weapon] = !m[f.weapon]; this.vm.semis = m; this.vm.rv += .22; this.vm.roll += .05; this.held = true; snd.play('tap', .8); this.hud.note(m[f.weapon] ? 'Semi: one shot per click' : 'Auto: hold to keep firing'); }
   // peek: the upper body moves sideways past a corner, never into a wall
   peek(f, dt) {
     if (f.mount) { f.pk = f.ox = f.oz = 0; return; }
@@ -300,7 +296,7 @@ export class Game {
   fire(f) {
     if (f.cool > 0 || f.rl >= 0 || f.use) return; const e0 = f.mount, w = e0 ? MG : f.w; if (!e0 && f.ammo <= 0) { this.reload(f); return; }
     if (f.me && f.slide <= 0 && f.sprinting) return;
-    f.cool = 60 / w.rpm + (w.auto && f.cool > -.04 && !(f.me && this.single(f)) ? f.cool : 0); // what a picture came too late is made up for, so the rate is right at every frame rate
+    f.cool = 60 / w.rpm + (w.auto && f.cool > -.04 ? f.cool : 0); // what a picture came too late is made up for, so the rate is right at every frame rate
     if (e0) { e0.fired(); if (e0.locked && f.me) this.hud.note('Barrel too hot'); } else f.ammo--; f.safe = 0; const hush = !e0 && (f.me ? w.quiet : hushed(f.weapon)), calm = !e0 && f.me && w.steady < 1 && f.crouch && f.ground && Math.hypot(f.v.x, f.v.z) < .4 ? w.steady : 1; if (!hush) f.spotted = 1.6; f.brain?.fired(); f.char.shot();
     f.eye(A); const base = f.dir(V()), aim = f.me ? this.ads : f.ads ? 1 : 0, mv = Math.min(1, Math.hypot(f.v.x, f.v.z) / 5.4);
     const spread = f.me ? w.spread * (this.vm.laser ? .75 : 1) * (1 - aim) * (.55 + mv * .7 + (f.ground ? 0 : .8) + f.bloom * .5 - (f.crouch ? .2 : 0)) + w.ads * aim * (1 + mv) : w.pellets ? w.spread : .012;

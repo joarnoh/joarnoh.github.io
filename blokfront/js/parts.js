@@ -1,6 +1,5 @@
 // Everything that can be put on a weapon in the armoury: what it looks like in the game, what it does, and on which weapon it fits.
 import { WEAPONS } from './config.js';
-import { can, compensator, brake, prongs } from './muzzles.js';
 const K = '#121315', K2 = '#1c1e21';
 // slot: [title, { key: [name, what it does] }]
 export const SLOTS = {
@@ -63,10 +62,16 @@ export function extras(s, id, a, d, end) {
   const P = k => added(id, k, a), my = d.muzzle[1], mf = BARE[id] ?? -d.muzzle[2], [hx, hy, bot, mid, front] = foreOf(id, a), add = lengthen(id, a), m = P('muzzle');
   if (m !== 'none') {
     const [r0, back] = END[id], f0 = mf - back, f1 = mf + add;
-    if (m === 'sil') can(s, my, f0, f1, r0 + .0022, { look: id === 'naald' || id === 'condor' ? 1 : id === 'klik' || id === 'tokyo' ? 2 : 0 });
-    else if (m === 'comp') compensator(s, my, f0, f1, r0 + .0014);
-    else if (m === 'brake') brake(s, my, f0, f1, r0 + .0018);
-    else prongs(s, my, f0, f1, r0 + .0002, { n: id === 'donder' || id === 'condor' ? 4 : 3 });
+    if (m === 'sil') {
+      const r = r0 + .0022, L = f1 - f0; s.turn([[f0, 0], [f0, r - .0035], [f0 + .004, r - .001], [f0 + .020, r - .001], [f0 + .022, r], [f1 - .012, r], [f1 - .010, r - .0012], [f1 - .003, r - .0012], [f1, r - .0035], [f1, .0062], [f1 - .020, .0052], [f1 - .020, 0]], 'coat', '#26282b', { y: my, seg: 34, wear: .22 });
+      for (let i = 0; i < 9; i++) { const t = i / 9 * 6.283; s.box(Math.cos(t) * (r - .0004), my + Math.sin(t) * (r - .0004), f0 + .011, .0026, .0026, .015, 'dark', K2, { bevel: .0006 }); } for (const q of [.32, .36, .74]) s.turn([[f0 + L * q, r + .0001], [f0 + L * q + .0004, r + .0007], [f0 + L * q + .0022, r + .0007], [f0 + L * q + .0026, r + .0001]], 'dark', K, { y: my, seg: 34 });
+    } else if (m === 'comp') {
+      s.turn([[f0, 0], [f0, r0 + .001], [f0 + .003, r0 + .0028], [f1 - .004, r0 + .0028], [f1, r0], [f1, .0075], [f1 - .012, .0062], [f1 - .012, 0]], 'steel', '#3f4246', { y: my, seg: 30, wear: .35 }); const n = 3; for (let i = 0; i < n; i++) { const f = f1 - .012 - i * .0125; for (const t of [.9, 1.5708, 2.24]) s.box(Math.cos(t) * (r0 + .0022), my + Math.sin(t) * (r0 + .0022), f, .0052, .0034, .0070, 'dark', '#050506', { wear: 0 }); }
+    } else if (m === 'brake') {
+      s.side([[f0, my - r0 - .001, .004], [f1, my - r0 - .001, .005], [f1, my + r0 + .001, .005], [f0, my + r0 + .001, .004]], (r0 + .004) * 2, 'steel', '#44474b', { bevel: .003, wear: .4 }); for (const o of [-1, 1]) for (let i = 0; i < 3; i++) { const f = f1 - .010 - i * .0145; s.side([[f - .0045, my - r0 * .62, .001], [f + .0030, my - r0 * .62, .001], [f + .0045, my + r0 * .62, .001], [f - .0030, my + r0 * .62, .001]], .003, 'dark', '#050506', { x: o * (r0 + .0034), bevel: .0004, wear: 0 }); } s.turn([[f1 - .002, 0], [f1 + .0006, 0], [f1 + .0006, .0070], [f1 - .002, .0070]], 'dark', '#040405', { y: my, seg: 22 });
+    } else {
+      s.turn([[f0, 0], [f0, r0 + .0006], [f0 + .012, r0 + .0006], [f0 + .014, r0 - .003], [f0 + .020, r0 - .003]], 'steel', '#3b3e42', { y: my, seg: 28, wear: .3 }); for (let i = 0; i < 4; i++) { const t = i / 4 * 6.283 + .785, R = r0 - .0045; s.box(Math.cos(t) * R, my + Math.sin(t) * R, (f0 + .018 + f1) / 2, .0062, .0062, f1 - f0 - .016, 'steel', '#3b3e42', { bevel: .0016, wear: .4 }); } s.turn([[f0 + .018, 0], [f0 + .022, .0068], [f1 - .004, .0068], [f1 - .004, 0]], 'dark', '#070708', { y: my, seg: 18 });
+    }
   }
   const g = P('grip');
   if (g === 'vert') { const y = bot + .001; s.box(0, y - .003, mid, .030, .009, .046, 'dark', K2, { bevel: .002, wear: .3 }); s.side([[mid - .0165, y - .006, .003], [mid + .0165, y - .006, .003], [mid + .0145, y - .030, .010], [mid + .0165, y - .074, .010], [mid + .0130, y - .084, .005], [mid - .0130, y - .084, .005], [mid - .0165, y - .074, .010], [mid - .0145, y - .030, .010]], .0285, 'poly', '#1f2123', { bevel: .009, wear: .06 }); for (let i = 0; i < 7; i++) for (const x of [-.0145, .0145]) s.box(x, y - .024 - i * .0072, mid, .0014, .0030, .020, 'dark', '#141517', { bevel: .0005, wear: 0 }); }

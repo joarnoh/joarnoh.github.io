@@ -18,7 +18,7 @@ const area = p => p.reduce((s, a, i) => { const b = p[(i + 1) % p.length]; retur
 // zachte normalen over kleine hoeken, scherp over grote
 function crease(P, limit = .74) {
   const n = P.length / 9, F = new Float32Array(n * 3), map = new Map(), N = new Float32Array(P.length), a = new V3(), b = new V3(), c = new V3();
-  const key = i => ((Math.round(P[i] * 2e4) + 65536) * 131072 + Math.round(P[i + 1] * 2e4) + 65536) * 131072 + Math.round(P[i + 2] * 2e4) + 65536;
+  const key = i => Math.round(P[i] * 2e4) + ',' + Math.round(P[i + 1] * 2e4) + ',' + Math.round(P[i + 2] * 2e4);
   for (let t = 0; t < n; t++) {
     const o = t * 9; a.fromArray(P, o); b.fromArray(P, o + 3).sub(a); c.fromArray(P, o + 6).sub(a); b.cross(c); const l = b.length() || 1; F.set([b.x / l, b.y / l, b.z / l], t * 3);
     for (let k = 0; k < 3; k++) { const q = key(o + k * 3); let m = map.get(q); if (!m) map.set(q, m = []); m.push(t, l); }
@@ -40,7 +40,7 @@ export class Solid {
       const x = P[i], y = P[i + 1], z = P[i + 2], nx = N[i], ny = N[i + 1], nz = N[i + 2]; G.p.push(x, y, z); G.n.push(nx, ny, nz);
       const ax = Math.abs(nx), ay = Math.abs(ny), az = Math.abs(nz), s = 9; ax >= ay && ax >= az ? G.u.push(z * s, y * s) : ay >= az ? G.u.push(x * s, z * s) : G.u.push(x * s, y * s);
       const m = Math.max(ax, ay, az), h = Math.sin(x * 911 + y * 377 + z * 523) * 43758.5, r = h - Math.floor(h), e = wear && m < .93 ? wear * (.35 + r * .65) : 0;
-      const t = e * (this.lo ? 1 : .22); G.w.push(!this.lo && wear && !round && m < .95 && thin(i) ? wear < .1 ? wear * 3.5 : .30 + Math.min(.5, wear) * .75 : 0); G.c.push(q[0] + (.34 - q[0]) * t, q[1] + (.34 - q[1]) * t, q[2] + (.33 - q[2]) * t);
+      const t = e * (this.lo ? 1 : .22); G.w.push(!this.lo && wear && !round && m < .95 && thin(i) ? .30 + Math.min(.5, wear) * .75 : 0); G.c.push(q[0] + (.34 - q[0]) * t, q[1] + (.34 - q[1]) * t, q[2] + (.33 - q[2]) * t);
     }
     return this;
   }
@@ -57,52 +57,19 @@ export class Solid {
   }
   // draaivorm: profiel [[langs,straal]...]; as 'f' (loop) of 'x' (pennen) of 'y'
   turn(prof, mat, col, { x = 0, y = 0, f = 0, axis = 'f', seg = 24, wear = 0, rot = 0 } = {}) {
-    const n = this.lo ? 7 : this.rough ? Math.min(seg, 12) : axis === 'f' && seg > 15 ? Math.max(30, seg) : seg, P = [], at = (a, r, k) => { const t = k / n * Math.PI * 2 + rot, u = Math.cos(t) * r, v = Math.sin(t) * r; return axis === 'f' ? [x + u, y + v, -(f + a)] : axis === 'x' ? [x + a, y + u, -f + v] : [x + v, y + a, -f + u]; };
+    const n = this.lo ? 7 : this.rough ? Math.min(seg, 12) : seg, P = [], at = (a, r, k) => { const t = k / n * Math.PI * 2 + rot, u = Math.cos(t) * r, v = Math.sin(t) * r; return axis === 'f' ? [x + u, y + v, -(f + a)] : axis === 'x' ? [x + a, y + u, -f + v] : [x + v, y + a, -f + u]; };
     for (let i = 0; i < prof.length - 1; i++) for (let k = 0; k < n; k++) { const [a, r] = prof[i], [b, s] = prof[i + 1], A = at(a, r, k), B = at(b, s, k), C = at(b, s, k + 1), D = at(a, r, k + 1); if (axis === 'f') { if (s > 1e-6) P.push(...A, ...B, ...C); if (r > 1e-6) P.push(...A, ...C, ...D); } else { if (s > 1e-6) P.push(...A, ...C, ...B); if (r > 1e-6) P.push(...A, ...D, ...C); } }
     this.round = true; return this.put(mat, col, P, wear);
   }
   rod(f0, f1, r, mat, col, o = {}) { const c = Math.min(r * .25, .0016); return this.turn([[f0, 0], [f0, r - c], [f0 + c, r], [f1 - c, r], [f1, r - c], [f1, 0]], mat, col, o); }
-  // a pin or screw with a real head: a six-sided socket in the larger ones, a hollow end in the small ones
-  pin(f, y, r, x0, x1, mat, col) { const c = r * .25; if (!this.lo && !this.rough && r < .0085) {
-      const n = 18, hex = r >= .0029, P = [], D = [], d = r * (hex ? .55 : .45), rr = k => { const t = k / n * 6.2832; if (!hex) return r * .46; const m = (t % 1.0472) - .5236; return r * .53 / Math.cos(m) * .8661 + r * .02; }, pt = (x, q, k) => { const t = k / n * 6.2832; return [x, y + Math.cos(t) * q, -f + Math.sin(t) * q]; };
-      const quad = (L, a, b, e, g, o) => o > 0 ? L.push(...a, ...e, ...b, ...a, ...g, ...e) : L.push(...a, ...b, ...e, ...a, ...e, ...g);
-      for (let k = 0; k < n; k++) { quad(P, pt(x0 + c, r, k), pt(x1 - c, r, k), pt(x1 - c, r, k + 1), pt(x0 + c, r, k + 1), 1); for (const o of [-1, 1]) { const e = o > 0 ? x1 : x0; quad(P, pt(e - o * c, r, k), pt(e, r - c, k), pt(e, r - c, k + 1), pt(e - o * c, r, k + 1), o); quad(P, pt(e, r - c, k), pt(e, rr(k), k), pt(e, rr(k + 1), k + 1), pt(e, r - c, k + 1), o); quad(D, pt(e, rr(k), k), pt(e - o * d, rr(k) * .9, k), pt(e - o * d, rr(k + 1) * .9, k + 1), pt(e, rr(k + 1), k + 1), o); quad(D, pt(e - o * d, rr(k) * .9, k), pt(e - o * d, 0, 0), pt(e - o * d, 0, 0), pt(e - o * d, rr(k + 1) * .9, k + 1), o); } }
-      const ok = L => { const q = []; for (let i = 0; i < L.length; i += 9) { const a = L.slice(i, i + 9), s = (u, v) => Math.abs(a[u] - a[v]) + Math.abs(a[u + 1] - a[v + 1]) + Math.abs(a[u + 2] - a[v + 2]); if (s(0, 3) > 1e-9 && s(3, 6) > 1e-9 && s(6, 0) > 1e-9) q.push(...a); } return q; };
-      this.put('dark', '#0b0c0d', ok(D)); this.round = true; return this.put(mat, col, P, .2); }
-    return this.turn([[x0, 0], [x0, r - c], [x0 + c, r], [x1 - c, r], [x1, r - c], [x1, 0]], mat, col, { axis: 'x', f, y, seg: 14, wear: .2 }); }
+  pin(f, y, r, x0, x1, mat, col) { const c = r * .25; return this.turn([[x0, 0], [x0, r - c], [x0 + c, r], [x1 - c, r], [x1, r - c], [x1, 0]], mat, col, { axis: 'x', f, y, seg: 14, wear: .2 }); }
   box(x, y, f, w, h, l, mat, col, o) { return this.side([[f - l / 2, y - h / 2, .001], [f + l / 2, y - h / 2, .001], [f + l / 2, y + h / 2, .001], [f - l / 2, y + h / 2, .001]], w, mat, col, { x, bevel: .0012, ...o }); }
   // montagerail; up = [x,y] richting waarin de tanden wijzen
-  // seen from above: outline [[x,f,r]...] with height h around y
-  plan(pts, h, mat, col, { y = 0, x = 0, holes = [], bevel = .0015, wear = .16 } = {}) { return this.ext(pts, h, mat, col, holes, bevel, wear, (a, b, d) => [x + a, y + d, -b]); }
-  // a shape turned round an axis whose radius may change with the angle: flats, notches, flutes. rows [[along, radius]...], fn(along, angle, radius) => radius
-  form(rows, fn, mat, col, { x = 0, y = 0, f = 0, axis = 'f', seg = 48, wear = 0, twist = 0, from = 0 } = {}) {
-    if (this.lo) return this.turn(rows, mat, col, { x, y, f, axis }); const P = [], at = (a, r, k) => { const t = (k % seg) / seg * 6.283185 - twist * (a - from), q = r < 1e-6 ? 0 : fn(a, t, r), u = Math.cos(t) * q, v = Math.sin(t) * q; return axis === 'f' ? [x + u, y + v, -(f + a)] : axis === 'x' ? [x + a, y + u, -f + v] : [x + v, y + a, -f + u]; };
-    for (let i = 0; i < rows.length - 1; i++) for (let k = 0; k < seg; k++) { const [a, r] = rows[i], [b, s] = rows[i + 1], A = at(a, r, k), B = at(b, s, k), C = at(b, s, k + 1), D = at(a, r, k + 1); if (axis === 'f') { if (s > 1e-6) P.push(...A, ...B, ...C); if (r > 1e-6) P.push(...A, ...C, ...D); } else { if (s > 1e-6) P.push(...A, ...C, ...B); if (r > 1e-6) P.push(...A, ...D, ...C); } }
-    this.round = true; return this.put(mat, col, P, wear);
-  }
-  // diamond pattern pressed into a round part
-  knurl(f0, f1, r, mat, col, o = {}) { const p = .0011, m = Math.max(2, Math.round((f1 - f0) / p)), n = Math.max(16, Math.round(r * 6.283 / .0013) & ~1), rows = Array.from({ length: m + 1 }, (_, i) => [f0 + (f1 - f0) * i / m, r]); return this.form(rows, (a, t, q) => { const i = Math.round((a - f0) / (f1 - f0) * m), k = Math.round(t / 6.283185 * n); return i === 0 || i === m ? q - .0005 : q - ((i + k) & 1 ? .00055 : 0); }, mat, col, { seg: n, ...o }); }
-  // screw thread
-  thread(f0, f1, r, mat, col, o = {}) { if (this.lo) return this.turn([[f0, r], [f1, r]], mat, col, o); const n = Math.round((f1 - f0) / .0010), p = []; for (let i = 0; i < n; i++) p.push([f0 + (f1 - f0) * i / n, r - .0006], [f0 + (f1 - f0) * (i + .5) / n, r]); p.push([f1, r - .0006]); return this.turn(p, mat, col, { seg: 30, ...o }); }
-  // a tube of sheet with thickness t and real openings. holes [[along, angle, corner]...], notch { a, w, f } runs out of the front edge
-  wrap({ f0, f1, r, t = .0022, holes = [], notch = [], x = 0, y = 0, wear = .3, bevel = .0005, seg = 34, inner = '#0a0b0c' }, mat, col) {
-    const R = typeof r === 'function' ? r : () => r, Rm = R((f0 + f1) / 2), E = Math.PI * Rm; if (this.lo) return this.turn([[f0, R(f0) * .8], [f0, R(f0)], [f1, R(f1)], [f1, R(f1) * .4]], mat, col, { x, y });
-    const o = [[f0, -E], [f1, -E]]; for (const n of [...notch].sort((a, b) => a.a - b.a)) { const u = (n.a - n.w / 2) * Rm, v = (n.a + n.w / 2) * Rm, q = (v - u) * .48; o.push([f1, u, .0008], [n.f, u, q], [n.f, v, q], [f1, v, .0008]); } o.push([f1, E], [f0, E]);
-    const S = trace(new THREE.Shape(), area(o) < 0 ? o.reverse() : o); for (const h of holes) { const p = h.map(([f, a, c]) => [f, a * Rm, c]); S.holes.push(trace(new THREE.Path(), area(p) > 0 ? p.reverse() : p)); }
-    const g = new THREE.ExtrudeGeometry(S, { depth: t - bevel * 2, bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel, bevelOffset: -bevel, bevelSegments: 2, curveSegments: 5, steps: 1 }), A = g.index ? g.toNonIndexed().attributes.position.array : g.attributes.position.array, m = 6.2832 / seg * Rm, O = [], I = [];
-    const add = (a, b, c) => { const s = (p, q) => Math.abs(p[1] - q[1]) > m, mid = (p, q) => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2, (p[2] + q[2]) / 2], x1 = s(a, b), x2 = s(b, c), x3 = s(c, a), n = x1 + x2 + x3; if (!n) { const L = Math.max(a[2], b[2], c[2]) < bevel * .5 ? I : O; for (const [f, w, d] of [a, b, c]) { const q = w / Rm, k = R(f) - t + d; L.push(x + Math.cos(q) * k, y + Math.sin(q) * k, -f); } return; }
-      if (n === 3) { const p = mid(a, b), q = mid(b, c), w = mid(c, a); add(a, p, w); add(p, b, q); add(w, q, c); add(p, q, w); return; } if (n === 1) { if (x1) { const p = mid(a, b); add(a, p, c); add(p, b, c); } else if (x2) { const p = mid(b, c); add(a, b, p); add(a, p, c); } else { const p = mid(c, a); add(a, b, p); add(p, b, c); } return; }
-      if (!x1) { const p = mid(b, c), q = mid(c, a); add(a, b, p); add(a, p, q); add(q, p, c); } else if (!x2) { const p = mid(a, b), q = mid(c, a); add(a, p, q); add(p, b, c); add(p, c, q); } else { const p = mid(a, b), q = mid(b, c); add(p, b, q); add(a, p, q); add(a, q, c); } };
-    const fix = v => Math.abs(Math.abs(v) - E) < bevel * 1.6 ? Math.sign(v) * E : v; for (let i = 0; i < A.length; i += 9) add([A[i], fix(A[i + 1]), A[i + 2] + bevel], [A[i + 3], fix(A[i + 4]), A[i + 5] + bevel], [A[i + 6], fix(A[i + 7]), A[i + 8] + bevel]); g.dispose();
-    this.put('dark', inner, I); return this.put(mat, col, O, wear);
-  }
-  // cut diamonds on a flat side: corner [f,y], step along the rows and down, on side x (its sign is the way out)
-  check(f, y, nu, nv, x, mat, col, { du = [-.0026, 0], dv = [-.0006, -.0026], h = .0009 } = {}) { if (this.lo) return this; const P = [], o = Math.sign(x), v = (i, j, u) => [x + o * u, y + du[1] * i + dv[1] * j, -(f + du[0] * i + dv[0] * j)], T = (a, b, c) => ((b[1] - a[1]) * (c[2] - a[2]) - (b[2] - a[2]) * (c[1] - a[1])) * o > 0 ? P.push(...a, ...b, ...c) : P.push(...a, ...c, ...b); for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { const a = v(i, j, 0), b = v(i + 1, j, 0), c = v(i + 1, j + 1, 0), d = v(i, j + 1, 0), m = v(i + .5, j + .5, h); for (const [p, q] of [[a, b], [b, c], [c, d], [d, a]]) T(p, q, m); } return this.put(mat, col, P); }
   rail(f0, f1, x, y, up, mat, col, w = .021) {
     const sx = up[0], sy = up[1], tx = -sy, ty = sx, P = [], h = .0052, base = .0035;
     const quad = (a, b, c, d) => P.push(...a, ...c, ...b, ...a, ...d, ...c), pt = (t, u, f) => [x + tx * t + sx * u, y + ty * t + sy * u, -f];
-    const bar = (a, b, w0, w1, u0, u1, e = 0) => { const c = [[-w0, u0, 0], [w0, u0, 0], [w1, u1, e], [-w1, u1, e]].map(([t, u, e]) => [pt(t / 2, u, a + e), pt(t / 2, u, b - e)]); for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; quad(c[i][0], c[i][1], c[j][1], c[j][0]); } quad(c[0][0], c[1][0], c[2][0], c[3][0]); quad(c[1][1], c[0][1], c[3][1], c[2][1]); };
-    bar(f0, f1, w * .74, w * .74, 0, base); const p = this.lo ? .03 : .01; for (let f = f0; f < f1 - p * .5; f += p) { bar(f, f + p * .54, w * .74, w, base, base + h * .45); if (this.lo) bar(f, f + p * .54, w, w * .8, base + h * .45, base + h); else { bar(f, f + p * .54, w, w * .85, base + h * .45, base + h * .84); bar(f, f + p * .54, w * .85, w * .76, base + h * .84, base + h, .0007); } }
+    const bar = (a, b, w0, w1, u0, u1) => { const c = [[-w0, u0], [w0, u0], [w1, u1], [-w1, u1]].map(([t, u]) => [pt(t / 2, u, a), pt(t / 2, u, b)]); for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; quad(c[i][0], c[i][1], c[j][1], c[j][0]); } quad(c[0][0], c[1][0], c[2][0], c[3][0]); quad(c[1][1], c[0][1], c[3][1], c[2][1]); };
+    bar(f0, f1, w * .74, w * .74, 0, base); const p = this.lo ? .03 : .01; for (let f = f0; f < f1 - p * .5; f += p) { bar(f, f + p * .54, w * .74, w, base, base + h * .45); bar(f, f + p * .54, w, w * .8, base + h * .45, base + h); }
     return this.put(mat, col, P, .1);
   }
   build(kinds) { // een geometrie met een groep per materiaal
