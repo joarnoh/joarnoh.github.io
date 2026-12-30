@@ -25,14 +25,16 @@ export function wetShell(s, glass = false) {
   RAIN.tDrop.value ||= dropTexture(); Object.assign(s.uniforms, RAIN);
   s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vRo,vRm;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvRo=position; vRm=normal;');
   s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vRo,vRm; uniform mat3 normalMatrix;\n' + GLSL).replace('#include <clearcoat_normal_fragment_maps>', /* glsl */`#include <clearcoat_normal_fragment_maps>
-    float rM=0.,rE=0.,rS=0.; vec2 rN=vec2(0.); if(uRn.x>.01){ vec3 rn=normalize(vRm),ra=abs(rn); float rD=length(vViewPosition); if(rD<16.){ vec3 gX=dFdx(vRo),gY=dFdy(vRo); vec2 rp,rx,ry; vec3 A,B; if(ra.y>.62){ rp=vRo.xz; rx=gX.xz; ry=gY.xz; A=vec3(1.,0.,0.); B=vec3(0.,0.,1.); } else if(ra.x>ra.z){ rp=vRo.zy; rx=gX.zy; ry=gY.zy; A=vec3(0.,0.,1.); B=vec3(0.,1.,0.); } else { rp=vRo.xy; rx=gX.xy; ry=gY.xy; A=vec3(1.,0.,0.); B=vec3(0.,1.,0.); }
-      float sc=${glass ? '3.3' : '2.9'}; vec4 dr=textureGrad(tDrop,rp*sc,rx*sc,ry*sc); float on=smoothstep(-.02,.02,uRn.x*1.02-dr.a)*step(.05,dr.a+dr.b); vec2 nn=(dr.rg-.502)*2.1*on; float am=dr.b*on;
-      if(ra.y<.80){ vec3 r1=rivulet(rp,.060,.34,1.); vec3 r2=rivulet(rp+.031,.085,.52,5.); if(r2.z>r1.z) r1=r2; r1.z*=1.-smoothstep(7.,15.,rD); rS=r1.z*smoothstep(.55,.0,abs(r1.x+.25)); nn=mix(nn,r1.xy,r1.z); am=max(am,r1.z); }
+    float rM=0.,rE=0.,rS=0.,rI=0.; vec2 rN=vec2(0.); if(uRn.x>.01){ vec3 rn=normalize(vRm),ra=abs(rn); float rD=length(vViewPosition); if(rD<16.){ vec3 gX=dFdx(vRo),gY=dFdy(vRo); vec2 rp,rx,ry; vec3 A,B; if(ra.y>.62){ rp=vRo.xz; rx=gX.xz; ry=gY.xz; A=vec3(1.,0.,0.); B=vec3(0.,0.,1.); } else if(ra.x>ra.z){ rp=vRo.zy; rx=gX.zy; ry=gY.zy; A=vec3(0.,0.,1.); B=vec3(0.,1.,0.); } else { rp=vRo.xy; rx=gX.xy; ry=gY.xy; A=vec3(1.,0.,0.); B=vec3(0.,1.,0.); }
+      float sc=${glass ? '2.7' : '2.25'}; vec4 dr=textureGrad(tDrop,rp*sc,rx*sc,ry*sc); float on=smoothstep(-.02,.02,uRn.x*1.02-dr.a)*step(.05,dr.a+dr.b); vec2 nn=(dr.rg-.502)*2.1*on; float am=dr.b*on;
+      if(ra.y<.80){ vec3 r1=rivulet(rp,.052,.34,1.); vec3 r2=rivulet(rp+.031,.085,.52,5.); if(r2.z>r1.z) r1=r2; r1.z*=1.-smoothstep(7.,15.,rD); rS=r1.z*smoothstep(.55,.0,abs(r1.x+.25)); nn=mix(nn,r1.xy,r1.z); am=max(am,r1.z); }
+      /* drops striking the upper surfaces: a bright point that opens into a ring */
+      if(ra.y>.35&&uRn.x>.7){ for(int k=0;k<2;k++){ vec2 q=vRo.xz/(.105+.05*float(k))+float(k)*3.7,ci=floor(q); float h=rh(ci+float(k)*9.),tt=uRn.w*(1.5+h)+h*7.,ph=fract(tt),h3=rh(ci+floor(tt)*1.7),h4=rh(ci+floor(tt)*2.9+4.); vec2 c=vec2(.3+.4*h3,.3+.4*h4); float dd=length(fract(q)-c),rr=.05+.24*ph; rI=max(rI,(1.-smoothstep(.0,.045,abs(dd-rr)))*(1.-ph)*(1.-ph)*step(.35,h4)); } rI*=1.-smoothstep(6.,12.,rD); }
       float fdR=1.-smoothstep(9.,16.,rD); am*=fdR; nn*=fdR; rM=am; rN=nn; rE=smoothstep(.55,.95,length(nn)); vec3 po=normalMatrix*(A*nn.x+B*nn.y); normal=normalize(normal+po*1.15*am);
       #ifdef USE_CLEARCOAT
       clearcoatNormal=normalize(clearcoatNormal+po*1.15*am);
       #endif
-    } }`).replace('#include <opaque_fragment>', /* glsl */`if(rM>.001){ float up=smoothstep(-.35,.80,-rN.y); outgoingLight*=1.-rM*(.18+.42*rE); outgoingLight+=uRc*rM*(${glass ? '.02+.26*up*(1.-.7*rE)' : '.17*up*(1.-.8*rE)'}+.80*smoothstep(.36,.08,length(rN-vec2(-.24,.40)))*(1.-rS)+.34*rS); diffuseColor.a=mix(diffuseColor.a,max(diffuseColor.a,.62),rM${glass ? '' : '*0.'}); }
+    } }`).replace('#include <opaque_fragment>', /* glsl */`outgoingLight+=uRc*rI*.40; if(rM>.001){ float up=smoothstep(-.35,.80,-rN.y); outgoingLight*=1.-rM*(.18+.42*rE); outgoingLight+=uRc*rM*(${glass ? '.02+.26*up*(1.-.7*rE)' : '.17*up*(1.-.8*rE)'}+1.05*smoothstep(.40,.08,length(rN-vec2(-.24,.40)))*(1.-rS)+.46*rS); diffuseColor.a=mix(diffuseColor.a,max(diffuseColor.a,.62),rM${glass ? '' : '*0.'}); }
     #include <opaque_fragment>`);
 }
 
@@ -61,4 +63,24 @@ export class Screen {
   }
   update(dt, amount, dryNow, hemi) { this.g.visible = amount > .01; if (!this.g.visible) { this.t = 0; return; } const C = this.u.uC.value = dryNow ? 6 : amount > .7 ? 2.1 : 5; this.t = (this.t + dt) % C; const t = this.t; this.u.uT.value = t; this.u.uTh.value = t < TM ? SW * (.5 - .5 * Math.cos(t / TM * 6.28318)) : 0; this.u.uFill.value.copy(hemi.color).multiplyScalar(hemi.intensity); }
   dispose() { this.g.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); }); }
+}
+
+/** outside cameras: a few drops and runs on the lens, away from the middle of the picture; and splashes on the road around the car */
+export class Lens {
+  constructor(scene) {
+    RAIN.tDrop.value ||= dropTexture(); const g = new T.PlaneGeometry(2, 2); this.u = { ...RAIN, uA: { value: 1 }, uK: { value: 0 } };
+    const m = new T.ShaderMaterial({ transparent: true, depthWrite: false, depthTest: false, uniforms: this.u, vertexShader: 'varying vec2 vQ; void main(){ vQ=position.xy; gl_Position=vec4(position.xy,0.,1.); }', fragmentShader: GLSL + `varying vec2 vQ; uniform float uA,uK; void main(){ vec2 p=vQ*vec2(uA,1.)*.20; float edge=smoothstep(.30,1.0,length(vQ*vec2(.95,.85)))*uK; vec4 d=texture2D(tDrop,p*3.4+vec2(.13,floor(uRn.w*.11)*.37)); float a=d.b*smoothstep(-.02,.02,edge*.46-d.a); vec2 n=(d.rg-.502)*2.; vec3 r=rivulet(p*1.1,.085,.40,3.); r.z*=smoothstep(.35,.9,abs(vQ.x))*uK; if(r.z>.01){ n=mix(n,r.xy,r.z); a=max(a,r.z*.85); } if(a<.01) discard; float l=length(n),up=smoothstep(-.7,.7,-n.y); vec3 c=uRc*mix(.18,1.35,up)*(1.-.6*smoothstep(.55,1.,l)); c+=uRc*1.4*smoothstep(.36,.10,length(n-vec2(-.28,.42))); gl_FragColor=vec4(c,a*(.30+.50*smoothstep(.15,.9,l)));
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+      }` }); this.lens = new T.Mesh(g, m); this.lens.frustumCulled = false; this.lens.renderOrder = 30; this.lens.visible = false; scene.add(this.lens);
+    const N = 420, q = new T.InstancedBufferGeometry(), sd = new Float32Array(N * 3), R = rng(9); q.setAttribute('position', new T.Float32BufferAttribute([-1, 0, -1, 1, 0, -1, -1, 0, 1, 1, 0, 1], 3)); q.setIndex([0, 2, 1, 1, 2, 3]); for (let i = 0; i < N * 3; i++) sd[i] = R(); q.setAttribute('sd', new T.InstancedBufferAttribute(sd, 3)); q.instanceCount = N;
+    this.su = { uRn: RAIN.uRn, uRc: RAIN.uRc, o: { value: new T.Vector3() }, nx: { value: new T.Vector3(1, 0, 0) }, ny: { value: new T.Vector3(0, 0, 1) }, hw: { value: new T.Vector2(-4, 4) } };
+    this.spl = new T.Mesh(q, new T.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: this.su, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4, vertexShader: `attribute vec3 sd; uniform vec4 uRn; uniform vec3 o,nx,ny; uniform vec2 hw; varying vec2 u; varying float a; void main(){ float t=uRn.w*(1.9+sd.z)+sd.x*13.,p=fract(t),c=floor(t); float h1=fract(sin(c*12.9+sd.x*311.)*43758.5),h2=fract(sin(c*78.2+sd.y*173.)*43758.5); u=position.xz; a=(1.-p)*(1.-p); float r=.012+.085*p*(.5+sd.y); vec3 w=o+nx*(mix(hw.x,hw.y,h1)+position.x*r)+ny*(-9.+31.*h2*h2+position.z*r); w.y+=.014; vec4 v=viewMatrix*vec4(w,1.); a*=1.-smoothstep(12.,24.,-v.z); gl_Position=projectionMatrix*v; }`, fragmentShader: `uniform vec3 uRc; varying vec2 u; varying float a; void main(){ float r=length(u); float k=smoothstep(1.,.86,r)*smoothstep(.52,.80,r)+.5*smoothstep(.22,.0,r); if(k*a<.02) discard; gl_FragColor=vec4(uRc*1.15,k*a*.75);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+      }` })); this.spl.frustumCulled = false; this.spl.renderOrder = 4; this.spl.visible = false; scene.add(this.spl);
+  }
+  update(raining, outside, aspect, phys, dry) {
+    this.lens.visible = raining && outside && !dry; this.u.uA.value = aspect; this.u.uK.value = 1; const q = phys.qc, on = raining && !dry && q.road && phys.surface === 0 && phys.q?.[0]?.gh !== undefined; this.spl.visible = !!on; if (!on) return;
+    const [a, b, c, d] = phys.q.map(e => e.gh), s = Math.sin(phys.yaw), k = Math.cos(phys.yaw), L = phys.L, sl = ((a + b) - (c + d)) / 2 / L, ro = ((a + c) - (b + d)) / 2 / (2 * phys.tr); const f = q.tx * s + q.tz * k > 0 ? 1 : -1; this.su.o.value.set(phys.x, (a + b + c + d) / 4, phys.z); this.su.ny.value.set(s, sl, k); this.su.nx.value.set(k, ro, -s); this.su.hw.value.set(-(q.half + q.lat * f) * .98, (q.half - q.lat * f) * .98); }
 }
