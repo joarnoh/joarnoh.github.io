@@ -1,4 +1,5 @@
 // De wedstrijd: spelers, schieten, scoren, dood, killcam en respawn.
+import { MOVES } from './grips.js';
 import * as THREE from '../lib/three.module.min.js';
 import { World, RADIUS } from './world.js';
 import { getMap } from './maps.js';
@@ -287,7 +288,7 @@ export class Game {
   at(name, p, vol, range, arg, o) { const c = this.cam.position, d = c.distanceTo(p); if (d > range) return; const r = wrap(Math.atan2(-(p.x - c.x), -(p.z - c.z)) - this.cam.rotation.y), wall = d > 3 && !this.world.sees(c, HEAR.set(p.x, p.y + 1.3, p.z)); snd.play(name, vol * (1 - d / range) ** 1.6 * (wall ? .7 : 1), -Math.sin(r) * Math.min(.85, d / 6), arg, { ...o, dist: d, delay: d > 6 ? d / 343 : 0, low: wall ? name === 'shotAt' ? Math.max(1900, 5600 - d * 60) : Math.max(700, 2600 - d * 30) : 0 }); }
 
   reload(f) { const w = f.w; if (f.rl >= 0 || f.use || f.ammo >= w.mag || f.spare <= 0) return; f.rl = 0; f.rs = 0; if (f.me) dropAds(); }
-  reloadSounds(f) { const t = f.rl / f.w.reload, m = f.weapon === 'donder' ? [[.2, 'shellin'], [.38, 'shellin'], [.56, 'shellin'], [.74, 'shellin'], [.86, 'pump']] : f.weapon === 'anvil' ? [[.085, 'cover'], [.25, 'magout'], [.34, 'cloth'], [.6, 'magin'], [.68, 'belt'], [.82, 'cover'], [.835, 'tap'], [.89, 'bolt']] : [[.19, 'magout'], [.3, 'cloth'], [.63, 'magin'], [.7, 'tap'], [.86, 'bolt']]; while (f.rs < m.length && t > m[f.rs][0]) snd.play(m[f.rs++][1], .85, 0, { klik: 1.18, naald: .88, condor: .74, valk: .9, kestrel: .95, anvil: .82, swallow: 1.08, tokyo: 1.16 }[f.weapon]); }
+  reloadSounds(f) { const t = f.rl / f.w.reload, m = f.weapon === 'donder' ? [[.2, 'shellin'], [.38, 'shellin'], [.56, 'shellin'], [.74, 'shellin'], [.86, 'pump']] : f.weapon === 'anvil' ? MOVES.anvil.sound : [[.19, 'magout'], [.3, 'cloth'], [.63, 'magin'], [.7, 'tap'], [.86, 'bolt']]; while (f.rs < m.length && t > m[f.rs][0]) snd.play(m[f.rs++][1], .85, 0, { klik: 1.18, naald: .88, condor: .74, valk: .9, kestrel: .95, anvil: .82, swallow: 1.08, tokyo: 1.16 }[f.weapon]); }
   swap(f, id) { if (f.weapon === id || f.use) return; f.arm(id); f.rl = -1; f.cool = .56; f.char.setGun(id); if (f.me) { this.vm.gun(id, f.skin); dropAds(); snd.play('holster', .8); setTimeout(() => { if (f.alive && f.weapon === id) snd.play('swap', .8); }, 210); this.ads = 0; } }
 
   friendInLine(f) { f.eye(A); f.dir(D); for (const o of this.fighters) if (o !== f && o.alive && (o.team === f.team || o.civ)) { B.set(o.p.x - A.x, 0, o.p.z - A.z); const d = B.length(); if (d < 14 && B.dot(D) > 0 && Math.abs(B.x * D.z - B.z * D.x) < .5) return true; } return false; }
