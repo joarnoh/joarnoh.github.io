@@ -2,7 +2,7 @@
 // All walls stand on whole metres and all doors on halves, because people walk over a net with its points on halves.
 export function estate(Kit, DOWN, FIR) {
   const GLOW = [0, -1, 0, -.12], k = new Kit(), W = 38, H = 56, T = .26, I = .16, FL = .08, UP = 3.4;
-  const TRIM = '#f1ede2', STONE = '#bdb6a6', SLATE = '#59626c', GREEN = '#35513f', BRICK = '#a8674f', IRON = '#26292b', DIRT = '#5a4632', LAWN = '#7f8f57', GRIT = '#d9ceb6', PAVE = '#bfb8a8';
+  const TRIM = '#f1ede2', STONE = '#bdb6a6', SLATE = '#59626c', GREEN = '#35513f', BRICK = '#a4705c', IRON = '#26292b', DIRT = '#5a4632', LAWN = '#8d9668', GRIT = '#d9ceb6', PAVE = '#bfb8a8';
   const doors = [], rooms = [], walls = [], S = Math.sign, WOOD = { snd: 'wood' }, SOFT = { snd: 'mud' }, HARD = { snd: 'concrete' };
   // ---------- tools ----------
   // block between two corners
@@ -75,7 +75,7 @@ export function estate(Kit, DOWN, FIR) {
     box(Math.min(p(0), p(.06)), Math.max(p(0), p(.06)), y, y + .84, z - .6, z + .6, '#1d1b19', 'plain', HARD); k.deco(p(.55), y - .02, z, .5, .05, 1.7, '#6b665d', 'stone'); for (const o of [-.16, .02, .2]) k.deco(p(.2), y + .02 + (o === .02 ? .1 : 0), z + o, .16, .11, .75 - Math.abs(o), '#5d4129', 'plank'); k.deco(p(.2), y + 1.2, z - .5, .1, .3, .1, '#c9a24a'); k.deco(p(.2), y + 1.2, z + .5, .1, .22, .1, '#3f5f7a'); };
 
   // ---------- ground ----------
-  k.deco(0, -.5, 0, H * 2 + 10, .5, H * 2 + 10, LAWN, 'ground', { floor: true, fine: true });
+  k.deco(0, -.5, 0, H * 2 + 10, .5, H * 2 + 10, LAWN, 'lawn', { floor: true, fine: true });
   lay(-2.5, 3.5, 28, 56.4, GRIT, 'sand', .02); lay(-9, 10, 12.2, 28, GRIT, 'sand', .02); lay(-22.6, -9, 20.5, 22.5, PAVE, 'paving', .04); lay(3.5, 10.4, 43.5, 45.5, PAVE, 'paving', .04); // avenue, forecourt, paths to the cottage and the lodge
   lay(15, 18, -34.6, 28, GRIT, 'sand', .022); lay(10, 15, 24, 28, GRIT, 'sand', .02); lay(18, 20, 13.4, 15.6, PAVE, 'paving', .04); lay(18, 34.2, 0.13, 5.87, '#a7a194', 'paving', .042); lay(10, 15, 13.4, 15.6, PAVE, 'paving', .04); lay(18, 20, -5.6, -3.4, PAVE, 'paving', .04); // road to the back, yard of the stable
   lay(4, 15, -35.8, -33.4, GRIT, 'sand', .02); lay(15, 28, -35.8, -34.6, GRIT, 'sand', .02); lay(-2, 4, -35.8, -33.2, GRIT, 'sand', .021); // in front of the barn
@@ -223,5 +223,5 @@ export function estate(Kit, DOWN, FIR) {
   // thin strips need no extra points along their length (World reads this flag when it cuts up the faces)
   for (const b of k.items) if (!b.hidden && !b.floor && [b.w, b.h, b.d].sort((p, q) => p - q)[1] < .36) b.lite = true;
   return { id: 'house', name: 'Maple Estate', desc: 'A country house, its farm and gardens behind closed doors', half: H, wide: W, doors, rooms, yard: YARD, hidden: true, items: k.items, props: k.props, guns: k.guns, zoneA: [-4.5, 50], zoneR: [2.7, 2.7], lobby: { x: 2.6, z: 30, yaw: .25 }, ambient: 'wind', weather: null, wet: .2, wind: .35, step: 'mud', lamps: k.lamps, dust: '#6a5c42', creep: .25, smoke: .75, tufts: 700, water: [0, 1], terrain: { ...FIR, c1: '#6b7048', c2: '#4e5838' },
-    sky: { top: '#5f7a9c', low: '#efc79c', glow: '#ffbd78', clouds: .55 }, fog: ['#d9c3a6', 40, 230], light: { sky: '#c2cfe2', ground: '#7d7050', hemi: 2.3, sun: '#ffc790', power: 4.2, dir: [.62, .42, .66] }, look: { gain: [1.01, .985, .94], lift: [.006, .006, .007], sat: .95, con: 1.02, ex: 1.02 } };
+    sky: { top: '#5f7a9c', low: '#efc79c', glow: '#ffbd78', clouds: .55, photo: 'clear', sat: .8, tint: [1.12, 1, .84] }, fog: ['#d9c3a6', 40, 230], light: { sky: '#c2cfe2', ground: '#7d7050', hemi: 2.3, sun: '#ffc790', power: 4.2, dir: [.62, .42, .66] }, look: { gain: [1.01, .985, .94], lift: [.006, .006, .007], sat: .95, con: 1.02, ex: 1.02 } };
 }

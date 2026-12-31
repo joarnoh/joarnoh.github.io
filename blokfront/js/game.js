@@ -76,7 +76,7 @@ export class Game {
     c.copy(this.cam.position); c.y -= 30; for (let r = 0; r < 3; r++) { F.explode(c, 'mud'); F.shell(c, 1); F.burst(c); F.blood(c, up); F.muzzle(c, up); F.tracer(c, V().copy(c).addScaledVector(up, 9), r); for (const k of ['mud', 'wood', 'metal', 'concrete', 'water']) { F.impact(c, up, k); F.hole(c, up, k); } yield; for (let i = 0; i < 24; i++) { F.update(1 / 60); if (i % 8 === 7) yield; } } F.clear();
   }
   // sky, haze and light that bounces back, from the weather of this moment
-  air0() { const m = this.world.map, l = m.light; this.scene.background = this.world.dome.cube; this.scene.backgroundIntensity = 1; this.scene.environment = this.world.dome.env; this.scene.fog = new THREE.Fog(...m.fog); this.fx.tone(m); bounce.lo.value.set(l.ground).multiplyScalar(l.hemi * .17); bounce.hi.value.set(l.sky).multiplyScalar(l.hemi * .075); }
+  air0() { const m = this.world.map, l = m.light; this.scene.background = this.world.dome.mesh ? null : this.world.dome.cube; this.scene.backgroundIntensity = 1; this.scene.environment = this.world.dome.env; this.scene.fog = new THREE.Fog(...m.fog); this.fx.tone(m); bounce.lo.value.set(l.ground).multiplyScalar(l.hemi * .17); bounce.hi.value.set(l.sky).multiplyScalar(l.hemi * .075); }
 
   touch() { return this.app.touch(); }
   setLive(on) { this.live = on; this.fx.light.visible = on; for (const f of this.fighters) f.char.setLive(on); }
@@ -161,7 +161,7 @@ export class Game {
     this.time += dt; this.budget = 2;
     if (this.state === 'play') { if (this.phase === 'live') this.left -= dt; if (this.left <= 0) { this.left = 0; if (this.host && !this.mode.rounds) { if (this.raid) { this.raid.why = 'Out of time'; this.raid.done = true; } this.finish(); } } if (this.mode.rounds) this.roundTick(dt); if (this.mode.hill) this.hillTick(dt); }
     const frozen = this.state === 'count'; this.acc = Math.min(.1, (this.acc || 0) + dt); let ticks = 0; while (this.acc >= TICK) { this.acc -= TICK; ticks++; } this.part = this.acc / TICK;
-    if (this.world.map.storm) this.scene.backgroundIntensity = 1 + (this.world.bolt || 0) * 1.6; poll(); this.raid?.tick(dt); this.air.tick(dt); this.art.tick(dt);
+    if (this.world.map.storm) { const k = 1 + (this.world.bolt || 0) * 1.6; this.scene.backgroundIntensity = k; this.world.dome.flash?.(k); } poll(); this.raid?.tick(dt); this.air.tick(dt); this.art.tick(dt);
     for (const f of this.fighters) {
       if (!f.own) { if (!f.gone) { this.net.move(f, dt); this.peek(f, dt); const s = Math.hypot(f.v.x, f.v.z); if (f.alive && f.ground && s > .5 && s < 12 && !f.slide) this.stride(f, s * dt / (s > 5 ? 1.82 : f.crouch ? 1.02 : 1.38), f.crouch); f.spotted -= dt; f.keep(); f.draw(1); } continue; }
       if (!f.alive) { if (!f.me && !this.mode.rounds && !this.raid && this.state === 'play' && (f.dead += dt) > 4.2) this.spawn(f); continue; }

@@ -190,7 +190,7 @@ function arena() {
   k.add(0, 0, 0, 3, 2.7, 3, '#efe2cd', 'osb');
   k.hide(0, 2.9, 0, 11, .25, 11, '#c8a878', { snd: 'wood' }); k.deco(0, 3.11, 0, 11.1, .05, 11.1, '#e6dccb', 'plank'); for (let i = 0; i <= 18; i++) k.deco(-5.45 + i * .6055, 2.9, 0, .045, .2, 10.9, WP, 'pine', { dim: .8 }); for (const z of [-4.8, 0, 4.8]) k.add(0, 2.7, z, 11, .2, .14, WP, 'pine');
   return { id: 'arena', name: 'Timber Yard', desc: 'Three long lanes under a raised deck, steady rain', half: H, wide: W, items: k.items, props: k.props, guns: k.guns, zoneA: [0, H - 5.6], zoneR: [W - 2, 4.4], lobby: { x: 4, z: 19.8, yaw: .35 }, ambient: 'rain', weather: 'rain', wind: .45, wcol: '#c3ccd4', step: 'mud', lamps: k.lamps, dust: '#4a3c2e', creep: .8, smoke: .62, dull: 1, tufts: 170, water: [.40, 11], terrain: FIR,
-    sky: { top: '#6b7078', low: '#c9cacb', glow: '#fff0d8', clouds: .7, over: 1 }, fog: ['#b9bbbc', 36, 220], light: { sky: '#d5dae0', ground: '#6e5c49', hemi: 2.6, sun: '#ffeed8', power: 2.5, dir: [.62, .7, .42] }, look: { gain: [.95, .955, .95], lift: [.004, .008, .012], sat: .9, con: 1.015, ex: 1 } };
+    sky: { top: '#6b7078', low: '#c9cacb', glow: '#fff0d8', clouds: .7, over: 1, photo: 'wood', sat: .45, show: 1.6, tint: [.96, 1, 1.04] }, fog: ['#b9bbbc', 36, 220], light: { sky: '#d5dae0', ground: '#6e5c49', hemi: 2.6, sun: '#ffeed8', power: 2.5, dir: [.62, .7, .42] }, look: { gain: [.95, .955, .95], lift: [.004, .008, .012], sat: .9, con: 1.015, ex: 1 } };
 }
 
 /* ============ 2. The Maze: room after room, close quarters, low sun after the rain ============ */
@@ -212,7 +212,7 @@ function maze() {
     lampAt(k, 17.2, 4.6, .9); lampAt(k, 12, 22, 2.8, .8); k.mark('2', C * 1.5 + .14, 1.7, 11.4, Math.PI / 2, 1.1); k.mark('3', C * 1.5 + .14, 1.7, 25.6, Math.PI / 2, 1.1);
   });
   return { id: 'maze', name: 'The Maze', desc: 'Room after room with one long lane, low sun', half: H, wide: W, items: k.items, props: k.props, guns: k.guns, zoneA: [0, H - 5.6], zoneR: [W - 2, 4.2], lobby: { x: 13.4, z: 9.6, yaw: .1 }, ambient: 'wind', weather: null, wet: .72, wind: .3, step: 'mud', lamps: k.lamps, dust: '#5a4632', creep: .8, smoke: .7, tufts: 120, water: [.41, 23], terrain: { ...FIR, c1: '#665c40', c2: '#4b4a32' },
-    sky: { top: '#5f7fa8', low: '#f2cfa0', glow: '#ffc27a', clouds: .62 }, fog: ['#e2c6a0', 40, 230], light: { sky: '#c4d2e6', ground: '#8a6a48', hemi: 2.3, sun: '#ffc98a', power: 4.6, dir: [-.72, .40, .50] }, look: { gain: [1.02, .985, .93], lift: [.006, .005, .006], sat: .95, con: 1.02, ex: .98 } };
+    sky: { top: '#5f7fa8', low: '#f2cfa0', glow: '#ffc27a', clouds: .62, photo: 'winter', sat: 1.05, tint: [1.2, 1, .74] }, fog: ['#e2c6a0', 40, 230], light: { sky: '#c4d2e6', ground: '#8a6a48', hemi: 2.3, sun: '#ffc98a', power: 4.6, dir: [-.72, .40, .50] }, look: { gain: [1.02, .985, .93], lift: [.006, .005, .006], sat: .95, con: 1.02, ex: .98 } };
 }
 const n3 = r => r() * 3 | 0;
 
@@ -242,7 +242,7 @@ function tower() {
   k.deck(0, 0, 14.6, 3, 3.2, { n: [[6, 2.4]], s: [[-6, 2.4]] }); for (const s of [1, -1]) { k.frame('x', s * 3.6, s > 0 ? -2 : -7, s > 0 ? 7 : 2, 2.6, { open: s, op: [[s * 2.4, 2.4, 0, 2.6]] }); k.add(s * 6.9, 0, 0, .2, 2.75, 2.8, '#efe2cd', 'osb'); }
   k.crate(0, 0, 0, 1.4); k.light(0, 2.44, 0, '#ffd9a4', 1.6, 7, 0, DOWN); k.prop('pendant', 0, 2.5, 0, {});
   return { id: 'tower', name: 'High Deck', desc: 'Two-storey buildings, a bridge and a long lane in the fog', half: H, wide: W, items: k.items, props: k.props, guns: k.guns, zoneA: [0, H - 5.6], zoneR: [W - 2, 4.4], lobby: { x: .8, z: 22.4, yaw: .12 }, ambient: 'wind', weather: null, wet: .85, wind: .25, step: 'mud', lamps: k.lamps, dust: '#4a3c2e', creep: .8, smoke: .7, tufts: 170, water: [.42, 37], terrain: FIR,
-    sky: { top: '#93a4b4', low: '#dfe0dc', glow: '#ffe9c4', clouds: .5, over: .8 }, fog: ['#ccd0cf', 14, 92], light: { sky: '#d8dfe6', ground: '#75634f', hemi: 2.7, sun: '#ffe6c0', power: 3.0, dir: [.52, .52, -.68] }, look: { gain: [.98, .985, .985], lift: [.012, .014, .016], sat: .86, con: 1, ex: 1 } };
+    sky: { top: '#93a4b4', low: '#dfe0dc', glow: '#ffe9c4', clouds: .5, over: .8, photo: 'wood', sat: .5, show: 1.8 }, fog: ['#ccd0cf', 14, 92], light: { sky: '#d8dfe6', ground: '#75634f', hemi: 2.7, sun: '#ffe6c0', power: 3.0, dir: [.52, .52, -.68] }, look: { gain: [.98, .985, .985], lift: [.012, .014, .016], sat: .86, con: 1, ex: 1 } };
 }
 
 /* ============ 4. Night Shift: open lumber hall under floodlights, rain ============ */
@@ -263,7 +263,7 @@ function night() {
     flood(-5.2, 26.4, 0); flood(16.8, 23.4, .5, WARM); flood(-16.8, 10, -Math.PI / 2, WARM); flood(16.8, 6.4, Math.PI / 2); lampAt(k, -1, 11.6, .4, 0, 2.6, 11); lampAt(k, 6.4, 30.4, 2.6, .9, 2.4, 10); lampAt(k, -4, 34.6, 1.9, 0, 2.6, 11); flood(1.2, 47, 0); flood(-9.4, 47, 0, WARM); flood(11.2, 47, 0, WARM); k.line([-5.2, 4.6, 26], [-4, 4.9, 7.6], 1.2);
   });
   return { id: 'night', name: 'Night Shift', desc: 'Lumber hall with a lane on each side, night rain', half: H, wide: W, items: k.items, props: k.props, guns: k.guns, zoneA: [0, H - 5.6], zoneR: [W - 2, 4.4], lobby: { x: -4.4, z: 24.2, yaw: -.28 }, ambient: 'rain', weather: 'rain', wind: .5, wcol: '#8b98aa', step: 'mud', lamps: k.lamps, dust: '#3a3026', creep: .8, smoke: .45, dull: 1, dark: 1, tufts: 120, water: [.41, 51], terrain: { ...FIR, c1: '#23251f', c2: '#1b1f1a' },
-    sky: { top: '#0d131d', low: '#343e4d', glow: '#8fa6c8', clouds: .6, over: 1 }, fog: ['#1f2731', 20, 120], light: { sky: '#6f86a8', ground: '#2c2620', hemi: 2.1, sun: '#a9c0e6', power: 1.7, dir: [-.4, .8, -.45] }, look: { gain: [.97, .99, 1.04], lift: [.003, .006, .012], sat: .92, con: 1.02, ex: 1.42 } };
+    sky: { top: '#0d131d', low: '#343e4d', glow: '#8fa6c8', clouds: .6, over: 1, photo: 'night', sat: .35, tint: [.9, .97, 1.1], show: 1.5 }, fog: ['#1f2731', 20, 120], light: { sky: '#6f86a8', ground: '#2c2620', hemi: 2.1, sun: '#a9c0e6', power: 1.7, dir: [-.4, .8, -.45] }, look: { gain: [.97, .99, 1.04], lift: [.003, .006, .012], sat: .92, con: 1.02, ex: 1.42 } };
 }
 
 /* ============ 5. The estate of the missions: see estate.js ============ */
@@ -336,7 +336,7 @@ function trench() {
   });
   for (let i = 0; i < 2600; i++) { const x = (r() * 2 - 1) * (W + 3), z = (r() * 2 - 1) * (H + 3), d = D(x, z); if (d < .16 || r() < .62 * Math.max(0, 1 - Math.abs(z) / 22)) continue; const S = .55 + r() * .8; r() < .82 ? k.prop('tuft', x, L.low(x, z, .16) - .02, z, { ry: r() * 6, s: S, sy: .7 + r() * .7, c: ['#a89a72', '#8d8460', '#b3a57e', '#7a7452'][i % 4] }) : k.prop('rock', x, L.low(x, z, .08) + .01, z, { ry: r() * 6, s: .04 + r() ** 3 * .18, c: '#8c8070' }); }
   return { id: 'trench', name: 'No Man\u2019s Land', desc: 'Two trench systems in deep mud and mist, under shell fire', half: H, wide: W, items: k.items, props: k.props, guns: k.guns, earth: { land: L, rooms, top: TOP, c: '#cdbda8' }, artillery: 1, mist: 1, zoneA: [0, 44.6], zoneR: [12, 2], lobby: { x: 6, z: 44.4, yaw: 1.57 }, ambient: 'wind', weather: null, wet: 1, wind: .5, step: 'mud', lamps: k.lamps, dust: '#4a3a2a', creep: 1.2, smoke: .6, dull: 1, tufts: 0, water: [.47, 19], terrain: { ...FIR, c1: '#5a4f3a', c2: '#454030', base: TOP - .25, trees: 260 },
-    sky: { top: '#747b80', low: '#c4beb2', glow: '#f2dcb8', clouds: .75, over: 1 }, fog: ['#b3ada2', 5, 64], light: { sky: '#cfd3d6', ground: '#6e5a45', hemi: 2.6, sun: '#ffe3bd', power: 2.6, dir: [-.55, .48, .62] }, look: { gain: [.99, .965, .915], lift: [.008, .008, .008], sat: .78, con: 1.05, ex: 1 } };
+    sky: { top: '#747b80', low: '#c4beb2', glow: '#f2dcb8', clouds: .75, over: 1, photo: 'wood', sat: .4, show: 1.7 }, fog: ['#b3ada2', 5, 64], light: { sky: '#cfd3d6', ground: '#6e5a45', hemi: 2.6, sun: '#ffe3bd', power: 2.6, dir: [-.55, .48, .62] }, look: { gain: [.99, .965, .915], lift: [.008, .008, .008], sat: .78, con: 1.05, ex: 1 } };
 }
 
 const build = { arena, maze, tower, night, trench, house }, done = {};
