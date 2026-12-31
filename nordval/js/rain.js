@@ -13,7 +13,7 @@ function dropTexture() {
   dropT = new T.DataTexture(d, N, N, T.RGBAFormat); dropT.wrapS = dropT.wrapT = T.RepeatWrapping; dropT.magFilter = T.LinearFilter; dropT.minFilter = T.LinearMipmapLinearFilter; dropT.generateMipmaps = true; dropT.anisotropy = 4; dropT.needsUpdate = true; return dropT;
 }
 /** x amount 0..1, y how far the water has run (m), z direction it runs in, w unused; colour of the light seen through a drop */
-export const RAIN = { tDrop: { value: null }, uRn: { value: new T.Vector4() }, uRc: { value: new T.Color() }, uCut: { value: 1e3 } };
+export const RAIN = { tDrop: { value: null }, uRn: { value: new T.Vector4() }, uRc: { value: new T.Color() }, uCut: { value: new T.Vector3(1e3, 0, 1) } };
 const GLSL = /* glsl */`uniform sampler2D tDrop; uniform vec4 uRn; uniform vec3 uRc;
 float rh(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
 /* one rivulet per column: a drop runs along a fixed crooked path and leaves a thinning trail. returns normal.xy, amount */
@@ -25,8 +25,8 @@ vec3 rivulet(vec2 p,float w,float len,float seed){ float cx=p.x/w,id=floor(cx),h
 export function wetShell(s, glass = false) {
   RAIN.tDrop.value ||= dropTexture(); Object.assign(s.uniforms, RAIN, { uLpV: LAMP.uLpV, uLpC: LAMP.uLpC });
   s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vRo,vRm;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvRo=position; vRm=normal;');
-  s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vRo,vRm; uniform mat3 normalMatrix; uniform vec3 uLpV,uLpC; uniform float uCut;\n' + GLSL).replace('#include <clearcoat_normal_fragment_maps>', /* glsl */`#include <clearcoat_normal_fragment_maps>
-    if(vRo.y>uCut) discard; /* seen from the driver's seat: the outer pillars give way to the cabin's own */
+  s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vRo,vRm; uniform mat3 normalMatrix; uniform vec3 uLpV,uLpC; uniform vec3 uCut;\n' + GLSL).replace('#include <clearcoat_normal_fragment_maps>', /* glsl */`#include <clearcoat_normal_fragment_maps>
+    if(vRo.y>uCut.x&&abs(vRo.x-uCut.y)<uCut.z) discard; /* seen from the driver's seat: the outer pillars give way to the cabin's own */
     float rM=0.,rE=0.,rS=0.,rI=0.; vec2 rN=vec2(0.); if(uRn.x>.01){ vec3 rn=normalize(vRm),ra=abs(rn); float rD=length(vViewPosition); if(rD<16.){ vec3 gX=dFdx(vRo),gY=dFdy(vRo); vec2 rp,rx,ry; vec3 A,B; if(ra.y>.62){ rp=vRo.xz; rx=gX.xz; ry=gY.xz; A=vec3(1.,0.,0.); B=vec3(0.,0.,1.); } else if(ra.x>ra.z){ rp=vRo.zy; rx=gX.zy; ry=gY.zy; A=vec3(0.,0.,1.); B=vec3(0.,1.,0.); } else { rp=vRo.xy; rx=gX.xy; ry=gY.xy; A=vec3(1.,0.,0.); B=vec3(0.,1.,0.); }
       float sc=${glass ? '2.7' : '2.25'}; vec4 dr=textureGrad(tDrop,rp*sc,rx*sc,ry*sc); float on=smoothstep(-.02,.02,uRn.x*1.02-dr.a)*step(.05,dr.a+dr.b); vec2 nn=(dr.rg-.502)*2.1*on; float am=dr.b*on;
       if(ra.y<.80){ vec3 r1=rivulet(rp,.052,.34,1.); vec3 r2=rivulet(rp+.031,.085,.52,5.); if(r2.z>r1.z) r1=r2; r1.z*=1.-smoothstep(7.,15.,rD); rS=r1.z*smoothstep(.55,.0,abs(r1.x+.25)); nn=mix(nn,r1.xy,r1.z); am=max(am,r1.z); }

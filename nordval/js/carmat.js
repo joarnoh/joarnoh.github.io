@@ -84,7 +84,7 @@ export function dressCar(gltf, o = {}) {
   const wheels = [], hubs = [];
   for (let i = 0; i < 4; i++) { // FL FR RL RR ; +X is left when facing +Z
     const f = i < 2, l = i % 2 === 0, hub = new T.Group(), spin = grp(part.wheel), cal = grp(part.caliper);
-    hub.position.set((l ? 1 : -1) * X.track, X.rw, f ? X.axF : X.axR);
+    const Z = f ? null : X.rear; hub.position.set((l ? 1 : -1) * (Z ? Z.track : X.track), Z ? Z.rw : X.rw, f ? X.axF : X.axR); if (Z) hub.scale.set(Z.w, Z.rw / X.rw, Z.rw / X.rw); /* wider or taller rear wheels */
     const o1 = new T.Group(); o1.add(spin); o1.rotation.y = l ? 0 : Math.PI; const o2 = new T.Group(); o2.add(cal); o2.rotation.y = l ? 0 : Math.PI; cal.rotation.x = (f ? Math.PI * .02 : Math.PI) * (1); 
     hub.add(o1, o2); root.add(hub); hubs.push(hub); wheels.push({ spin, dir: l ? 1 : -1 });
   }
