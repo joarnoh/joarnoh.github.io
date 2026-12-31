@@ -8,6 +8,7 @@ import { Solid, skin, smin, cap } from './solid.js';
 import { OUTFITS, SIZE, WEAPONS } from './config.js';
 import { worldGun, worldMag, holdOf } from './guns.js';
 import { Fall, TRAINED } from './fall.js';
+import { soldier, soldierGeo, soldierMat, liteSoldier } from './operator.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), len = Math.hypot;
 const TEAM = { '#2f78e6': ['#3b4a5f', '#303c4e', '#2f62ad'], '#e5432f': ['#684639', '#56392f', '#a8382a'] };
@@ -27,7 +28,7 @@ function heldHand(side, col, key, pose) {
 // light that the ground and the sky throw back onto people; set per map
 export const bounce = { lo: { value: new THREE.Color(.2, .17, .13) }, hi: { value: new THREE.Color(.2, .22, .25) } };
 const opms = []; let lite = false; // on Low the small folds, stitches and threads are only worked out close by
-export function liteOps(on) { if (lite === on) return; lite = on; for (const m of opms) { on ? m.defines.LITE = '' : delete m.defines.LITE; m.needsUpdate = true; } }
+export function liteOps(on) { liteSoldier(on); if (lite === on) return; lite = on; for (const m of opms) if (m) { on ? m.defines.LITE = '' : delete m.defines.LITE; m.needsUpdate = true; } }
 const OPM = (which = 0) => {
   if (opms[which]) return opms[which]; const m = opms[which] = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .9, metalness: 0 }); m.defines = { USE_UV: '' }; if (lite) m.defines.LITE = '';
   m.onBeforeCompile = s => {
@@ -70,7 +71,7 @@ const OPM = (which = 0) => {
 };
 
 function build(id, team, far) {
-  const key = id + team + (far ? '~' : ''); if (cache[key]) return cache[key]; const o = OUTFITS[id], T = TEAM[team];
+  const o = OUTFITS[id], T = TEAM[team]; if (soldier.ready && !o.plain) return soldierGeo(id, o, T, far); const key = id + team + (far ? '~' : ''); if (cache[key]) return cache[key];
   const S1 = rgb(T ? T[0] : o.shirt), S2 = rgb(T ? T[1] : o.shirt2), P1 = rgb(o.pants), P2 = rgb(o.pants2), SK = rgb(o.skin), VE = rgb(o.vest), GL = rgb(o.glove || '#26282b'), BT = rgb(o.boot || '#2a2622'), BA = rgb(T ? T[2] : o.accent);
   const out = { p: [], n: [], u: [], c: [], s: [], w: [], b: [], i: [] }; let kd = 0; const kind = v => { kd = v; }; // 0 cloth, 1 nylon gear, 2 skin, 3 leather, 4 hard plastic
   const push = (g, bone, flip, wf) => {
@@ -206,7 +207,7 @@ const X = V(), Y = V(), Z = V(), M = new THREE.Matrix4(), IDENT = [new THREE.Mat
 export class Character {
   constructor(outfit, team, weapon, skinId) {
     this.root = new THREE.Group(); this.root.rotation.order = 'YXZ'; this.bones = Array.from({ length: 13 }, () => new THREE.Bone());
-    this.root.scale.setScalar(SIZE.scale); this.near = build(outfit, team); this.far = build(outfit, team, true); const m = this.mesh = new THREE.SkinnedMesh(this.near, OPM()); m.frustumCulled = false; for (const b of this.bones) m.add(b); m.bind(new THREE.Skeleton(this.bones, BIND.map(b => new THREE.Matrix4().makeTranslation(-b[0], -b[1], -b[2]))), new THREE.Matrix4()); m.castShadow = true; m.receiveShadow = true; this.root.add(m);
+    this.root.scale.setScalar(SIZE.scale); this.near = build(outfit, team); this.far = build(outfit, team, true); this.mats = soldier.ready && !OUTFITS[outfit].plain ? soldierMat(outfit, OUTFITS[outfit], TEAM[team], bounce) : null; const m = this.mesh = new THREE.SkinnedMesh(this.near, this.mats ? this.mats[0] : OPM()); m.frustumCulled = false; for (const b of this.bones) m.add(b); m.bind(new THREE.Skeleton(this.bones, BIND.map(b => new THREE.Matrix4().makeTranslation(-b[0], -b[1], -b[2]))), new THREE.Matrix4()); m.castShadow = true; m.receiveShadow = true; this.root.add(m);
     this.glove = OUTFITS[outfit].glove || '#5d5040'; this.hR = new THREE.Mesh(undefined, OPM(1)); this.hL = new THREE.Mesh(undefined, OPM(1)); this.mag = new THREE.Mesh(undefined, undefined); for (const h of [this.hR, this.hL, this.mag]) { h.visible = false; h.receiveShadow = true; h.userData.keep = true; this.root.add(h); }
     this.skin = skinId; this.setGun(weapon); this.reset(); this.dead = null; this.lp = V(); this.phase = Math.random() * 6;
   }
@@ -217,7 +218,7 @@ export class Character {
   // out of sight: nothing is drawn or posed
   hide(on) { if (this.hid === on) return; this.hid = on; this.mesh.visible = this.gun.visible = !on; if (on) this.hL.visible = this.hR.visible = this.mag.visible = false; if (this.spot) this.spot.visible = !on && !this.live; }
   // simpler body beyond about twenty metres
-  detail(d) { const g = d > (this.live ? 16 : 9) - (this.mesh.geometry === this.far ? 2 : 0) ? this.far : this.near; if (this.mesh.geometry !== g) this.mesh.geometry = g; }
+  detail(d) { const g = d > (this.live ? 16 : 9) - (this.mesh.geometry === this.far ? 2 : 0) ? this.far : this.near; if (this.mesh.geometry !== g) { this.mesh.geometry = g; if (this.mats) this.mesh.material = this.mats[g === this.far ? 1 : 0]; } }
   dispose() { this.mesh.skeleton.dispose(); }
   shot() { this.kick = 1; this.shotAt = this.age || 0; }
   // world position of the barrel, or the given fallback when not posed
