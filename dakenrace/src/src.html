@@ -301,7 +301,7 @@ function step(dt){const c=WD[w];G.t+=dt;for(const k of['inv','sl','buf','sc','ac
  const ln=cl(Math.round(G.x/LW+1),0,2),gap=G.gaps[ln].find(q=>G.D>q[0]+.4&&G.D<q[1]-.25);
  if(G.fly>0){G.fly-=dt;G.y+=(5.1-G.y)*Math.min(1,dt*4);G.vy=0;G.sl=0;G.f=0;if(G.fly<=0){G.fly=0;G.inv=2;G.vy=0}}
  else{let f=G.fall?0:vloer(ln);if(f<0){const p=G.plat.find(p=>p.l===ln&&G.D>=p.a&&G.D<=p.b);if(G.D-p.a<2.2)hurt('Tegen de voorkant van een serre.');G.y=f=HP;G.vy=0}
-  if(f>=HP-.01&&G.f<HP-.01&&!G.over)meet('top',1);if(f<G.f-.3&&G.y-G.f<=.02)G.vy=0;else if(G.y-G.f<=.02&&G.vy<=0)G.y=f;G.f=f;
+  if(f>=HP-.01&&G.f<HP-.01&&!G.over)meet('top',1);if(f<G.f-.3&&G.y-G.f<=.02)G.vy=0;else if(G.y-G.f<=.02&&G.vy<=0&&!G.fall&&!(gap&&f<=0))G.y=f;G.f=f;
  const gl=hold&&sv.cape&&sv.wc&&!G.demo&&G.vy<0&&!G.sb;
  if(G.sw&&(G.D>=G.sw||G.y<=f+.02)){G.sw=0;if(G.y>f+.02){G.vy=-15;G.sb=1}else slide()}
  if(G.y>f+.02||G.vy>0||gap||G.fall){G.vy-=(w===1?17:26)*dt;if(gl&&!G.fall)G.vy=Math.max(G.vy,-1.7);G.y+=G.vy*dt;
