@@ -13,7 +13,16 @@ let SRC = null;
 export class Audio {
   constructor() { this.ok = false; this.vol = .8; this.mus = .35; this.dk = false; }
   async start() {
-    if (this.ctx) { if (this.ctx.state !== 'running') this.ctx.resume().catch(() => { }); return; } const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; let c; try { c = this.ctx = new AC({ latencyHint: 'interactive' }); } catch { return; } c.resume().catch(() => { }); await this.build(c); this.music();
+    this.loud(); if (this.ctx) { if (this.ctx.state !== 'running') this.wake(); return; } const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; let c; try { c = this.ctx = new AC({ latencyHint: 'interactive' }); } catch { return; } c.resume().catch(() => { }); await this.build(c); this.music();
+  }
+  /** an iPhone silences web audio with its ring switch, but not media: tell it that this is playback (iOS 17), or keep a silent track running (older) */
+  loud() {
+    try { if (navigator.audioSession) { if (navigator.audioSession.type !== 'playback') navigator.audioSession.type = 'playback'; return; } } catch { } if (!/iP(hone|ad|od)/.test(navigator.userAgent) && !(navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform))) return;
+    if (!this.hush) { const n = 8000, b = new DataView(new ArrayBuffer(44 + n)), w = (o, t) => { for (let i = 0; i < t.length; i++) b.setUint8(o + i, t.charCodeAt(i)); }; w(0, 'RIFF'); b.setUint32(4, 36 + n, true); w(8, 'WAVEfmt '); b.setUint32(16, 16, true); b.setUint16(20, 1, true); b.setUint16(22, 1, true); b.setUint32(24, 8000, true); b.setUint32(28, 8000, true); b.setUint16(32, 1, true); b.setUint16(34, 8, true); w(36, 'data'); b.setUint32(40, n, true); for (let i = 44; i < 44 + n; i++) b.setUint8(i, 128); const a = this.hush = document.createElement('audio'); a.src = URL.createObjectURL(new Blob([b.buffer], { type: 'audio/wav' })); a.loop = true; a.setAttribute('playsinline', ''); a.setAttribute('x-webkit-airplay', 'deny'); }
+    if (this.hush.paused) this.hush.play().catch(() => { });
+  }
+  /** a film, a phone call or Siri pauses the sound of the game: start it again at the first chance */
+  wake() { const c = this.ctx; if (!c || c.state === 'running' || document.hidden || c.state === 'closed') return; c.resume().catch(() => { });
   }
   async build(c) {
     this.ctx = c;
@@ -87,5 +96,5 @@ export class Audio {
   music() { // slow generative night-drive score
     const c = this.ctx, bus = c.createBiquadFilter(); bus.type = 'lowpass'; bus.frequency.value = 1500; const dl = c.createDelay(1); dl.delayTime.value = .42; const fb = c.createGain(); fb.gain.value = .38; bus.connect(this.musG); bus.connect(dl).connect(fb).connect(dl); fb.connect(this.musG); const CH = [[45, 52, 57, 60, 64], [41, 48, 57, 60, 65], [48, 55, 60, 64, 67], [43, 50, 59, 62, 67], [45, 52, 57, 60, 64], [38, 50, 57, 62, 65], [41, 53, 57, 60, 64], [40, 52, 56, 59, 64]], hz = m => 440 * 2 ** ((m - 69) / 12); let bar = 0, next = c.currentTime + .3; const note = (m, t, d, g, ty, det = 0) => { const o = c.createOscillator(), v = c.createGain(); o.type = ty; o.frequency.value = hz(m); o.detune.value = det; v.gain.setValueAtTime(0, t); v.gain.linearRampToValueAtTime(g, t + Math.min(d * .3, .7)); v.gain.linearRampToValueAtTime(0, t + d); o.connect(v).connect(bus); o.start(t); o.stop(t + d + .05); };
     const sched = () => { if (this.mus > .01 && c.state === 'running') while (next < c.currentTime + 1.2) { const ch = CH[(bar >> 1) % CH.length], B = 60 / 92; if (bar % 2 === 0) { for (const m of ch.slice(1)) { note(m, next, B * 8.4, .028, 'sawtooth', -6); note(m, next, B * 8.4, .028, 'sawtooth', 7); } note(ch[0] - 12, next, B * 7.8, .10, 'triangle'); } for (let k = 0; k < 8; k++) if (Math.random() < .55) note(ch[1 + (k * 3 + bar) % 4] + 12, next + k * B / 2, B * .8, .026, 'triangle'); next += B * 4; bar++; } else next = c.currentTime + .3; }; this.mt = setInterval(sched, 400); }
-  suspend(b) { if (!this.ctx) return; b ? this.ctx.suspend() : this.ctx.resume(); }
+  suspend(b) { if (!this.ctx) return; if (b) { this.ctx.suspend(); this.hush?.pause(); } else this.wake(); }
 }
