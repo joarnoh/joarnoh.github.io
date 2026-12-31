@@ -2,6 +2,7 @@
 import * as THREE from '../lib/three.module.min.js';
 import { rgb } from './geom.js';
 import { skin, smin, cap } from './solid.js';
+import { foreGeo, foreMats } from './arms.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), sst = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 // hand frame: wrist at the origin, fingers to -z, palm to -y, thumb to -x (right hand; the left one is mirrored)
@@ -61,19 +62,6 @@ function tinted(col) { // same shape, own colours
   const B = handGeo(), g = new THREE.BufferGeometry(); for (const k of ['position', 'normal', 'uv', 'skinIndex', 'skinWeight']) g.setAttribute(k, B.g.attributes[k]); g.setIndex(B.g.index);
   const C = [rgb(col), rgb('#2a2826'), rgb('#17181a'), rgb('#b9ad94')], c = new Float32Array(B.mask.length / 2 * 3); for (let i = 0; i < B.mask.length; i += 2) { const q = C[B.mask[i]], a = B.mask[i + 1], n = .9 + .1 * Math.sin(i * 12.9898); for (let k = 0; k < 3; k++) c[i / 2 * 3 + k] = q[k] * a * n; } g.setAttribute('color', new THREE.BufferAttribute(c, 3)); return g;
 }
-const sleeves = {};
-function sleeve(col, band) { // from the wrist (origin) backwards along +z
-  const key = col + band; if (sleeves[key]) return sleeves[key]; const L = rgb(col), S = band ? rgb(band) : L.map(v => v * .8), p = [], u = [], c = [], ix = [], nu = 44, nv = 96, len = .58;
-  const nz = (a, b, c) => Math.sin(a * 1.7 + Math.sin(b * 1.3 + c) * 1.8) * Math.cos(b * 1.9 + Math.sin(a * 2.1 - c) * 1.5), DK = L.map((v, i) => v * [.42, .44, .40][i]), LI = L.map((v, i) => v * 1.22 + [.020, .017, .010][i]);
-  // three tones of printed cloth; the pattern runs all the way round without a seam
-  const PR = (t, q) => { const x = Math.cos(q) * 2.1, y = Math.sin(q) * 2.1, a = nz(x + t * 19, y - t * 13, 1.3), b = nz(x * 1.3 - t * 27, y * 1.3 + t * 21, 4.2); return a > .22 ? DK : b > .38 ? LI : L; };
-  const R = (t, q) => .0315 + t * .034 + (t < .024 ? -.0035 * (1 - t / .024) : 0) + (t > .048 ? 1 : 0) * sst(.048, .09, t) * (.0036 * Math.sin(t * 75 + Math.sin(q * 2 + t * 9) * 1.9) * (.35 + .65 * Math.sin(q + t * 6) ** 2) * (1 - t * .4) + .0015 * Math.sin(q * 3 + t * 31) + .0011 * Math.sin(q * 5 - t * 47)) + (t > .038 && t < .047 ? -.0014 : 0);
-  for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const t = j / nv, q = i / nu * 6.2832, r = R(t, q), k = Math.max(.4, Math.min(1.12, 1 + (r - .0315 - t * .034) * 90)), z = t > .012 && t < .026 ? S : PR(t, q); p.push(Math.cos(q) * r * 1.06, Math.sin(q) * r * .96, .004 + t * len); u.push(i / nu * 2.4, t * 4); c.push(z[0] * k, z[1] * k, z[2] * k); if (j < nv && i < nu) { const o = j * (nu + 1) + i; ix.push(o, o + 1, o + nu + 2, o, o + nu + 2, o + nu + 1); } }
-  // folded edge at the front so that you never look into an open tube
-  const o0 = p.length / 3; for (let i = 0; i <= nu; i++) { const q = i / nu * 6.2832; p.push(Math.cos(q) * .021, Math.sin(q) * .019, .010); u.push(i / nu * 2.4, .1); c.push(L[0] * .25, L[1] * .25, L[2] * .25); if (i < nu) ix.push(o0 + i, o0 + i + 1, i + 1, o0 + i, i + 1, i); }
-  const g = new THREE.BufferGeometry(); for (const [k, a, w] of [['position', p, 3], ['uv', u, 2], ['color', c, 3]]) g.setAttribute(k, new THREE.Float32BufferAttribute(a, w)); g.setIndex(ix); g.computeVertexNormals(); const N = g.attributes.normal; for (let j = 0; j <= nv; j++) { const a = j * (nu + 1), b = a + nu, x = N.getX(a) + N.getX(b), y = N.getY(a) + N.getY(b), z = N.getZ(a) + N.getZ(b), l = Math.hypot(x, y, z) || 1; N.setXYZ(a, x / l, y / l, z / l); N.setXYZ(b, x / l, y / l, z / l); }
-  return sleeves[key] = g;
-}
 
 // the same hand with fewer points, bent once and for all around a grip: for the operators in the field
 let soft_ = null; // the coarse hand is made once
@@ -89,10 +77,10 @@ export class Hand {
     for (let i = 0; i < 5; i++) { const D = i < 4 ? F[i] : TH; for (let k = 0; k < 3; k++) { const b = new THREE.Bone(); if (k) { b.position.set(0, 0, -D.l[k - 1]); B[B.length - 1].add(b); } else { b.position.set(...D.o); B[0].add(b); } B.push(b); } }
     this.set([0, .10, .06, .04, 0, .10, .06, .04, 0, .10, .06, .04, 0, .10, .06, .04, 0, 0, 0, .04, .04]); this.arm = new THREE.Group(); this.mesh = null; this.sk = null;
   }
-  dress(leather, wool, glove, shirt, band) {
-    const g = tinted(glove); if (this.mesh) { this.mesh.geometry.dispose(); this.mesh.geometry = g; this.fore.geometry = sleeve(shirt, band); return; }
+  dress(leather, wool, glove, shirt, band, skin = '#c08a68', roll = false) {
+    const g = tinted(glove), side = this.s < 0 ? 'left' : 'right', fg = foreGeo(side, shirt, band, glove, roll), fm = foreMats(wool, skin); if (this.mesh) { this.mesh.geometry.dispose(); this.mesh.geometry = g; this.fore.geometry = fg; this.fore.material = fm; return; }
     this.mesh = new THREE.SkinnedMesh(g, leather); this.mesh.add(this.bones[0]); this.root.add(this.mesh); this.root.position.set(0, 0, 0); this.root.quaternion.identity(); const sx = this.root.scale.x, pa = this.root.parent; if (pa) pa.remove(this.root); this.root.scale.x = 1; this.root.updateMatrixWorld(true); this.sk = new THREE.Skeleton(this.bones); this.mesh.bind(this.sk, new THREE.Matrix4()); this.root.scale.x = sx; pa?.add(this.root);
-    this.fore = new THREE.Mesh(sleeve(shirt, band), wool); this.arm.add(this.fore); for (const m of [this.mesh, this.fore]) { m.castShadow = m.receiveShadow = true; m.frustumCulled = false; }
+    this.fore = new THREE.Mesh(fg, fm); this.arm.add(this.fore); for (const m of [this.mesh, this.fore]) { m.castShadow = m.receiveShadow = true; m.frustumCulled = false; }
   }
   set(a) {
     this.pose = a; const B = this.bones; for (let i = 0; i < 4; i++) { const o = i * 4; B[1 + i * 3].quaternion.setFromAxisAngle(EY, F[i].fan + a[o]).multiply(qb.setFromAxisAngle(EX, -a[o + 1])); B[2 + i * 3].quaternion.setFromAxisAngle(EX, -a[o + 2]); B[3 + i * 3].quaternion.setFromAxisAngle(EX, -a[o + 3]); }

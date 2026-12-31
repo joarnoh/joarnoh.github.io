@@ -13,12 +13,12 @@ function noise(n, cells, oct = 4) {
   return out.map(v => v / sum);
 }
 // hoogte (grijs canvas) naar normaalkaart
-function normalFrom(h, k) {
+export function normalFrom(h, k) {
   const n = h.width, d = h.getContext('2d').getImageData(0, 0, n, n).data, N = new Uint8Array(n * n * 4), at = (x, y) => d[((y + n) % n * n + (x + n) % n) * 4];
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const dx = (at(x + 1, y) - at(x - 1, y)) * k, dy = (at(x, y - 1) - at(x, y + 1)) * k, l = Math.hypot(dx, dy, 128), o = ((n - 1 - y) * n + x) * 4; N[o] = 128 - dx / l * 127; N[o + 1] = 128 - dy / l * 127; N[o + 2] = 128 / l * 127 + 128; N[o + 3] = 255; }
   const t = new THREE.DataTexture(N, n, n); t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; return wrap(t);
 }
-function wrap(t) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = detail.tex === 'low' ? 2 : detail.tex === 'high' ? 16 : detail.sharp ? 12 : detail.calm ? 3 : 6; t.needsUpdate = true; return t; }
+export function wrap(t) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = detail.tex === 'low' ? 2 : detail.tex === 'high' ? 16 : detail.sharp ? 12 : detail.calm ? 3 : 6; t.needsUpdate = true; return t; }
 // teken op kleur- en hoogtecanvas tegelijk, ook over de rand zodat de tegel naadloos is
 function pair(n, fn) { const a = canvas(n), b = canvas(n), g = a.getContext('2d', { willReadFrequently: true }), h = b.getContext('2d', { willReadFrequently: true }); fn(g, h, n); return [a, b]; }
 function tint(g, n, N, lo, hi) { const im = g.getImageData(0, 0, n, n), d = im.data; for (let i = 0; i < n * n; i++) { const k = lo + (hi - lo) * N[i]; d[i * 4] *= k; d[i * 4 + 1] *= k; d[i * 4 + 2] *= k; } g.putImageData(im, 0, 0); }

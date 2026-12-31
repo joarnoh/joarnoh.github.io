@@ -178,8 +178,8 @@ export class Emplacement {
     this.cov.rotation.x = -RL.cover(t); this.lidG.rotation.z = RL.lid(t); this.box.visible = RL.can(t, CAN); this.seatCan(CAN.x, CAN.y, CAN.z, CAN.r); this.hdl.position.z = RL.back(t); this.links();
   }
   // both hands with sleeves; they hold the spades, and do the work while a belt goes in
-  hands(col, shirt, band) {
-    const k = col + shirt + band; if (!this.hR) { this.hR = new Hand('right'); this.hL = new Hand('left'); this.pR = []; this.pL = []; } if (this.hk !== k) { this.hk = k; if (!skinM) { const [w, l] = cloth(), m = (o, r) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: r, normalMap: o.normalMap, normalScale: o.normalScale.clone() }); skinM = [m(l, .8), m(w, .95)]; } for (const h of [this.hR, this.hL]) { h.dress(skinM[0], skinM[1], col, shirt, band); for (const q of [h.mesh, h.fore]) q.userData.keep = true; this.tilt.add(h.root, h.arm); } } this.show = true; this.grip();
+  hands(col, shirt, band, skin, roll) {
+    const k = [col, shirt, band, skin, roll].join(); if (!this.hR) { this.hR = new Hand('right'); this.hL = new Hand('left'); this.pR = []; this.pL = []; } if (this.hk !== k) { this.hk = k; if (!skinM) { const [w, l] = cloth(), m = (o, r) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: r, normalMap: o.normalMap, normalScale: o.normalScale.clone() }); skinM = [m(l, .8), m(w, .95)]; } for (const h of [this.hR, this.hL]) { h.dress(skinM[0], skinM[1], col, shirt, band, skin, roll); for (const q of [h.mesh, h.fore]) q.userData.keep = true; this.tilt.add(h.root, h.arm); } } this.show = true; this.grip();
   }
   noHands() { this.show = false; if (this.hR) for (const h of [this.hR, this.hL]) h.root.visible = h.arm.visible = false; }
   // where a point goes that is fixed to a moving part

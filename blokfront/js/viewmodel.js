@@ -5,6 +5,7 @@ import { OUTFITS, WEAPONS } from './config.js';
 import { gearGeo, gearMat } from './gear.js';
 import { gunGeo, gunMats, cloth, allMats, environment, reticle, shade, wetGun, fixedMats, plainMats, paintGun, beltAt, PITCH, LINKS, beltLen } from './guns.js';
 import { tune, pickOf, SLOTS } from './parts.js';
+import { armMats } from './arms.js';
 import { Hand, OPEN, grasp, solidOf, lerpPose } from './hands.js';
 import { HOLDS } from './holds.js';
 import { label } from './emplace.js';
@@ -62,7 +63,7 @@ export class ViewModel {
   outfit(id, team) {
     const o = { ...OUTFITS[id] }, v = team || o.accent; if (team) o.shirt = '#424a34';
     const [wool, leather] = cloth();
-    for (const h of [this.hR, this.hL, this.hF]) { h.dress(leather, wool, OUTFITS[id].glove || '#6b5638', o.shirt, v); }
+    for (const h of [this.hR, this.hL, this.hF]) { h.dress(leather, wool, OUTFITS[id].glove || '#6b5638', o.shirt, v, o.skin, !!o.roll); }
   }
   // now = straight away (spawn); otherwise the old weapon is put away first
   gun(id, skin, now) {
@@ -217,7 +218,7 @@ const fit = this.fit?.(id) || {}, G = this.G = gunGeo(id, skin, fit.sight, fit.l
     this.glow.intensity = fk * this.flS * 1.9; if (this.glow.intensity) { this.glow.position.set(...this.def.muzzle); this.glow.position.x -= .05; this.glow.position.y += .085; this.glow.position.z += .03; this.glow.position.applyQuaternion(this.g.quaternion).add(this.g.position); }
     for (const m of this.smoke) if (m.visible) { m.t += dt; const k = m.t / m.l; if (k >= 1) { m.visible = false; continue; } m.position.addScaledVector(m.v, dt); m.v.multiplyScalar(1 - dt * 3); m.v.y += dt * .1; m.scale.setScalar(.035 + k * .13); m.material.color.setScalar(((this.dull || 1) < .3 ? .16 : (this.dull || 1) < 1 ? .62 : .8) + this.glow.intensity * .25); m.material.opacity = .24 * (1 - k) ** 1.5; }
     const vis = this.def.holo ? clamp((this.ads - .55) * 2.4) : 0; this.ret.visible = vis > 0 && !busy; this.ret.material.opacity = vis; this.ret.position.set(0, 0, -.3);
-    this.lit = damp(this.lit, s.lit ? 1 : .22, 7, dt); const dull = this.dull || 1; this.sun.intensity = 3.4 * this.lit * dull; this.hemi.intensity = (.35 + .35 * this.lit) * (dull < .3 ? .55 : 1); this.fill.intensity = (.5 + this.lit) * (dull < .3 ? .45 : 1); for (const m of allMats()) m.envMapIntensity = (.5 + .6 * this.lit) * (dull < .3 ? .30 : dull < 1 ? .72 : 1);
+    this.lit = damp(this.lit, s.lit ? 1 : .22, 7, dt); const dull = this.dull || 1; this.sun.intensity = 3.4 * this.lit * dull; this.hemi.intensity = (.35 + .35 * this.lit) * (dull < .3 ? .55 : 1); this.fill.intensity = (.5 + this.lit) * (dull < .3 ? .45 : 1); for (const m of [...allMats(), ...armMats()]) m.envMapIntensity = (.5 + .6 * this.lit) * (dull < .3 ? .30 : dull < 1 ? .72 : 1);
     this.hide = !!this.def.zoom && this.ads > .82; this.g.visible = !this.hide; this.g.updateMatrixWorld(true); shade(this.G, this.g.matrixWorld);
     for (const c of this.shells) if (c.visible) { c.t += dt; c.v.y -= 5.6 * dt; c.position.addScaledVector(c.v, dt); c.rotation.x += c.w.x * dt; c.rotation.y += c.w.y * dt; c.rotation.z += c.w.z * dt; if (c.t > .8) c.visible = false; }
   }
