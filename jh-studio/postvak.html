@@ -15,7 +15,8 @@
 <style>
 .tekstblad main{max-width:calc(880px + 2*var(--g));padding-top:104px}.tekstblad h1{margin-bottom:12px}
 #in,#code{display:grid;gap:18px;max-width:440px;margin-top:30px}#in label,.cijfers{font-weight:650;display:grid;gap:8px}#in input,.cijfers input{min-height:58px;padding:0 18px;font-size:18px;border-radius:16px;border:2px solid transparent;background:rgba(255,255,255,.13)}#in input:focus,.cijfers input:focus{outline:0;border-color:#fff}
-#in[hidden],#code[hidden],#aan[hidden],#nood[hidden],#balk[hidden],#lijst[hidden]{display:none}
+#in[hidden],#code[hidden],#aan[hidden],#nood[hidden],#balk[hidden],#lijst[hidden],#feedback[hidden]{display:none}
+#feedback{margin-top:56px;display:grid;gap:16px}#feedback>h2{margin:0;font-size:clamp(24px,3vw,32px)}#feedback>p{margin:0}#feedback article{background:rgba(255,255,255,.09);border-radius:26px;padding:20px clamp(20px,3vw,32px);display:grid;gap:8px}#feedback .kop{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 20px;align-items:baseline}#feedback time{color:#c3c7cf;font-size:16px}#feedback .idee{white-space:pre-wrap;overflow-wrap:anywhere;margin:0}#feedback .weg{justify-self:start}
 .cijfers input{font-size:28px;font-weight:650;letter-spacing:.22em;font-variant-numeric:tabular-nums}.cijfers.lang input{font-size:20px;letter-spacing:.08em;text-transform:uppercase}#code .knop,#aan .knop{justify-self:start}
 #aan{margin-top:34px;display:grid;gap:34px;max-width:640px}#aan h2,#nood h2{margin:0 0 10px;font-size:clamp(24px,3vw,32px)}#aan p,#nood p{max-width:52ch}#aan form{display:grid;gap:18px;max-width:440px}
 #qr{width:min(236px,60vw);padding:16px;border-radius:22px;background:#fff;margin-top:18px}#qr svg{display:block;width:100%;height:auto}.rijtje{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;margin-top:18px}
@@ -45,8 +46,9 @@
 <section id="nood" hidden><h2>Bewaar deze acht noodcodes</h2><p>Ben je je telefoon kwijt, dan open je het postvak met een van deze codes. Elke code werkt één keer. Je ziet ze alleen nu, dus bewaar ze ergens anders dan op je telefoon.</p><ul id="codes"></ul><div class="rijtje"><button class="knop wit" type="button" id="nkopieer">Kopieer de codes</button><button class="knop wit" type="button" id="nbestand">Bewaar als bestand</button></div><div class="rijtje"><button class="knop" type="button" id="nklaar">Ik heb ze bewaard</button></div></section>
 <div id="balk" hidden><strong id="aantal"></strong><button type="button" id="ververs">Ververs</button><button type="button" id="telefoon">Andere telefoon</button><button type="button" id="uit">Log uit</button></div>
 <div id="lijst"></div>
+<section id="feedback" hidden><h2>Feedback op Dakenrace</h2><p id="fbstand"></p><div id="fblijst" style="display:grid;gap:16px"></div></section>
 </main>
 <script src="supabase.js"></script>
-<script src="postvak.js?v=4"></script>
+<script src="postvak.js?v=5"></script>
 </body>
 </html>

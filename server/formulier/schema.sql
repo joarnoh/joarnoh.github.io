@@ -285,3 +285,52 @@ revoke all on function public.jh_aanvraag_opslaan(text, jsonb, text), public.jh_
 grant execute on function public.jh_aanvraag_opslaan(text, jsonb, text), public.jh_opruimen(text) to anon;
 grant execute on function public.jh_postvak_stand(), public.jh_postvak_sleutel(), public.jh_postvak_aanzetten(text), public.jh_postvak_openen(text), public.jh_postvak_sluiten(),
   public.jh_aanvragen_lezen(), public.jh_aanvraag_status(uuid, text), public.jh_aanvraag_verwijderen(uuid) to authenticated;
+
+/* ───── Feedback op Dakenrace: iedereen mag insturen, alleen de eigenaar leest (in het postvak) ───── */
+create table if not exists jh.spel_feedback (
+  id uuid primary key default gen_random_uuid(),
+  ontvangen timestamptz not null default now(),
+  spel text not null check (char_length(spel) <= 40),
+  hartjes smallint not null check (hartjes between 0 and 5),
+  tekst text not null default '' check (char_length(tekst) <= 1000),
+  wereld text not null default '' check (char_length(wereld) <= 40),
+  check (hartjes > 0 or tekst <> '')
+);
+alter table jh.spel_feedback enable row level security;
+revoke all on jh.spel_feedback from public, anon, authenticated;
+create index if not exists spel_feedback_ontvangen_idx on jh.spel_feedback (ontvangen desc);
+
+create or replace function public.spel_feedback_sturen(p_hartjes int, p_tekst text, p_wereld text default '') returns boolean
+language plpgsql security definer set search_path = '' as $$
+begin
+  -- rem tegen misbruik: hooguit 60 berichten per uur en 5000 in totaal
+  perform pg_advisory_xact_lock(7302611);
+  delete from jh.spel_feedback where ontvangen < now() - interval '12 months';
+  if (select count(*) from jh.spel_feedback where ontvangen > now() - interval '1 hour') >= 60
+     or (select count(*) from jh.spel_feedback) >= 5000 then
+    raise exception 'Er komt nu te veel feedback binnen.' using errcode = 'JH429';
+  end if;
+  insert into jh.spel_feedback (spel, hartjes, tekst, wereld)
+  values ('Dakenrace', coalesce(p_hartjes, 0), left(btrim(coalesce(p_tekst, '')), 1000), left(coalesce(p_wereld, ''), 40));
+  return true;
+end $$;
+
+create or replace function public.jh_feedback_lezen() returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  perform jh.eis_eigenaar();
+  return coalesce((select jsonb_agg(to_jsonb(f) order by f.ontvangen desc)
+    from (select * from jh.spel_feedback order by ontvangen desc limit 500) f), '[]'::jsonb);
+end $$;
+
+create or replace function public.jh_feedback_verwijderen(p_id uuid) returns boolean
+language plpgsql security definer set search_path = '' as $$
+begin
+  perform jh.eis_eigenaar();
+  delete from jh.spel_feedback where id = p_id;
+  return found;
+end $$;
+
+revoke all on function public.spel_feedback_sturen(int, text, text), public.jh_feedback_lezen(), public.jh_feedback_verwijderen(uuid) from public, anon, authenticated;
+grant execute on function public.spel_feedback_sturen(int, text, text) to anon, authenticated;
+grant execute on function public.jh_feedback_lezen(), public.jh_feedback_verwijderen(uuid) to authenticated;

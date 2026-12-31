@@ -15,7 +15,7 @@ Open `index.html` in een browser. Het lettertype komt van internet, Three.js (MI
 
 ## Feedback
 
-Op de Claude-pagina van het spel wordt feedback opgeslagen voor de maker. Buiten Claude wordt de tekst gekopieerd, zodat de speler hem zelf kan sturen.
+Feedback van de website komt in Supabase (`jh.spel_feedback`) en is te lezen in het postvak van JH Studio. Lukt versturen niet, dan wordt de tekst gekopieerd.
 
 ## Aanpassen
 
