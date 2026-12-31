@@ -208,9 +208,11 @@ const SG=[{b:[45,45,41,43],m:[69,0,72,74,76,0,74,72,69,0,67,69,0,64,0,0,69,0,72,
 let nt=0,ns=0;function music(){if(!ac||!G||G.demo||mode!=='play')return;if(nt<ac.currentTime)nt=ac.currentTime+.05;const s=SG[w],q=G.vos?.105:.118,hz=n=>440*2**((n-69)/12);while(nt<ac.currentTime+.18){const i=ns%32,b=s.b[(ns>>3)%4];if(i%2===0)ton(hz(b-(i%4?0:0)+(i%8===6?7:0)),nt,q*1.7,'triangle',.17);if(s.m[i])ton(hz(s.m[i]),nt,q*1.5,'square',.03);if(ns%64>31&&i%2)ton(hz(b+24+[0,3,7,12][(i>>1)%4]),nt,q*.8,'square',.014);if(i%8===0)ton(130,nt,.12,'sine',.25,42);if(i%8===4)noi(nt,.1,.07,1400);if(i%2)noi(nt,.03,.022,6500);ns++;nt+=q}}
 /* ---- besturing ---- */
 let mode='title',hold=0;
-function act(a){if(!G||G.over)return;if(!G.demo&&mode!=='play')return;if(a==='l'||a==='r'){const n=cl(G.l+(a==='l'?-1:1),0,2);if(n!==G.l){if(dicht(n)){if(!(G.bx>0)){G.bx=.3;G.x+=(n-G.l)*.35;fx('bots');G.hurt=.3}return}G.l=n;fx('lane');if(w===0&&!G.demo){G.shake+=G.sc>0?30:13;G.sc=.55}}}
+function act(a){if(!G||G.over||G.fall)return;if(!G.demo&&mode!=='play')return;if(a==='l'||a==='r'){const n=cl(G.l+(a==='l'?-1:1),0,2);if(n!==G.l){if(dicht(n)){if(!(G.bx>0)){G.bx=.3;G.x+=(n-G.l)*.35;fx('bots');G.hurt=.3}return}G.l=n;fx('lane');if(w===0&&!G.demo){G.shake+=G.sc>0?30:13;G.sc=.55}}}
  else if(a==='u'){if(G.fly>0)return;if(G.y-G.f<=0.02&&!G.fall){jump()}else if(sv.boots&&sv.wb&&!G.dj&&!G.fall&&!G.demo){G.dj=1;G.vy=w===1?7:8;G.sl=0;fx('jump');puff(G.x,G.y,0,0xffe08a,6)}else G.buf=.16}
- else if(a==='d'){if(G.fly>0)return;if(G.y-G.f>0.02){G.vy=-15;G.sb=1}else slide()}}
+ else if(a==='d'){if(G.fly>0)return;if(G.y-G.f>0.02){const e=halen();if(e)G.sw=e-.3;else{G.vy=-15;G.sb=1}}else slide()}}
+/* bukken in de lucht: haalt deze sprong de overkant van een gat, dan duikt Noor pas als ze eroverheen is */
+function halen(){const z=w===1?17:26,t=(G.vy+Math.sqrt(G.vy*G.vy+2*z*Math.max(0,G.y)))/z,L=G.D+G.v*t,q=G.gaps[G.l].find(q=>q[1]-.3>G.D&&q[0]<L);return q&&L>=q[1]-.25?q[1]:0}
 /* staat er in dat baantje een serre naast je? */
 function dicht(l){if(G.fly>0||G.y>=HP-.55)return false;return G.plat.some(p=>p.l===l&&G.D+.4>p.a+p.r*.6&&G.D-.2<p.b)}
 function vloer(l){const p=G.plat.find(p=>p.l===l&&G.D>=p.a&&G.D<=p.b);if(!p)return 0;if(p.r&&G.D<p.a+p.r)return HP*(G.D-p.a)/p.r;return G.y>=HP-.55||G.f>=HP-.55?HP:-1}
@@ -220,7 +222,7 @@ function toast(t){if(G.demo)return;$('toast').textContent=t;G.toast=2.6}
 const MT=[['rolls',n=>100+60*n,n=>`Pak ${n} klosjes`],['jump',n=>25+12*n,n=>`Spring ${n} keer`],['m',n=>1000+600*n,n=>`Ren ${nl(n)} meter`],['slide',n=>15+8*n,n=>`Glij ${n} keer`],['pow',n=>3+2*n,n=>`Pak ${n} power-ups`],['top',n=>4+3*n,n=>`Klim ${n} keer op een serre`],['board',n=>1+n,n=>`Gebruik ${n} ${n===1?'skateboard':'skateboards'}`],['kar',n=>6+5*n,n=>`Ontwijk ${n} kabelkarren`]];
 const set3=()=>[0,1,2].map(i=>{const j=sv.mi.k*3+i,t=MT[j%8],d=t[1](Math.floor(j/8));return{t:t[0],d,s:t[2](d)}}),keer=()=>Math.min(20,1+sv.mi.k);
 let m3=set3();function meet(t,n){if(!G||G.demo||auto===2)return;m3.forEach((m,i)=>{if(m.t!==t||sv.mi.p[i]>=m.d)return;sv.mi.p[i]=Math.min(m.d,sv.mi.p[i]+n);if(sv.mi.p[i]>=m.d){fx('bolt');toast('Missie klaar: '+m.s);if(m3.every((q,j)=>sv.mi.p[j]>=q.d)){sv.mi={k:sv.mi.k+1,p:[0,0,0]};m3=set3();toast(`Alle missies klaar! Je score telt nu x${keer()}`)}save()}})}
-function jump(){meet('jump',1);G.vy=w===1?8.7:9.2;G.y=G.f+.03;G.sl=0;G.dj=0;fx('jump');puff(G.x,G.f,.1,w===2?0xffffff:0xd8b898,4,1)}
+function jump(){G.sw=0;meet('jump',1);G.vy=w===1?8.7:9.2;G.y=G.f+.03;G.sl=0;G.dj=0;fx('jump');puff(G.x,G.f,.1,w===2?0xffffff:0xd8b898,4,1)}
 function slide(){if(G.sl<=.1){fx('slide');meet('slide',1)}G.sl=.68;puff(G.x,G.f,.2,w===2?0xffffff:0xd8b898,7)}
 let t0=null;const stg=$('stage');
 stg.addEventListener('pointerdown',e=>{if(e.target.closest('button')||mode!=='play')return;t0=[e.clientX,e.clientY,e.pointerId];hold=1});
@@ -241,16 +243,17 @@ function step(dt){const c=WD[w];G.t+=dt;for(const k of['inv','sl','buf','sc','ac
  if(G.ein&&!G.over){const q=wAt(G.D);if(q!==w){setW(q);pak();G.wit=.8;G.shake=0;if(!G.demo){G.pt+=500*keer();say(`${WD[q].n}! Nieuw pakketje`,2.2);fx('win')}}}
  if(G.over){G.ot-=dt;G.v+=((G.over===2?7:0)-G.v)*Math.min(1,dt*3);if(G.ot<=0&&!G.demo&&mode==='play')result()}else G.v=vAt(G.D);
  if((G.demo||auto)&&!G.over)ai();
- const stp=G.v*dt*(G.fall?.35:G.fly>0?1.25:1);G.D+=stp;if(!G.over){G.pt+=stp*(G.ein?keer()*(G.star>0?2:1):1);G.mm=(G.mm||0)+stp;if(G.mm>=10){meet('m',10);G.mm-=10}}const tx_=LX(G.l),dx=tx_-G.x;G.x+=Math.sign(dx)*Math.min(Math.abs(dx),dt*13);
+ const stp=G.v*dt*(G.fall?.35:G.fly>0?1.25:1);G.D+=stp;if(G.fall&&G.fg)G.D=Math.min(G.D,G.fg[1]-.6);if(!G.over){G.pt+=stp*(G.ein?keer()*(G.star>0?2:1):1);G.mm=(G.mm||0)+stp;if(G.mm>=10){meet('m',10);G.mm-=10}}const tx_=LX(G.l),dx=tx_-G.x;G.x+=Math.sign(dx)*Math.min(Math.abs(dx),dt*13);
  const ln=cl(Math.round(G.x/LW+1),0,2),gap=G.gaps[ln].find(q=>G.D>q[0]+.15&&G.D<q[1]-.25);
  if(G.fly>0){G.fly-=dt;G.y+=(5.1-G.y)*Math.min(1,dt*4);G.vy=0;G.sl=0;G.f=0;if(G.fly<=0){G.fly=0;G.inv=2;G.vy=0}}
  else{let f=G.fall?0:vloer(ln);if(f<0){const p=G.plat.find(p=>p.l===ln&&G.D>=p.a&&G.D<=p.b);if(G.D-p.a<2.2)hurt('Tegen de voorkant van een serre.');G.y=f=HP;G.vy=0}
   if(f>=HP-.01&&G.f<HP-.01&&!G.over)meet('top',1);if(f<G.f-.3&&G.y-G.f<=.02)G.vy=0;else if(G.y-G.f<=.02&&G.vy<=0)G.y=f;G.f=f;
  const gl=hold&&sv.cape&&sv.wc&&!G.demo&&G.vy<0&&!G.sb;
+ if(G.sw&&(G.D>=G.sw||G.y<=f+.02)){G.sw=0;if(G.y>f+.02){G.vy=-15;G.sb=1}else slide()}
  if(G.y>f+.02||G.vy>0||gap||G.fall){G.vy-=(w===1?17:26)*dt;if(gl&&!G.fall)G.vy=Math.max(G.vy,-1.7);G.y+=G.vy*dt;
   if(G.y<=f&&(!gap||f>0)&&!G.fall){G.y=f;G.vy=0;G.dj=0;puff(G.x,f,.1,w===2?0xffffff:0xd8b898,3,1);if(w===0&&!G.demo)G.shake+=3;if(G.sb){G.sb=0;slide()}else if(G.buf>0)jump()}
-  if(G.y<-.25&&!G.fall){if(gap){G.fall=1}}
-  if(G.fall&&G.y<-3.6){G.fall=0;const g=G.gaps[ln].find(q=>G.D<q[1]+.5);if(g)G.D=Math.max(G.D,g[1]+.4);G.y=2.6;G.vy=0;G.inv=0;G.sb=0;hurt('Je miste de sprong.');G.inv=2}}
+  if(G.y<-.25&&!G.fall){if(gap){G.fall=1;G.fg=gap;G.l=ln;G.sl=0;G.sw=0}}
+  if(G.fall&&G.y<-3.6){G.fall=0;if(G.fg)G.D=Math.max(G.D,G.fg[1]+.4);G.fg=0;G.y=2.6;G.vy=0;G.inv=0;G.sb=0;hurt('Je miste de sprong.');G.inv=2}}
  else{G.y=f;G.vy=0;G.sb=0}}
  for(const o of G.obs){if(o.m){o.s=o.m+.6*cl(o.m-G.D,-60,60);o.g.position.z=-o.s;if(o.m<G.D&&!o.tel){o.tel=1;meet('kar',1)}}const d=o.s-G.D;if(o.g.birds&&d<5.5&&!o.fl){o.fl=1;o.g.birds.forEach(b=>b.v=[rnd(-3,3),rnd(3,5.5),rnd(-3,1)])}
   if(!o.done&&d<.45&&d>-.55&&Math.abs(G.x-o.x)<1.15&&!G.fall&&!(G.fly>0)&&!G.over){const h=o.t==='jump'?G.y<.5:o.t==='slide'?!(G.sl>0&&G.y<.4)&&G.y<2.3:G.y<2.3;if(h&&G.inv<=0){o.done=1;if(o.kind==='pig')o.fl=1;hurt({cat:'De kat was niet blij.',pig:'Duiven, overal duiven!',chim:'Vol tegen de schoorsteen.',wash:'Verstrikt in de was.',sign:'Te hoog voor het neonbord.',kar:'Een kabelkar had haast.'}[o.kind]||'Dat was een harde botsing.')}}
@@ -270,7 +273,7 @@ function step(dt){const c=WD[w];G.t+=dt;for(const k of['inv','sl','buf','sc','ac
  for(let i=puffs.length;i--;){const p=puffs[i];p.l-=dt;p.v[1]-=6*dt;p.position.x+=p.v[0]*dt;p.position.y+=p.v[1]*dt;p.position.z+=(p.v[2]+G.v*.5)*dt;if(p.l<=0){sc.remove(p);p.material.dispose();puffs.splice(i,1)}}
  const op=G.ph;G.ph=(G.ph+dt*(1.05+G.v*.045))%1;if((op<.5&&G.ph>=.5||G.ph<op)&&G.y-G.f<=0&&!G.sl&&!(G.bo>0))fx('step')}
 function power(k){meet('pow',1);fx('bolt');if(k==='heart'){if(G.hp<3){G.hp++;toast('Een hartje erbij')}else G.pt+=500*keer();return}if(k==='board'){sv.bd++;save();toast('Skateboard gevonden. Dubbeltik om te gebruiken.');return}if(k==='mag'){G.mag=11;toast('Magneet!');return}if(k==='star'){G.star=14;toast('Dubbele punten!');return}
- G.fly=6.5;G.fall=0;G.sb=0;toast('De drone tilt je op!');const n=G.v*1.25;let l=G.l;for(let i=0;i<n*5.2/1.9;i++){if(i%9===8)l=cl(l+pick([-1,1]),0,2);coin('roll',l,G.D+n*1.1+i*1.9,5.4)}}
+ G.fly=6.5;G.fall=0;G.fg=0;G.sw=0;G.sb=0;toast('De drone tilt je op!');const n=G.v*1.25;let l=G.l;for(let i=0;i<n*5.2/1.9;i++){if(i%9===8)l=cl(l+pick([-1,1]),0,2);coin('roll',l,G.D+n*1.1+i*1.9,5.4)}}
 let cx=0,sk=0;
 function draw(dt){const c=WD[w];W.position.z=G.D;const k='n'+(+(sv.cape&&sv.wc))+(+(sv.boots&&sv.wb)),op=G.y-G.f,f=G.fly>0?17:G.bo>0&&!(G.sl>0)?16:op>.05||G.fall?(G.vy>3?12:G.vy>-3?13:14):G.sl>0?15:(G.ph*12|0);P.set(k,f);P.position.set(G.x,G.y,0);P.visible=!(G.inv>0&&(G.t*14|0)%2)||calm;P.rotation.z=calm?0:cl((G.x-LX(G.l))*.09,-.16,.16);
  PK.drone.visible=G.fly>0;PK.drone.position.set(G.x,G.y+1.72,.02);PK.board.visible=G.bo>0;PK.board.position.set(G.x,G.y+(G.sl>0?-.02:0),.04);const a=SP.anchor[f],pk=PK[c.pk];pk.position.set(G.x+(a[0]-36)/42,G.y+(81-a[1])/42+(c.pk==='cake'?.12:c.pk==='puppy'?.1:.1),c.pk==='ball'?-.02:.03);if(c.pk==='ball'){pk.rotation.z=Math.sin(G.t*3)*.06+(G.x-LX(G.l))*.12}else if(c.pk==='cake')pk.rotation.z=calm?0:Math.sin(G.t*22)*G.shake*.0032;pk.visible=P.visible;
