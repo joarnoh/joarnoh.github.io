@@ -334,3 +334,54 @@ end $$;
 revoke all on function public.spel_feedback_sturen(int, text, text), public.jh_feedback_lezen(), public.jh_feedback_verwijderen(uuid) from public, anon, authenticated;
 grant execute on function public.spel_feedback_sturen(int, text, text) to anon, authenticated;
 grant execute on function public.jh_feedback_lezen(), public.jh_feedback_verwijderen(uuid) to authenticated;
+
+/* ───── Ranglijst van Dakenrace: per speler en wereld alleen de beste score ───── */
+create table if not exists jh.dakenrace_scores (
+  speler uuid not null,
+  wereld smallint not null check (wereld between 0 and 2),
+  naam text not null check (naam ~ '^[A-Za-z0-9À-ÖØ-öø-ÿ _-]{2,12}$'),
+  score int not null check (score between 1 and 9999),
+  gemaakt timestamptz not null default now(),
+  behaald timestamptz not null default now(),
+  primary key (speler, wereld)
+);
+alter table jh.dakenrace_scores enable row level security;
+revoke all on jh.dakenrace_scores from public, anon, authenticated;
+create index if not exists dakenrace_scores_top_idx on jh.dakenrace_scores (wereld, score desc, behaald);
+
+-- De speler-id is een geheim van het apparaat en komt nooit terug in het antwoord.
+create or replace function public.dakenrace_ranglijst(p_wereld int, p_speler uuid default null) returns jsonb
+language sql stable security definer set search_path = '' as $$
+  with r as (select speler, naam, score, row_number() over (order by score desc, behaald, speler) as plek
+             from jh.dakenrace_scores where wereld = p_wereld)
+  select jsonb_build_object(
+    'top', coalesce((select jsonb_agg(jsonb_build_object('plek', plek, 'naam', naam, 'score', score, 'ik', speler is not distinct from p_speler) order by plek) from r where plek <= 10), '[]'::jsonb),
+    'ik', (select jsonb_build_object('plek', plek, 'naam', naam, 'score', score) from r where speler = p_speler),
+    'aantal', (select count(*) from r));
+$$;
+
+create or replace function public.dakenrace_score_sturen(p_speler uuid, p_wereld int, p_naam text, p_score int) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare v_naam text := regexp_replace(btrim(coalesce(p_naam, '')), '\s+', ' ', 'g');
+begin
+  if p_speler is null or p_wereld is null or p_wereld not between 0 and 2 or p_score is null or p_score not between 1 and 9999 then
+    raise exception 'Ongeldige score.' using errcode = '22023';
+  end if;
+  if v_naam !~ '^[A-Za-z0-9À-ÖØ-öø-ÿ _-]{2,12}$'
+     or regexp_replace(lower(v_naam), '[^a-z]', '', 'g') ~ '(kanker|kut|hoer|neuk|fuck|shit|bitch|nazi|hitler|porn|penis|nigg)' then
+    raise exception 'Deze naam kan niet.' using errcode = 'JH422';
+  end if;
+  perform pg_advisory_xact_lock(7302612);
+  if not exists (select 1 from jh.dakenrace_scores where speler = p_speler and wereld = p_wereld)
+     and ((select count(*) from jh.dakenrace_scores where gemaakt > now() - interval '1 hour') >= 300
+          or (select count(*) from jh.dakenrace_scores) >= 20000) then
+    raise exception 'Het is nu te druk.' using errcode = 'JH429';
+  end if;
+  insert into jh.dakenrace_scores as s (speler, wereld, naam, score) values (p_speler, p_wereld, v_naam, p_score)
+  on conflict (speler, wereld) do update set score = excluded.score, behaald = now() where excluded.score > s.score;
+  update jh.dakenrace_scores set naam = v_naam where speler = p_speler and naam <> v_naam;
+  return public.dakenrace_ranglijst(p_wereld, p_speler);
+end $$;
+
+revoke all on function public.dakenrace_ranglijst(int, uuid), public.dakenrace_score_sturen(uuid, int, text, int) from public, anon, authenticated;
+grant execute on function public.dakenrace_ranglijst(int, uuid), public.dakenrace_score_sturen(uuid, int, text, int) to anon, authenticated;

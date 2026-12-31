@@ -17,6 +17,10 @@ Open `index.html` in een browser. Het lettertype komt van internet, Three.js (MI
 
 Feedback van de website komt in Supabase (`jh.spel_feedback`) en is te lezen in het postvak van JH Studio. Lukt versturen niet, dan wordt de tekst gekopieerd.
 
+## Ranglijst
+
+Per wereld telt je beste score: 1 punt per meter, 10 per klosje, 100 per bliksem, 500 voor bezorgen en 250 per hartje dat je dan nog hebt. De scores staan in Supabase (`jh.dakenrace_scores`, zie `server/formulier/schema.sql`).
+
 ## Aanpassen
 
 - `src/src.html`: de code van het spel
