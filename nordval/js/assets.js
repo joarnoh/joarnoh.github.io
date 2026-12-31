@@ -3,6 +3,7 @@ import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { rng } from './util.js';
+import { get, picture } from './net.js';
 import { reliefTexture } from './relief.js';
 
 const cv = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); return c; };
@@ -10,7 +11,7 @@ const ct = (c, rep) => { const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T
 
 export async function loadTextures(progress, aniso) {
   const L = new T.TextureLoader(), out = { uWet: { value: 0 } }; let n = 0; const names = ['grass', 'dirt', 'dirt_n', 'cliff', 'cliff_n', 'noise', 'asphalt', 'asphalt_n', 'pine', 'ash', 'oak', 'bark_pine', 'bark_birch', 'rock_c', 'rock_n', 'tuft', 'water_n'];
-  await Promise.all([...names.map(async k => { const t = await L.loadAsync(`./tex/${k}.webp`); t.wrapS = t.wrapT = ['pine', 'ash', 'oak', 'tuft'].includes(k) ? T.ClampToEdgeWrapping : T.RepeatWrapping; if (!/_n$|noise/.test(k)) t.colorSpace = T.SRGBColorSpace; t.anisotropy = /grass|dirt|asphalt|cliff/.test(k) ? aniso : 4; out[k] = t; progress(++n / (names.length + 1)); }), fetch('./tex/rocks.json').then(r => r.json()).then(j => { out.rocks = j; progress(++n / (names.length + 1)); })]);
+  await Promise.all([...names.map(async k => { const t = await picture(L, `./tex/${k}.webp`); t.wrapS = t.wrapT = ['pine', 'ash', 'oak', 'tuft'].includes(k) ? T.ClampToEdgeWrapping : T.RepeatWrapping; if (!/_n$|noise/.test(k)) t.colorSpace = T.SRGBColorSpace; t.anisotropy = /grass|dirt|asphalt|cliff/.test(k) ? aniso : 4; out[k] = t; progress(++n / (names.length + 1)); }), get('./tex/rocks.json', 'json').then(j => { out.rocks = j; progress(++n / (names.length + 1)); })]);
   out.rock_n.flipY = out.rock_c.flipY = false; out.rock_n.needsUpdate = out.rock_c.needsUpdate = true;
   out.relief = reliefTexture(); const R = rng(8);
   out.planks = ct(cv(256, 256, (g) => { for (let i = 0; i < 16; i++) { const v = 205 + R() * 45; g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(0, i * 16, 256, 16); g.fillStyle = 'rgba(0,0,0,.5)'; g.fillRect(0, i * 16, 256, 1.6); g.fillStyle = 'rgba(255,255,255,.12)'; g.fillRect(0, i * 16 + 2, 256, 1); for (let k = 0; k < 26; k++) { g.fillStyle = `rgba(0,0,0,${R() * .10})`; g.fillRect(R() * 256, i * 16 + 2 + R() * 13, 20 + R() * 80, 1); } } }), [.42, .42]);
@@ -37,5 +38,5 @@ export async function loadTextures(progress, aniso) {
 // WebAssembly decoder when allowed, otherwise the plain JavaScript one.
 const loaderReady = (async () => { const l = new GLTFLoader(); let d = MeshoptDecoder; try { if (!d.supported) throw 0; await d.ready; } catch { d = { ...(await import('./meshopt_js.js')).MeshoptDecoder, supported: true, ready: Promise.resolve() }; } l.setMeshoptDecoder(d); return l; })(); const cache = new Map();
 /** car models travel as base64 inside JSON so every host serves them */
-async function loadModel(k) { const r = await fetch(`./cars/${k}.json`); if (!r.ok) throw new Error('car model ' + k + ' (' + r.status + ')'); const b = atob((await r.json()).glb), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return (await loaderReady).parseAsync(u.buffer, './'); }
+async function loadModel(k) { const b = atob((await get(`./cars/${k}.json`, 'json')).glb), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return (await loaderReady).parseAsync(u.buffer, './'); }
 export const loadCar = (id, light) => { const k = id + (light ? '_l' : ''); if (!cache.has(k)) cache.set(k, loadModel(k).catch(e => { cache.delete(k); throw e; })); return cache.get(k); };

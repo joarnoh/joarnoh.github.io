@@ -2,6 +2,8 @@
 // The engine is rebuilt from real recordings: single combustion strokes are cut out and set down again at four engine speeds, so the pitch
 // climbs while the character of the exhaust stays put. The four loops are cross-faded with the revs.
 import { clamp, lerp, smooth } from './util.js';
+import { get } from './net.js';
+const loud = v => Math.min(1, v * 1.25); // full output from 80% up
 const FILES = ['v8', 'i4', 'wind', 'rain', 'rainh', 'roof', 'birds', 'crickets'];
 const AN = [.16, .36, .62, .95]; // engine speeds of the four loops, as a share of the red line
 const FIRE = { even: [1, .93, 1.05, .97, 1.03, .95], v6: [1, .78, .98, .82, 1.03, .80], cross: [1, .70, 1.02, .92, .66, 1, .72, .90] };
@@ -28,11 +30,11 @@ export class Audio {
     this.ctx = c;
     const G = v => { const g = c.createGain(); g.gain.value = v; return g; }; const sr = c.sampleRate;
     // everything -> compressor -> soft ceiling (never above .97) -> intro gate -> volume
-    this.comp = c.createDynamicsCompressor(); this.comp.threshold.value = -16; this.comp.ratio.value = 4; this.comp.attack.value = .006; this.comp.release.value = .22; this.pre = G(.41); const lim = c.createWaveShaper(), lc = new Float32Array(2049); for (let i = 0; i < 2049; i++) { const x = (i / 1024 - 1) * 2, m = Math.abs(x); lc[i] = Math.sign(x) * (m < .7 ? m : .7 + .27 * Math.tanh((m - .7) / .27)); } lim.curve = lc; this.gate = G(this.dk ? 0 : 1); this.master = G(this.vol); this.comp.connect(this.pre).connect(lim).connect(this.gate).connect(this.master).connect(c.destination); this.sfx = G(1); this.sfx.connect(this.comp); this.musG = G(this.mus * .5); this.musG.connect(lim);
+    this.comp = c.createDynamicsCompressor(); this.comp.threshold.value = -16; this.comp.ratio.value = 4; this.comp.attack.value = .006; this.comp.release.value = .22; this.pre = G(.54); const lim = c.createWaveShaper(), lc = new Float32Array(2049); for (let i = 0; i < 2049; i++) { const x = (i / 1024 - 1) * 2, m = Math.abs(x); lc[i] = Math.sign(x) * (m < .7 ? m : .7 + .27 * Math.tanh((m - .7) / .27)); } lim.curve = lc; lim.oversample = '2x'; const pr = c.createBiquadFilter(); pr.type = 'highshelf'; pr.frequency.value = 1500; pr.gain.value = 3.5; /* small phone speakers live above 1 kHz */ this.gate = G(this.dk ? 0 : 1); this.master = G(loud(this.vol)); this.comp.connect(pr).connect(this.pre).connect(lim).connect(this.gate).connect(this.master).connect(c.destination); this.sfx = G(1); this.sfx.connect(this.comp); this.musG = G(this.mus * .5); this.musG.connect(lim);
     // tunnel: early echoes off walls and roof, then a long tail that loses its treble. Only connected while in a tunnel.
     const ir = c.createBuffer(2, sr * 2.6 | 0, sr); for (let k = 0; k < 2; k++) { const d = ir.getChannelData(k); let y = 0; for (let i = 0; i < d.length; i++) { const t = i / sr, w = Math.random() * 2 - 1, cut = .10 + .62 * Math.exp(-t * 3.1); y += cut * (w - y); d[i] = y * (t < .018 ? 0 : 1) * (.42 * Math.exp(-t * 6) + .62 * Math.exp(-t * 2.0)) * Math.min(1, (d.length - i) / 4000); } for (let q = 0; q < 14; q++) { const t = .012 + q * .0137 + Math.random() * .006 + k * .0021, i = t * sr | 0, a = 1.5 * .80 ** q * (q % 2 ? -1 : 1); for (let j = 0; j < 40; j++) d[i + j] += a * Math.exp(-j / 9); } } const cv = this.cv = c.createConvolver(); cv.buffer = ir; this.rev = G(0); cv.connect(this.comp); this.revOn = 0;
     const n = this.noise = c.createBuffer(1, c.sampleRate * 2, c.sampleRate), d = n.getChannelData(0); let b0 = 0, b1 = 0, b2 = 0; for (let i = 0; i < d.length; i++) { const w = Math.random() * 2 - 1; b0 = .997 * b0 + w * .0555; b1 = .963 * b1 + w * .2965; b2 = .57 * b2 + w * 1.0526; d[i] = (b0 + b1 + b2 + w * .18) * .16; }
-    this.buf = {}; await Promise.all(FILES.map(async k => { try { const a = await (await fetch(`./snd/${k}.wav`)).arrayBuffer(); this.buf[k] = await new Promise((r, j) => c.decodeAudioData(a, r, j)); } catch { this.buf[k] = this.noise; } }));
+    this.buf = {}; await Promise.all(FILES.map(async k => { try { const a = await get(`./snd/${k}.wav`, 'arrayBuffer'); this.buf[k] = await new Promise((r, j) => c.decodeAudioData(a, r, j)); } catch { this.buf[k] = this.noise; } }));
     const loop = (b, g, r = 1) => { const s = c.createBufferSource(); s.buffer = b; s.loop = true; s.playbackRate.value = r; const v = G(0); s.connect(v).connect(g); s.start(0, Math.random() * b.duration); return { s, g: v }; };
     const bp = (f, q, t = 'bandpass') => { const x = c.createBiquadFilter(); x.type = t; x.frequency.value = f; x.Q.value = q; return x; };
     // engine chain: loops + harmonic voice -> soft clip -> body filter
@@ -61,7 +63,7 @@ export class Audio {
       for (const [f, db, Q] of pipe) { SRC = d.slice(); peak(d, sr, f * (.75 + .25 * (s.pitch || 1)), db * (.75 + .5 * (f > 700 ? s.rasp : 1 - s.tone * .4)), Q); } SRC = null;
       let m = 0, e2 = 0; for (let i = 0; i < L; i++) m += d[i]; m /= L; for (let i = 0; i < L; i++) { d[i] -= m; e2 += d[i] * d[i]; } const g = .23 / Math.sqrt(e2 / L); const b = c.createBuffer(1, L, sr), o = b.getChannelData(0); for (let i = 0; i < L; i++) o[i] = Math.tanh(d[i] * g * 1.25) / 1.25; return b; });
   }
-  setVol(v) { this.vol = v; if (this.ok) this.master.gain.setTargetAtTime(v, this.ctx.currentTime, .05); }
+  setVol(v) { this.vol = v; if (this.ok) this.master.gain.setTargetAtTime(loud(v), this.ctx.currentTime, .05); }
   setMus(v) { this.mus = v; if (this.ok) this.musG.gain.setTargetAtTime(v * .5, this.ctx.currentTime, .2); }
   /** fade the whole game out (true) and back in (false), e.g. while the intro film plays */
   duck(on) { this.dk = !!on; if (this.gate) this.gate.gain.setTargetAtTime(on ? 0 : 1, this.ctx.currentTime, on ? .12 : .45); }

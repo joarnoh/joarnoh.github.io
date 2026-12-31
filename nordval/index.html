@@ -19,6 +19,19 @@
 <canvas id="view" aria-label="Game view"></canvas>
 <div id="fade"></div>
 
+<script>
+// Keeps an eye on loading. A failed start is tried again by itself (twice at most); if nothing moves for a while a button appears.
+(function () {
+  var K = 'nv-load', d = document, st = {}; try { st = JSON.parse(sessionStorage.getItem(K)) || {}; } catch (e) { } if (Date.now() - (st.t || 0) > 6e5) st = {}; var put = function () { try { sessionStorage.setItem(K, JSON.stringify(st)); } catch (e) { } };
+  st.n = (st.n || 0) + 1; st.t = Date.now(); put(); window.nvUnfinished = st.n - 1; var done = false, last = '', idle = 0;
+  window.nvDone = function () { done = true; st = { t: Date.now() }; put(); var b = d.getElementById('loadR'); if (b) b.hidden = true; };
+  window.nvStuck = function (m) { var b = d.getElementById('loadR'), t = d.getElementById('loadTxt'); if (!b || done) return; if (m) t.textContent = m; b.hidden = false; };
+  window.nvRetry = function (why) { if ((st.r || 0) >= 2) return false; st.r = (st.r || 0) + 1; st.t = Date.now(); put(); setTimeout(function () { location.reload(); }, 900); return true; };
+  addEventListener('error', function (e) { var s = e.target; if (s && s.tagName === 'SCRIPT' && !done && !window.nvRetry('script')) window.nvStuck('The game could not be downloaded. Check your connection.'); }, true);
+  addEventListener('unhandledrejection', function () { if (!done && !window.__nordval && idle > 10) window.nvStuck(); });
+  var w = setInterval(function () { if (done) return clearInterval(w); if (d.hidden) return; var b = d.getElementById('loadBar'), t = d.getElementById('loadTxt'), k = b ? b.style.width + t.textContent : ''; if (k !== last) { last = k; idle = 0; var r = d.getElementById('loadR'); if (r) r.hidden = true; } else if (++idle === 25) window.nvStuck('This is taking longer than usual'); }, 1000);
+})();
+</script>
 <div id="intro" hidden>
   <video id="introV" playsinline webkit-playsinline preload="auto" aria-label="Intro film: wet glass lamps light up, then a black car drives through a storm into a tunnel"></video>
   <div class="mark">NORÐVAL</div>
@@ -29,26 +42,26 @@
 // The intro starts at once, while the world is still being built behind it. When the phone does not allow a film to start by itself
 // (low power mode, some in-app browsers) a play button appears instead; the menu can show the film again at any time.
 (function () {
-  var d = document, $ = function (i) { return d.getElementById(i); }, box = $('intro'), v = $('introV'), snd = $('introS'), pb = $('introP'), txt = $('introT'), on = false, tries = 0, idle = 0, seen = -1, run = 0, url = '';
+  var d = document, $ = function (i) { return d.getElementById(i); }, box = $('intro'), v = $('introV'), snd = $('introS'), pb = $('introP'), txt = $('introT'), on = false, tries = 0, idle = 0, seen = -1, got = 0, run = 0, url = '';
   function say(t) { txt.textContent = t || ''; }
   function end() { if (!on) return; on = false; run++; box.classList.add('off'); d.body.classList.remove('intro'); var id = run, t0 = performance.now(), t = setInterval(function () { if (id !== run) return clearInterval(t); var k = 1 - (performance.now() - t0) / 600; if (k > 0) { try { v.volume = k; } catch (e) { } return; } clearInterval(t); v.pause(); v.removeAttribute('src'); v.load(); if (url) { URL.revokeObjectURL(url); url = ''; } box.hidden = true; }, 50); dispatchEvent(new Event('introend')); }
   function ask() { say(); pb.hidden = false; snd.hidden = true; } // needs a tap
   function go(sound) { var id = run; pb.hidden = true; v.muted = !sound; snd.hidden = !!sound; var p = v.play(); if (p) p.catch(function (e) { if (!on || id !== run || (e && e.name === 'AbortError')) return; if (v.error) return; if (sound) go(false); else ask(); }); }
-  function src(side) { return 'vid/film20' + side + '.mp4'; }
+  function src(side) { return 'vid/film22' + side + '.mp4'; }
   function whole() { // second way in: fetch the complete file first, for servers and browsers that cannot stream it
     var id = run, s = v.dataset.side; say('Loading intro'); fetch(src(s)).then(function (r) { if (!r.ok) throw 0; var n = +r.headers.get('content-length') || 0, rd = r.body && r.body.getReader && r.body.getReader(); if (!rd) return r.blob(); var a = [], c = 0; return (function more() { return rd.read().then(function (q) { if (id !== run) throw 0; if (q.done) return new Blob(a, { type: 'video/mp4' }); a.push(q.value); c += q.value.length; if (n) say('Loading intro ' + Math.min(99, Math.round(c / n * 100)) + '%'); return more(); }); })(); })
       .then(function (b) { if (id !== run || !on) return; url = URL.createObjectURL(b); v.src = url; idle = 0; go(!v.dataset.mute); }).catch(function () { if (id === run && on) { say('The intro could not be loaded'); setTimeout(function () { if (id === run) end(); }, 2200); } });
   }
   function start(tapped) {
-    if (on) return; on = true; run++; tries = 0; idle = 0; seen = -1; var s = innerHeight > innerWidth ? 'p' : 'l'; v.dataset.side = s; v.volume = 1; box.hidden = false; box.classList.remove('off'); d.body.classList.add('intro'); say(); v.poster = 'vid/intro_' + s + '.jpg'; v.src = src(s); go(true); void tapped;
-    var id = run, w = setInterval(function () { if (!on || id !== run) return clearInterval(w); if (!pb.hidden) return; var t = v.currentTime; if (t !== seen) { seen = t; idle = 0; if (tries < 2 || t > 0) say(); return; } idle++; if (idle === 3 && !url && !tries) say('Loading intro'); if (idle === 16 && !tries) { tries = 1; whole(); } if (idle > 90) end(); }, 500);
+    if (on) return; on = true; run++; tries = 0; idle = 0; seen = -1; got = 0; var s = innerHeight > innerWidth ? 'p' : 'l'; v.dataset.side = s; v.volume = 1; box.hidden = false; box.classList.remove('off'); d.body.classList.add('intro'); say(); v.poster = 'vid/intro_' + s + '.jpg'; v.src = src(s); go(true); void tapped;
+    var id = run, w = setInterval(function () { if (!on || id !== run) return clearInterval(w); if (!pb.hidden) return; var t = v.currentTime, bf = v.buffered.length ? v.buffered.end(v.buffered.length - 1) : 0; if (bf > got) { got = bf; idle = Math.min(idle, 3); } if (t !== seen) { seen = t; idle = 0; if (tries < 2 || t > 0) say(); return; } idle++; if (idle === 3 && !url && !tries) say('Loading intro'); if (idle === 40 && !tries) { tries = 1; whole(); } if (idle > 110) end(); }, 500);
   }
   v.addEventListener('ended', end); v.addEventListener('error', function () { if (!on || !v.getAttribute('src')) return; if (!tries) { tries = 1; whole(); } else if (url) { say('The intro could not be played'); setTimeout(end, 2200); } });
   box.addEventListener('click', function (e) { if (!on) return; if (e.target.id === 'introX') return end(); if (!pb.hidden) return go(true); if (v.muted) { v.muted = false; snd.hidden = true; v.currentTime = 0; go(true); } });
   addEventListener('keydown', function (e) { if (!on) return; if (e.code === 'Escape' || e.code === 'Enter' || e.code === 'Space') { e.preventDefault(); e.stopPropagation(); if (!pb.hidden && e.code !== 'Escape') go(true); else end(); } }, true);
   window.playIntro = function () { start(true); };
   var S = {}; try { S = JSON.parse(localStorage.getItem('nordval-1')) || {}; } catch (e) { }
-  if (S.intro === 0 || matchMedia('(prefers-reduced-motion: reduce)').matches || /[?&]nointro/.test(location.search)) return;
+  if (S.intro === 0 || matchMedia('(prefers-reduced-motion: reduce)').matches || /[?&]nointro/.test(location.search) || window.nvUnfinished > 1) return; // after two starts that never finished, the film waits in the menu
   start(false);
 })();
 </script>
@@ -57,6 +70,7 @@
   <div class="mark">NORÐVAL</div>
   <div class="bar"><i id="loadBar"></i></div>
   <p id="loadTxt">Loading</p>
+  <button id="loadR" hidden onclick="location.reload()">Try again</button>
 </section>
 
 <section id="menu" class="screen">
@@ -72,7 +86,7 @@
       <button id="mIntro" class="mi">INTRO</button>
     </nav>
   </div>
-  <footer><div><b id="mCar"></b><span id="mCls"></span></div><div><span id="mPlace"></span> <span id="mVer">Version 21</span></div></footer>
+  <footer><div><b id="mCar"></b><span id="mCls"></span></div><div><span id="mPlace"></span> <span id="mVer">Version 22</span></div></footer>
 </section>
 
 <section id="hud" class="screen">
