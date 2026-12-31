@@ -20,22 +20,36 @@
 <div id="fade"></div>
 
 <div id="intro" hidden>
-  <video id="introV" playsinline preload="auto" aria-label="Intro film: wet glass lamps light up, then a black car drives through a storm into a tunnel"></video>
+  <video id="introV" playsinline webkit-playsinline preload="auto" aria-label="Intro film: wet glass lamps light up, then a black car drives through a storm into a tunnel"></video>
   <div class="mark">NORÐVAL</div>
+  <button id="introP" hidden><i></i><span>Play intro</span></button><p id="introT" role="status"></p>
   <button id="introS" class="ib" hidden>Tap for sound</button><button id="introX" class="ib">Skip</button>
 </div>
 <script>
-// The intro starts at once, while the world is still being built behind it.
+// The intro starts at once, while the world is still being built behind it. When the phone does not allow a film to start by itself
+// (low power mode, some in-app browsers) a play button appears instead; the menu can show the film again at any time.
 (function () {
+  var d = document, $ = function (i) { return d.getElementById(i); }, box = $('intro'), v = $('introV'), snd = $('introS'), pb = $('introP'), txt = $('introT'), on = false, tries = 0, idle = 0, seen = -1, run = 0, url = '';
+  function say(t) { txt.textContent = t || ''; }
+  function end() { if (!on) return; on = false; run++; box.classList.add('off'); d.body.classList.remove('intro'); var id = run, t0 = performance.now(), t = setInterval(function () { if (id !== run) return clearInterval(t); var k = 1 - (performance.now() - t0) / 600; if (k > 0) { try { v.volume = k; } catch (e) { } return; } clearInterval(t); v.pause(); v.removeAttribute('src'); v.load(); if (url) { URL.revokeObjectURL(url); url = ''; } box.hidden = true; }, 50); dispatchEvent(new Event('introend')); }
+  function ask() { say(); pb.hidden = false; snd.hidden = true; } // needs a tap
+  function go(sound) { var id = run; pb.hidden = true; v.muted = !sound; snd.hidden = !!sound; var p = v.play(); if (p) p.catch(function (e) { if (!on || id !== run || (e && e.name === 'AbortError')) return; if (v.error) return; if (sound) go(false); else ask(); }); }
+  function src(side) { return 'vid/intro_' + side + '.mp4'; }
+  function whole() { // second way in: fetch the complete file first, for servers and browsers that cannot stream it
+    var id = run, s = v.dataset.side; say('Loading intro'); fetch(src(s)).then(function (r) { if (!r.ok) throw 0; var n = +r.headers.get('content-length') || 0, rd = r.body && r.body.getReader && r.body.getReader(); if (!rd) return r.blob(); var a = [], c = 0; return (function more() { return rd.read().then(function (q) { if (id !== run) throw 0; if (q.done) return new Blob(a, { type: 'video/mp4' }); a.push(q.value); c += q.value.length; if (n) say('Loading intro ' + Math.min(99, Math.round(c / n * 100)) + '%'); return more(); }); })(); })
+      .then(function (b) { if (id !== run || !on) return; url = URL.createObjectURL(b); v.src = url; idle = 0; go(!v.dataset.mute); }).catch(function () { if (id === run && on) { say('The intro could not be loaded'); setTimeout(function () { if (id === run) end(); }, 2200); } });
+  }
+  function start(tapped) {
+    if (on) return; on = true; run++; tries = 0; idle = 0; seen = -1; var s = innerHeight > innerWidth ? 'p' : 'l'; v.dataset.side = s; v.volume = 1; box.hidden = false; box.classList.remove('off'); d.body.classList.add('intro'); say(); v.poster = 'vid/intro_' + s + '.jpg'; v.src = src(s); go(true); void tapped;
+    var id = run, w = setInterval(function () { if (!on || id !== run) return clearInterval(w); if (!pb.hidden) return; var t = v.currentTime; if (t !== seen) { seen = t; idle = 0; if (tries < 2 || t > 0) say(); return; } idle++; if (idle === 3 && !url && !tries) say('Loading intro'); if (idle === 16 && !tries) { tries = 1; whole(); } if (idle > 90) end(); }, 500);
+  }
+  v.addEventListener('ended', end); v.addEventListener('error', function () { if (!on || !v.getAttribute('src')) return; if (!tries) { tries = 1; whole(); } else if (url) { say('The intro could not be played'); setTimeout(end, 2200); } });
+  box.addEventListener('click', function (e) { if (!on) return; if (e.target.id === 'introX') return end(); if (!pb.hidden) return go(true); if (v.muted) { v.muted = false; snd.hidden = true; v.currentTime = 0; go(true); } });
+  addEventListener('keydown', function (e) { if (!on) return; if (e.code === 'Escape' || e.code === 'Enter' || e.code === 'Space') { e.preventDefault(); e.stopPropagation(); if (!pb.hidden && e.code !== 'Escape') go(true); else end(); } }, true);
+  window.playIntro = function () { start(true); };
   var S = {}; try { S = JSON.parse(localStorage.getItem('nordval-1')) || {}; } catch (e) { }
   if (S.intro === 0 || matchMedia('(prefers-reduced-motion: reduce)').matches || /[?&]nointro/.test(location.search)) return;
-  var d = document, box = d.getElementById('intro'), v = d.getElementById('introV'), snd = d.getElementById('introS'), over = false;
-  function end() { if (over) return; over = true; box.classList.add('off'); d.body.classList.remove('intro'); var g = v.volume, t = setInterval(function () { g -= .1; if (g <= 0) { clearInterval(t); v.pause(); v.removeAttribute('src'); v.load(); box.hidden = true; } else try { v.volume = g; } catch (e) { } }, 60); dispatchEvent(new Event('introend')); }
-  function quiet() { v.muted = true; snd.hidden = false; v.play().catch(end); }
-  v.src = 'vid/film_' + (innerHeight > innerWidth ? 'p' : 'l') + '.mp4'; box.hidden = false; d.body.classList.add('intro'); v.addEventListener('ended', end); v.addEventListener('error', end); var p = v.play(); if (p) p.catch(quiet);
-  box.addEventListener('click', function (e) { if (e.target.id === 'introX') return end(); if (v.muted) { v.muted = false; snd.hidden = true; v.currentTime = 0; v.play().catch(quiet); } });
-  addEventListener('keydown', function (e) { if (!over && (e.code === 'Escape' || e.code === 'Enter' || e.code === 'Space')) { e.preventDefault(); e.stopPropagation(); end(); } }, true);
-  setTimeout(function () { if (!v.videoWidth) end(); }, 9000); var seen = -1, still = 0, w = setInterval(function () { if (over) return clearInterval(w); still = v.currentTime === seen ? still + 1 : 0; seen = v.currentTime; if (still > 14) end(); }, 500); // a connection too slow for the film never blocks the game
+  start(false);
 })();
 </script>
 
@@ -55,9 +69,10 @@
       <button id="mGarage" class="mi">GARAGE</button>
       <button id="mMap" class="mi">MAP</button>
       <button id="mSettings" class="mi">SETTINGS</button>
+      <button id="mIntro" class="mi">INTRO</button>
     </nav>
   </div>
-  <footer><div><b id="mCar"></b><span id="mCls"></span></div><div><span id="mPlace"></span> <span id="mVer">Version 19</span></div></footer>
+  <footer><div><b id="mCar"></b><span id="mCls"></span></div><div><span id="mPlace"></span> <span id="mVer">Version 20</span></div></footer>
 </section>
 
 <section id="hud" class="screen">
