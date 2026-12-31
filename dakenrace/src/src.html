@@ -307,7 +307,7 @@ function step(dt){const c=WD[w];G.t+=dt;for(const k of['inv','sl','buf','sc','ac
  if(G.y>f+.02||G.vy>0||gap||G.fall){G.vy-=(w===1?17:26)*dt;if(gl&&!G.fall)G.vy=Math.max(G.vy,-1.7);G.y+=G.vy*dt;
   if(G.y<=f&&(!gap||f>0)&&!G.fall){G.y=f;G.vy=0;G.dj=0;puff(G.x,f,.1,w===2?0xffffff:0xd8b898,3,1);if(w===0&&!G.demo)G.shake+=3;if(G.sb){G.sb=0;slide()}else if(G.buf>0)jump()}
   if(G.y<0&&!G.fall){if(gap){G.fall=1;G.vy=Math.min(G.vy,-3);fx('val');G.fg=gap;G.l=ln;G.sl=0;G.sw=0}}
-  if(G.fall&&G.y<-3.6){G.fall=0;if(G.fg)G.D=Math.max(G.D,G.fg[1]+.4);G.fg=0;G.y=2.6;G.vy=0;G.inv=0;G.sb=0;hurt('Je miste de sprong.');G.inv=2}}
+  if(G.fall&&G.y<-.6){G.fall=0;if(G.fg)G.D=Math.max(G.D,G.fg[1]+.4);G.fg=0;G.y=G.f=0;G.vy=0;puff(G.x,0,.1,0xffffff,10,2);G.inv=0;G.sb=0;hurt('Je miste de sprong.');G.inv=2}}
  else{G.y=f;G.vy=0;G.sb=0}}
  for(const o of G.obs){if(o.m){o.s=o.m+.6*cl(o.m-G.D,-60,60);o.g.position.z=-o.s;if(o.m<G.D&&!o.tel){o.tel=1;meet('kar',1)}}const d=o.s-G.D;if(o.g.birds&&d<5.5&&!o.fl){o.fl=1;o.g.birds.forEach(b=>b.v=[rnd(-3,3),rnd(3,5.5),rnd(-3,1)])}
   if(!o.done&&d<.45&&d>-.55&&Math.abs(G.x-o.x)<1.15&&!G.fall&&!(G.fly>0)&&!G.over){const h=o.t==='jump'?G.y<.5:o.t==='slide'?!(G.sl>0&&G.y<.4)&&G.y<2.3:G.y<2.3;if(h&&G.inv<=0){o.done=1;if(o.kind==='pig')o.fl=1;hurt({cat:'De kat was niet blij.',pig:'Duiven, overal duiven!',chim:'Vol tegen de schoorsteen.',wash:'Verstrikt in de was.',sign:'Te hoog voor het neonbord.',kar:'Een kabelkar had haast.'}[o.kind]||'Dat was een harde botsing.')}}
