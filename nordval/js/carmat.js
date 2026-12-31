@@ -1,6 +1,7 @@
 // Vehicle materials: turns a raw car GLB (named material slots) into a physically based, paintable car.
 import { sunlit } from './relief.js';
 import { wetShell } from './rain.js';
+import { lampShell } from './lamp.js';
 import * as T from 'three';
 
 const canvas = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); return c; };
@@ -54,15 +55,15 @@ export function carMaterials(o = {}) {
     carbon: P({ map: S.carbon, color: 0xb0b2b4, roughness: .5, metalness: .1, clearcoat: .5, clearcoatRoughness: .22, specularIntensity: .6, envMapIntensity: .5 }),
     chrome: M({ color: 0xd4d6d7, metalness: 1, roughness: .10 }), alu: M({ color: 0x9da1a4, metalness: 1, roughness: .34 }),
     headbowl: M({ color: 0x0b0c0e, metalness: .5, roughness: .42 }), lens: P({ color: 0xc9d6de, roughness: .05, metalness: .1, clearcoat: 1, emissive: 0xeaf4ff, emissiveIntensity: .25 }),
-    drl: M({ color: 0xffffff, emissive: 0xf2f8ff, emissiveIntensity: 2.2 }), taillens: P({ color: 0x1c0204, roughness: .22, clearcoat: 1, clearcoatRoughness: .05, emissive: 0x3a0004, emissiveIntensity: .5 }), tailglass: pane(P({ color: 0x0b0203, roughness: .02, transparent: true, opacity: .50, clearcoat: 1, clearcoatRoughness: .01, depthWrite: false })),
-    tail: M({ color: 0xff2a24, emissive: 0xff1a1c, emissiveIntensity: 2.3, roughness: .3 }), reverse: M({ color: 0xdddddd, roughness: .2, emissive: 0xffffff, emissiveIntensity: 0 }), indicator: M({ color: 0xff9a2e, roughness: .25, emissive: 0xff7a00, emissiveIntensity: .15 }),
+    drl: M({ color: 0xffffff, emissive: 0xf2f8ff, emissiveIntensity: 2.2 }), taillens: P({ color: 0x5a0508, metalness: .35, roughness: .16, clearcoat: 1, clearcoatRoughness: .015, emissive: 0x3a0004, emissiveIntensity: .5, envMapIntensity: 1.3 }), tailglass: pane(P({ color: 0x1a0204, roughness: .02, transparent: true, opacity: .30, clearcoat: 1, clearcoatRoughness: .01, envMapIntensity: 1.5, depthWrite: false })),
+    tail: P({ color: 0x6a070a, metalness: .3, roughness: .16, clearcoat: 1, clearcoatRoughness: .015, emissive: 0xff0a0c, emissiveIntensity: 2.3, envMapIntensity: 1.2 }), reverse: M({ color: 0xdddddd, roughness: .2, emissive: 0xffffff, emissiveIntensity: 0 }), indicator: P({ color: 0xd8620c, metalness: .3, roughness: .16, clearcoat: 1, clearcoatRoughness: .015, emissive: 0xff7a00, emissiveIntensity: .15 }),
     mirror: M({ color: 0xcfd6da, metalness: 1, roughness: .02 }), leather: M({ color: o.leather ?? 0x1d1c1c, roughness: .55 }), dash: M({ color: 0x151617, roughness: .75 }),
     screen: M({ color: 0x050607, roughness: .15, emissive: 0xffffff, emissiveIntensity: .7 }), gauge: M({ color: 0x030303, roughness: .3, emissive: 0xffffff, emissiveIntensity: .9 }),
     tyre: M({ color: 0x1a1a1b, roughness: .92, bumpMap: S.tread, bumpScale: 2.5 }), rim: P({ color: o.rimColor ?? 0x17181a, metalness: o.rimMatte ? .55 : .85, roughness: o.rimMatte ? .50 : .3, clearcoat: o.rimMatte ? .18 : .7, clearcoatRoughness: o.rimMatte ? .35 : .1 }), sidewall: M({ map: S.side, bumpMap: S.sideB, bumpScale: 1.5, roughness: .78 }), disc: M({ map: S.disc, metalness: .9, roughness: .35 }), caliper: P({ color: o.caliper ?? 0xc3b21b, roughness: .35, clearcoat: .8 }),
     rimlip: M({ color: 0xc9ccce, metalness: 1, roughness: .24 }),
     ...cabinMaterials(o.cab, M),
     stripe: P({ color: 0xe8e6df, roughness: .32, clearcoat: 1, clearcoatRoughness: .04 }), glasssolid: P({ color: 0x050607, roughness: .04, clearcoat: 1 }),
-    reflect: P({ color: 0x8e0b10, roughness: .18, clearcoat: 1, emissive: 0x30000a, emissiveIntensity: .6 }), roofcarbon: P({ map: S.carbon, roughness: .42, metalness: 0, clearcoat: 1, clearcoatRoughness: .05, envMapIntensity: .75 }),
+    reflect: P({ color: 0x9a0a10, metalness: .3, roughness: .16, clearcoat: 1, clearcoatRoughness: .02, emissive: 0x30000a, emissiveIntensity: .6 }), roofcarbon: P({ map: S.carbon, roughness: .42, metalness: 0, clearcoat: 1, clearcoatRoughness: .05, envMapIntensity: .75 }),
     accent: P({ color: o.accent ?? 0xb3121c, roughness: .35, clearcoat: .8 })
   };
   m.paint.normalMap = S.flake; m.paint.normalScale = new T.Vector2(.05, .05); m.paint.customProgramCacheKey = () => 'paint';
@@ -71,7 +72,8 @@ export function carMaterials(o = {}) {
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vObj,vON;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvObj=position; vON=normal;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vObj,vON;').replace('#include <normal_fragment_maps>', `vec3 fw=pow(abs(vON)+.001,vec3(4.)); fw/=fw.x+fw.y+fw.z; vec3 fk=(texture2D(normalMap,vObj.zy*9.).xyz*fw.x+texture2D(normalMap,vObj.xz*9.).xyz*fw.y+texture2D(normalMap,vObj.xy*9.).xyz*fw.z-.5)*1.4; float fd=1.-smoothstep(3.,9.,length(vViewPosition)); normal=normalize(normal+fk*vec3(1.,1.,0.)*.09*fd);`);
   };
-  for (const k of ['blackgloss', 'trimgloss', 'roofcarbon', 'stripe', 'glasssolid', 'carbon', 'reflect', 'taillens']) { m[k].onBeforeCompile = s => { sunlit(s); wetShell(s); }; m[k].customProgramCacheKey = () => 'wet'; }
+  for (const k of ['blackgloss', 'trimgloss', 'roofcarbon', 'stripe', 'glasssolid', 'carbon']) { m[k].onBeforeCompile = s => { sunlit(s); wetShell(s); }; m[k].customProgramCacheKey = () => 'wet'; }
+  const lampM = { value: new T.Matrix4() }; for (const k of ['tail', 'taillens', 'reflect', 'indicator']) { m[k].userData.lampM = lampM; m[k].onBeforeCompile = s => { sunlit(s); wetShell(s); lampShell(s, o.lamp, k === 'tail', lampM); }; m[k].customProgramCacheKey = () => 'lamp'; }
   m.glassr = m.glasss; m.blackgloss2 = m.blackgloss3 = m.blackgloss4 = m.blackgloss; m.plate_r = m.trim;
   m.badge_r = M({ map: textTex((o.name || 'VANTOR').toUpperCase(), { size: 50, ls: '14px', weight: 700 }), transparent: true, metalness: .9, roughness: .25, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
   m.badge_f = M({ map: tex(canvas(128, 128, g => { g.translate(64, 64); g.fillStyle = '#e8eaec'; g.beginPath(); g.moveTo(-46, -30); g.lineTo(-18, -30); g.lineTo(0, 14); g.lineTo(18, -30); g.lineTo(46, -30); g.lineTo(10, 44); g.lineTo(-10, 44); g.fill(); })), transparent: true, metalness: 1, roughness: .2, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
@@ -87,7 +89,7 @@ export function dressCar(gltf, o = {}) {
   const src = gltf.scene, X0 = gltf.scene.userData.axF !== undefined ? gltf.scene.userData : gltf.parser.json.scenes[0].extras, low = o.low || 0, X = low ? { ...X0, eye: [X0.eye[0], X0.eye[1] - low, X0.eye[2]], steer: [X0.steer[0], X0.steer[1] - low, X0.steer[2]] } : X0, mats = o.mats || carMaterials(o), root = new T.Group(), part = {};
   src.traverse(n => { if (n.isMesh) { const k = n.parent && n.parent !== src && n.parent.name ? n.parent.name : n.name; const node = ['wheel', 'caliper', 'steer', 'body'].find(q => n.name.startsWith(q) || (n.parent && n.parent.name.startsWith(q))) || k; (part[node] ||= []).push(n); } });
   const grp = (list, sh = true) => { const g = new T.Group(); for (const n of list || []) { const mm = mats[n.material.name] || mats.trim; const me = new T.Mesh(n.geometry, mm); me.position.copy(n.position); me.quaternion.copy(n.quaternion); me.scale.copy(n.scale); if (n.parent && n.parent !== src && !n.parent.isScene) { me.applyMatrix4(n.parent.matrix); } me.castShadow = sh && !mm.transparent && !NOSH.has(mm.name); me.receiveShadow = !mm.transparent; if (mm.transparent) me.renderOrder = 2; me.name = mm.name; g.add(me); } return g; };
-  const body = grp(part.body); body.position.y = -low; root.add(body); if (part.cabin) { const c = grp(part.cabin, false); c.name = 'cabin'; body.add(c); }
+  const body = grp(part.body); { const l = body.children.find(q => q.material.userData.lampM); if (l) { l.updateMatrix(); mats.tail.userData.lampM.value.copy(l.matrix); } } body.position.y = -low; root.add(body); if (part.cabin) { const c = grp(part.cabin, false); c.name = 'cabin'; body.add(c); }
   const wheels = [], hubs = [];
   for (let i = 0; i < 4; i++) { // FL FR RL RR ; +X is left when facing +Z
     const f = i < 2, l = i % 2 === 0, hub = new T.Group(), spin = grp(part.wheel), cal = grp(part.caliper);
