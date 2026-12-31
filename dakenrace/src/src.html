@@ -48,7 +48,13 @@ h2{margin:0;font-size:32px;line-height:1.05}p{margin:0;max-width:34ch}
 <div class="scr" id="feed" hidden><div class="pan"><h2>Feedback</h2><p id="fl">Hoe leuk vind je Dakenrace?</p><div id="fr" role="group" aria-labelledby="fl"></div><textarea id="ft" maxlength="1000" aria-label="Je feedback" placeholder="Wat is goed en wat kan beter?"></textarea><p id="fm" role="status"></p><div class="row" style="gap:14px"><button class="go" id="fs">Verstuur</button><button id="fx">Terug</button></div></div></div>
 <div class="scr" id="shop" hidden><div class="pan"><h2>Atelier</h2><p>Je hebt <b id="sn">0</b> klosjes garen.</p><div class="it"><i id="i1"></i><div><b>Cape</b><br><span>Houd je vinger vast na een sprong om te zweven.</span></div><button id="b1"></button></div><div class="it"><i id="i2"></i><div><b>Laarzen</b><br><span>Veeg in de lucht nog eens omhoog voor een dubbele sprong.</span></div><button id="b2"></button></div><button id="sx">Terug</button></div></div>
 </div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="three.min.js"></script>
+<script>
+{const c=document.createElement('canvas');let w=null;try{w=c.getContext('webgl2')||c.getContext('webgl')}catch(e){}
+ const f=!window.THREE?'Het spel is niet goed geladen. Ververs de pagina.':!w?'Deze browser kan geen 3D laten zien. Open het spel in een andere browser, zoals Chrome of Safari.':'';
+ if(f){document.querySelector('#title .keys').textContent=f;document.querySelectorAll('#title button').forEach(b=>b.hidden=true)}
+ else{const x=w.getExtension('WEBGL_lose_context');x&&x.loseContext()}}
+</script>
 <script>
 {
 const SP=/*SPR*/null;

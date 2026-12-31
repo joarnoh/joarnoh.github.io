@@ -4,7 +4,7 @@ Een retro rengame in 16-bit pixelstijl. Je bent Noor, de snelste koerier van de 
 
 ## Spelen
 
-Open `index.html` in een browser. Er is internet nodig voor Three.js en het lettertype.
+Open `index.html` in een browser. Het lettertype komt van internet, Three.js (MIT-licentie) zit erbij.
 
 | Actie | Telefoon | Toetsenbord |
 |---|---|---|
