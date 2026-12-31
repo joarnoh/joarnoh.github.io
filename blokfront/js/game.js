@@ -253,6 +253,8 @@ export class Game {
     f.sprint = sp && !f.crouch && !f.ads && !input.fire;
     let fire = input.fire; if (S.autofire && input.touch && !fire && this.aimed && this.aimed.team !== f.team && !this.aimed.civ && f.rl < 0) fire = true;
     const semi = (!w.auto || this.single(f)) && this.held && !(S.autofire && input.touch); this.held = fire; f.trigger = fire && !semi;
+    // an empty weapon is reloaded without a second pull of the trigger
+    if (!fire && f.ammo <= 0 && f.spare > 0 && f.rl < 0 && f.cool <= 0 && !f.use && f.alive) this.reload(f);
     if (fire && f.ammo <= 0 && f.rl < 0 && f.cool <= 0) { if (f.spare > 0) this.reload(f); else if (!semi) { snd.play('dry'); f.cool = .3; } }
   }
   // single shots or full auto, remembered per weapon for as long as the match lasts

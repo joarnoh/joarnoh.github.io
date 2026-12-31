@@ -9,7 +9,7 @@ const FOES = [5, 6, 7, 8, 9, 10, 11, 12, 13, 15], HOST = [0, 1, 1, 2, 1, 2, 2, 3
 export const isRaid = L => L?.mode === 'raid';
 // what the game is started with: the number of the mission travels in the place of the match length
 export const cfgOf = L => isRaid(L) ? { ...L, map: 'house', time: Math.min(N, Math.max(1, L.mission | 0 || 1)) } : L;
-export const levelOf = n => { const k = (n - 1) / (N - 1); return { name: 'Mission ' + n, react: .95 - .73 * k, err: .085 - .06 * k, dmg: .5 + .75 * k, turn: 4.5 + 6.5 * k, burst: [2 + Math.round(3 * k), 5 + Math.round(6 * k)], pause: [.45 - .3 * k, .9 - .55 * k] }; };
+export const levelOf = n => { const k = (n - 1) / (N - 1); return { name: 'Mission ' + n, react: .95 - .65 * k, err: .085 - .055 * k, dmg: .5 + .52 * k, turn: 4.5 + 6.5 * k, burst: [2 + Math.round(3 * k), 5 + Math.round(6 * k)], pause: [.45 - .3 * k, .9 - .55 * k] }; };
 // players first, then team mates, hostiles and hostages: [connection, name, team, weapon, finish, outfit]
 export function rosterOf(n, humans, help = true) {
   const r = [...humans], names = [...BOT_NAMES].sort(() => Math.random() - .5), guns = n < 3 ? ['swallow', 'donder', 'wesp'] : n < 6 ? ['swallow', 'wesp', 'kestrel', 'donder'] : ['kestrel', 'wesp', 'valk', 'anvil', 'donder', 'swallow', 'tokyo'];

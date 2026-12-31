@@ -136,7 +136,7 @@ class App {
   // texture quality: the map is drawn again, at once in the menu and otherwise after this match
   async retexture() { if (detail.tex === save.set.gTex) return; detail.tex = save.set.gTex; if (this.renewing) return; if (this.game.world) this.game.world.stale = true; if (this.game.state !== 'menu') { this.hud.note('Texture quality changes after this match'); return; } await this.renew(); }
   async renew() { if (!this.game.world?.stale || this.renewing) return; this.renewing = true; const id = this.game.world.map.id; this.loader(id, true); try { let t; do { t = detail.tex; this.game.world.stale = true; resetTextures(); const p = this.load(id, true); if (this.job) this.job.show = true; await p; } while (detail.tex !== t); if (this.game.state === 'menu') { this.lobby(); this.warm(); } } catch (e) { console.error(e); } finally { this.renewing = false; this.loader(null, false); } }
-  vfov(f) { if (save.set.cam && this.fx) f += 3; const a = this.w / this.h; if (a >= 1.2) return f; const h = 2 * Math.atan(Math.tan(f * Math.PI / 360) * 1.2); return Math.min(92, 2 * Math.atan(Math.tan(Math.max(.46, h / 2 * (a < 1 ? .62 : .9))) / a) * 180 / Math.PI); }
+  vfov(f) { if (save.set.cam && this.fx) f += 5; const a = this.w / this.h; if (a >= 1.2) return f; const h = 2 * Math.atan(Math.tan(f * Math.PI / 360) * 1.2); return Math.min(92, 2 * Math.atan(Math.tan(Math.max(.46, h / 2 * (a < 1 ? .62 : .9))) / a) * 180 / Math.PI); }
   size() { const w = this.w = innerWidth, h = this.h = innerHeight; this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); this.vm.resize(w / h); this.applyQuality(); }
 
   /* ---------- schermen ---------- */

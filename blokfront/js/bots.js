@@ -36,12 +36,14 @@ export class Brain {
       else { const L = this.g.fighters.filter(o => o.human && o.alive && !o.gone), b = L[this.f.id % (L.length || 1)] || this.f, k = this.f.id % 2 ? 1 : -1; this.boss = b; to = V.set(b.p.x + Math.cos(b.yaw) * k * .7 + Math.sin(b.yaw) * 1.7, b.p.y, b.p.z - Math.sin(b.yaw) * k * .7 + Math.cos(b.yaw) * 1.7).clone(); }
       this.path = w.path(this.f.p, to); this.pi = this.tries ? 0 : 1; this.goalT = this.mate ? 1.1 : 14; return;
     }
-    if (this.g.mode.hill && Math.random() < .68 && Math.hypot(this.f.p.x, this.f.p.z) > 5) { const a = rnd(0, 6.28), r = rnd(2.5, this.g.mode.hill - .8); to = V.set(Math.cos(a) * r, 0, Math.sin(a) * r).clone(); }
+    let hill = false; const S = this.g.teamScore, mine = this.f.team, gap = this.g.mode.hill ? S[1 - mine] - S[mine] : 0; // whoever is behind goes for the centre with more people, whoever is ahead spreads out
+    if (this.g.mode.hill && Math.random() < Math.min(.95, Math.max(.45, .68 + gap * .011)) && Math.hypot(this.f.p.x, this.f.p.z) > 5) { const a = rnd(0, 6.28), r = rnd(2.5, this.g.mode.hill - .8); to = V.set(Math.cos(a) * r, 0, Math.sin(a) * r).clone(); hill = true; }
     else if (this.lastT > 0 && this.last) to = this.last;
     else if (Math.random() < .55) { // richting een tegenstander, maar niet precies
       const es = this.g.fighters.filter(o => o.alive && o.team !== this.f.team);
       if (es.length) { const o = es[Math.random() * es.length | 0]; to = V.set(o.p.x + rnd(-9, 9), o.p.y, o.p.z + rnd(-9, 9)).clone(); }
     }
+    this.push = hill;
     if (!to) { const hi = n.high ||= n.good.filter(i => n.Y[i] > 2); to = hi.length && Math.random() < .3 ? hi[Math.random() * hi.length | 0] : n.good[Math.random() * n.good.length | 0]; }
     this.path = w.path(this.f.p, to); this.pi = this.tries ? 0 : 1; this.goalT = 14;
   }
@@ -64,6 +66,8 @@ export class Brain {
       this.sT -= dt; if (this.sT <= 0 || f.blocked) { this.sT = rnd(.5, 1.5); this.strafe = Math.random() < .15 ? 0 : Math.random() < .5 ? 1 : -1; if (d < 14 && Math.random() < .12) f.jump = true; if (Math.random() < .22) this.crouchT = rnd(.6, 1.4); }
       const ux = (t.p.x - f.p.x) / (d || 1), uz = (t.p.z - f.p.z) / (d || 1), fwd = this.post ? 0 : d > w.near + 4 ? .7 : d < w.near - 3 ? -.7 : 0;
       mx = -uz * this.strafe * .85 + ux * fwd; mz = ux * this.strafe * .85 + uz * fwd; f.ads = d > 9;
+      // Control: whoever is on the way to the centre keeps going while shooting, instead of stopping at the first enemy
+      if (this.push && g.mode.hill && d > 4 && !g.inHill(f.p) && this.pi < this.path.length) { const n = g.world.nav, i = this.path[this.pi], x = n.X[i] - f.p.x, z = n.Z[i] - f.p.z, l = Math.hypot(x, z) || 1; if (l < .5 && Math.abs(n.Y[i] - f.p.y) < 1.3) this.pi++; else if (f.blocked && n.Y[i] > f.p.y + .56) f.jump = true; mx = x / l + mx * .3; mz = z / l + mz * .3; this.crouchT = 0; }
     } else {
       f.ads = false; this.burst = 0;
       const still = this.mate ? this.boss && this.boss.p.distanceTo(f.p) < 2.6 : this.post && this.lastT <= 0 && Math.hypot(this.post.p.x - f.p.x, this.post.p.z - f.p.z) < 1; if (still) { this.path = []; yaw = this.mate ? this.boss.yaw + (f.id % 2 ? .5 : -.5) : this.post.yaw + Math.sin(g.time * .5 + f.id * 2) * .45; }
