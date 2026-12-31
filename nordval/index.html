@@ -47,7 +47,7 @@
   function end() { if (!on) return; on = false; run++; box.classList.add('off'); d.body.classList.remove('intro'); var id = run, t0 = performance.now(), t = setInterval(function () { if (id !== run) return clearInterval(t); var k = 1 - (performance.now() - t0) / 600; if (k > 0) { try { v.volume = k; } catch (e) { } return; } clearInterval(t); v.pause(); v.removeAttribute('src'); v.load(); if (url) { URL.revokeObjectURL(url); url = ''; } box.hidden = true; }, 50); dispatchEvent(new Event('introend')); }
   function ask() { say(); pb.hidden = false; snd.hidden = true; } // needs a tap
   function go(sound) { var id = run; pb.hidden = true; v.muted = !sound; snd.hidden = !!sound; var p = v.play(); if (p) p.catch(function (e) { if (!on || id !== run || (e && e.name === 'AbortError')) return; if (v.error) return; if (sound) go(false); else ask(); }); }
-  function src(side) { return 'vid/film22' + side + '.mp4'; }
+  function src(side) { return 'vid/film23' + side + '.mp4'; }
   function whole() { // second way in: fetch the complete file first, for servers and browsers that cannot stream it
     var id = run, s = v.dataset.side; say('Loading intro'); fetch(src(s)).then(function (r) { if (!r.ok) throw 0; var n = +r.headers.get('content-length') || 0, rd = r.body && r.body.getReader && r.body.getReader(); if (!rd) return r.blob(); var a = [], c = 0; return (function more() { return rd.read().then(function (q) { if (id !== run) throw 0; if (q.done) return new Blob(a, { type: 'video/mp4' }); a.push(q.value); c += q.value.length; if (n) say('Loading intro ' + Math.min(99, Math.round(c / n * 100)) + '%'); return more(); }); })(); })
       .then(function (b) { if (id !== run || !on) return; url = URL.createObjectURL(b); v.src = url; idle = 0; go(!v.dataset.mute); }).catch(function () { if (id === run && on) { say('The intro could not be loaded'); setTimeout(function () { if (id === run) end(); }, 2200); } });
@@ -86,7 +86,7 @@
       <button id="mIntro" class="mi">INTRO</button>
     </nav>
   </div>
-  <footer><div><b id="mCar"></b><span id="mCls"></span></div><div><span id="mPlace"></span> <span id="mVer">Version 23</span></div></footer>
+  <footer><div><b id="mCar"></b><span id="mCls"></span></div><div><span id="mPlace"></span> <span id="mVer">Version 24</span></div></footer>
 </section>
 
 <section id="hud" class="screen">
