@@ -266,7 +266,7 @@ const sb=()=>{$('bs').style.opacity=sv.snd?1:.45};$('bs').onclick=()=>{sv.snd=+!
 document.addEventListener('visibilitychange',()=>{if(document.hidden){pause();ac&&ac.suspend()}});
 function size(){const r=stg.getBoundingClientRect(),q=Math.max(1,Math.round(r.height/400*2)/2),x=Math.max(120,Math.round(r.width/q)),y=Math.max(160,Math.round(r.height/q));R.setPixelRatio(1);R.setSize(x,y,false);rt.setSize(x,y);cam.aspect=x/y;cam.fov=cam.aspect<.56?66:62;cam.updateProjectionMatrix()}
 const ro=new ResizeObserver(size);ro.observe(stg);size();title();
-let lt=performance.now();function loop(n){requestAnimationFrame(loop);let dt=Math.min(.05,(n-lt)/1000);lt=n;if(mode==='pause'||mode==='over'||mode==='shop'||mode==='feed'){draw(0);return}for(let i=dt>.025?2:1,h=dt/i;i--;)step(h);draw(dt);hud();music()}
+let lt=performance.now();function loop(n){requestAnimationFrame(loop);let dt=Math.max(0,Math.min(.05,(n-lt)/1000));lt=n;if(mode==='pause'||mode==='over'||mode==='shop'||mode==='feed'){draw(0);return}for(let i=dt>.025?2:1,h=dt/i;i--;)step(h);draw(dt);hud();music()}
 requestAnimationFrame(loop);
 
 }
