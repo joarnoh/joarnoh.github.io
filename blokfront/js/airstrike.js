@@ -39,7 +39,7 @@ export class Air {
     }
   }
   hit(k, p, i) {
-    const g = this.g, c = p.clone(); c.y += .35; if (g.view !== 'cam') { g.fx.explode(c, g.world.under(p.x, p.z, p.y + .05)); if (!g.fx.lite) g.fx.pf.add(c, B.set(0, 2.2, 0), { s: 1.2, e: 6.5, l: 2.6, a: .5, c: '#3d3833', b: g.fx.lum, d: 1.4, g: -.3 }); } g.at('boom', c, 1.35, 170); const q = g.me.p.distanceTo(c); if (q < 26) g.shake = Math.min(.085, g.shake + (26 - q) * .0028);
+    const g = this.g, c = p.clone(); c.y += .35; g.fright(p, 20, .9); if (g.view !== 'cam') { g.fx.explode(c, g.world.under(p.x, p.z, p.y + .05)); if (!g.fx.lite) g.fx.pf.add(c, B.set(0, 2.2, 0), { s: 1.2, e: 6.5, l: 2.6, a: .5, c: '#3d3833', b: g.fx.lum, d: 1.4, g: -.3 }); } g.at('boom', c, 1.35, 170); const q = g.me.p.distanceTo(c); if (q < 26) g.shake = Math.min(.085, g.shake + (26 - q) * .0028);
     if (!k.f.own) return; for (const e of g.fighters) { if (!e.alive || e.gone || (e.team === k.f.team && e !== k.f)) continue; const d = B.set(e.p.x, e.p.y + e.h * .55, e.p.z).distanceTo(c); if (d < REACH && (d < 1.4 || g.world.sees(c, B))) g.damage(e, Math.min(190, 210 * (1 - d / REACH) ** .8) * (e === k.f ? .6 : 1), k.f, 'lucht', false); }
   }
 }

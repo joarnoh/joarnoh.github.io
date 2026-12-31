@@ -92,7 +92,7 @@ const FX = {
   jet(d, t) { clip(d, t, 'jet', SOUND.jet[0], { vol: 1.15 }); },
   radio(d, t) { fx(d, t, 'radio', { vol: .3 }); }, thunder(d, t) { fx(d, t, 'thunder', { vol: .9, rate: .9 + Math.random() * .2 }); },
 };
-const KEEP = { shot: 1, hit: 1, head: 1, kill: 1, hurt: 1, boom: 1, art: 1, whis: 1, die: 1, magin: 1, magout: 1, bolt: 1, step: 1 };
+const KEEP = { shot: 1, shotAt: 1, hit: 1, head: 1, kill: 1, hurt: 1, boom: 1, art: 1, whis: 1, die: 1, magin: 1, magout: 1, bolt: 1, step: 1 };
 // o: {low: muffled by a wall, delay: seconds the sound travels, dist, run}
 export function play(name, vol = 1, pan = 0, arg, o) { if (!ac || ac.state !== 'running' || vol < .012 || voices > (KEEP[name] ? 70 : 46)) return; const room = (inside.k || 0) > .05; FX[name](chain(vol, pan, room || o?.low ? { low: o?.low, room } : null), ac.currentTime + .001 + (o?.delay || 0), arg, o || {}); }
 // flash grenade: hearing is gone for a moment and slowly comes back

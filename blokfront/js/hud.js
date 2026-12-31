@@ -87,6 +87,8 @@ export class Hud {
   }
   hit(kill, head) { const h = $('hit'); h.className = ''; void h.offsetWidth; h.className = kill ? 'kill' : head ? 'head' : 'on'; }
   from(p) { if (this.dirs.length > 5) this.dirs.shift().e.remove(); const e = el('i', 'dir'); $('dirs').append(e); this.dirs.push({ p: p.clone(), t: 1.4, e }); }
+  // a line somebody nearby calls out
+  talk(name, text, mine) { const e = $('talk'); e.replaceChildren(el('b', mine ? 'a' : 'e', name), el('span', '', text)); e.className = ''; void e.offsetWidth; e.className = 'on'; }
   note(t) { const e = $('note'); e.textContent = t; e.className = ''; void e.offsetWidth; e.className = 'on'; }
   feed(by, e, weapon, head, teams) {
     const n = f => { const s = el('b', f.me ? 'me' : '', f.name); s.style.color = f.me ? '#fff' : teams && f.team === 0 ? BLUE : RED; return s; };

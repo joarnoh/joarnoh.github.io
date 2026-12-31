@@ -26,9 +26,9 @@ export class Raid {
     this.doors = m.doors.map((d, i) => { const at = order.indexOf(i), kind = at < steel ? 'steel' : at < steel + lock ? 'lock' : 'wood', root = new THREE.Group(), q = new THREE.Mesh(geo, mats[kind].clone()); d.kind = kind; const l = game.world.lumAt(d.x, (d.y || 0) + 1.2, d.z); q.material.color.multiply(A.set(...l).clampScalar(.25, 1.25) && new THREE.Color(A.x, A.y, A.z)); q.scale.set(d.w - .02, .93, 1); q.castShadow = q.receiveShadow = true; root.add(q); root.position.set(d.ax === 'x' ? d.x - d.w / 2 + .01 : d.x, (d.y || 0) + .02, d.ax === 'x' ? d.z : d.z + d.w / 2 - .01); const base = d.ax === 'x' ? 0 : Math.PI / 2; root.rotation.y = base; game.scene.add(root); game.world.shut(i, true); return { i, d, kind, root, base, open: false, a: 0, to: 0, v: 0, hits: 0, fuse: 0 }; });
     this.box = new THREE.Mesh(new THREE.BoxGeometry(.16, .30, .05), new THREE.MeshStandardMaterial({ color: '#c9b98a', roughness: .8 })); this.box.visible = false; game.scene.add(this.box);
   }
-  dispose() { for (const d of this.doors) { this.g.scene.remove(d.root); d.root.children[0].material.dispose(); this.g.world?.map.doors && this.g.world.shut(d.i, false); } this.g.scene.remove(this.box); }
+  dispose() { for (const d of this.doors) { this.g.scene.remove(d.root); d.root.children[0].material.dispose(); this.g.world?.map.doors && this.g.world.shut(d.i, false); } this.g.scene.remove(this.box); for (const m of this.drops || []) this.g.scene.remove(m); }
   get civs() { return this.g.fighters.filter(f => f.civ); }
-  get foes() { return this.g.fighters.filter(f => f.team === 1 && f.alive).length; }
+  get foes() { return this.g.fighters.filter(f => f.team === 1 && f.alive && !f.surr).length; }
   // everybody gets a place in the house: first the hostages, each with a guard, then the rest spread over the rooms
   post(f) {
     const g = this.g, w = g.world, Z = w.map.zoneA, R = w.map.rooms.filter(r => Math.hypot((r.x0 + r.x1) / 2 - Z[0], (r.z0 + r.z1) / 2 - Z[1]) > 22), n = w.nav, seat = (r, far) => { const L = n.good.filter(i => Math.abs(n.Y[i] - (r.y || 0)) < .3 && n.X[i] > r.x0 + .3 && n.X[i] < r.x1 - .3 && n.Z[i] > r.z0 + .3 && n.Z[i] < r.z1 - .3 && Math.hypot(n.X[i] - r.dx, n.Z[i] - r.dz) > far && !g.fighters.some(o => o !== f && o.home && o.home.distanceTo(A.set(n.X[i], n.Y[i], n.Z[i])) < 1.3)); return L.length ? w.node(pick(L)) : null; };
@@ -44,16 +44,23 @@ export class Raid {
   }
   // the door or hostage in front of a player
   near(f) {
-    let b = null, bd = 1.75; f.dir(A); const X = A.x, Z = A.z, l = Math.hypot(X, Z) || 1;
+    const g = this.g; let b = null, bd = 1.75; f.dir(A); const X = A.x, Z = A.z, l = Math.hypot(X, Z) || 1;
     for (const d of this.doors) { if (d.open || d.fuse > 0) continue; const x = d.d.x - f.p.x, z = d.d.z - f.p.z, q = Math.hypot(x, z) + (Math.abs((d.d.y || 0) - f.p.y) > 1.3 ? 9 : 0); if (q < bd && (x * X + z * Z) / l / q > .35) { b = d; bd = q; } }
-    for (const c of this.civs) if (c.alive && !c.free) { const x = c.p.x - f.p.x, z = c.p.z - f.p.z, q = Math.hypot(x, z) + (Math.abs(c.p.y - f.p.y) > 1.3 ? 9 : 0); if (q < bd && (q < .8 || (x * X + z * Z) / l / q > .3)) { b = c; bd = q; } } return b;
+    for (const c of g.fighters) if (c.alive && (c.civ && !c.free || c.surr && !c.tied)) { const x = c.p.x - f.p.x, z = c.p.z - f.p.z, q = Math.hypot(x, z) + (Math.abs(c.p.y - f.p.y) > 1.3 ? 9 : 0); if (q < bd && (q < .8 || (x * X + z * Z) / l / q > .3)) { b = c; bd = q; } } return b;
   }
-  label(o, f) { return o.civ ? 'Secure the hostage' : o.kind === 'steel' ? 'Place a charge' : f.crouch && o.kind === 'wood' ? 'Open quietly' : 'Kick the door in'; }
+  label(o, f) { return o.surr ? 'Arrest him' : o.civ ? 'Secure the hostage' : o.kind === 'steel' ? 'Place a charge' : f.crouch && o.kind === 'wood' ? 'Open quietly' : 'Kick the door in'; }
   act(f, o) {
     if (f.busyT > this.t) return; f.busyT = this.t + .45;
+    if (o.surr) { this.arrest(o, f); this.g.net?.send('t', o.id); return; }
     if (o.civ) { this.free(o, f); this.g.net?.send('c', o.id); return; }
     const mode = o.kind === 'steel' ? 2 : f.crouch && o.kind === 'wood' ? 0 : 1; this.use(o.i, mode, f); this.g.net?.send('d', o.i, mode, f.id);
   }
+  // a hostile gives up: the weapon falls, hands behind the head
+  yield(f) {
+    if (f.surr || !f.alive) return; const g = this.g, c = f.char; f.surr = true; f.trigger = f.ads = false; f.rl = -1; f.use = null; if (f.brain) { f.brain.target = null; f.brain.path = []; } if (!c.full) return;
+    const m = new THREE.Mesh(c.full, c.gun.material), a = f.yaw + 1.2, x = f.p.x - Math.sin(f.yaw) * .55, z = f.p.z - Math.cos(f.yaw) * .55; m.rotation.set(0, a, Math.PI / 2, 'YXZ'); m.position.set(x, g.world.floor(x, z, f.p.y + .3) + .04, z); m.castShadow = m.receiveShadow = true; g.scene.add(m); (this.drops ||= []).push(m); g.at('land', m.position, .5, 16, 'wood');
+  }
+  arrest(c, f) { if (c.tied || !c.surr) return; c.tied = true; if (f) { f.score += 150; if (f.me) { snd.play('buy', .8); snd.play('cloth', .8); } } this.g.hud.note('Suspect in custody'); }
   free(c, f) { if (c.free) return; c.free = true; if (f) { f.score += 100; if (f.me) { snd.play('buy', .8); snd.play('cloth', .8); } } this.g.hud.note('Hostage secured'); }
   // mode 0 = quietly, 1 = kick, 2 = charge
   use(i, mode, f) {
@@ -66,7 +73,7 @@ export class Raid {
   swing(d, s, v) { d.open = true; d.to = s * 1.72; d.v = s * v; d.fast = v > 5; this.g.world.shut(d.i, false); }
   noise(d, r, f) { for (const o of this.g.fighters) if (o.brain?.post && o.alive && Math.hypot(o.p.x - d.d.x, (o.p.y - (d.d.y || 0)) * 1.6, o.p.z - d.d.z) < r && Math.random() < .5 + this.n * .05) o.brain.hear(A.set(d.d.x, d.d.y || 0, d.d.z)); }
   blast(d) {
-    const g = this.g, P = V().set(d.d.x, (d.d.y || 0) + 1.1, d.d.z); this.box.visible = false; d.fuse = 0; if (g.view !== 'cam') g.fx.explode(P, 'metal'); g.at('boom', P, 1.1, 120); const q = g.me.p.distanceTo(P); if (q < 12) g.shake = Math.min(.08, g.shake + (12 - q) * .008); this.swing(d, d.side, 22);
+    const g = this.g, P = V().set(d.d.x, (d.d.y || 0) + 1.1, d.d.z); this.box.visible = false; d.fuse = 0; if (g.view !== 'cam') g.fx.explode(P, 'metal'); g.at('boom', P, 1.1, 120); g.fright(P, 15, .7); const q = g.me.p.distanceTo(P); if (q < 12) g.shake = Math.min(.08, g.shake + (12 - q) * .008); this.swing(d, d.side, 22);
     for (const o of g.fighters) { if (!o.alive || !o.own) continue; const l = o.p.distanceTo(P); if (o.team === 1 && l < 7.5) o.blind = Math.max(o.blind, 1.1 - l * .06); if (l < 2.6 && !o.civ) g.damage(o, 95 * (1 - l / 3), d.by, 'granaat', false); } this.noise(d, 16);
   }
   tick(dt) {
@@ -88,7 +95,7 @@ export class Raid {
   info() { return [this.n, this.done ? 1 : 0, this.won ? 0 : 1, 0]; }
   // the last few are hard to find on so much land: name the building they are in
   where() {
-    const o = this.g.fighters.find(f => f.team === 1 && f.alive); if (!o) return ''; let b = null, bd = 9;
+    const o = this.g.fighters.find(f => f.team === 1 && f.alive && !f.surr); if (!o) return ''; let b = null, bd = 9;
     for (const r of this.g.world.map.rooms) { if (Math.abs(o.p.y - (r.y || 0)) > 1.7 && !(r.y > 2 && o.p.y > 1.7)) continue; const d = Math.hypot(Math.max(r.x0 - o.p.x, 0, o.p.x - r.x1), Math.max(r.z0 - o.p.z, 0, o.p.z - r.z1)); if (d < bd) { bd = d; b = r; } }
     return !b ? ', outside' : b.y > 2 ? `, upstairs in the ${b.b}` : `, ${bd < .3 ? 'in' : 'near'} the ${b.b}`;
   }

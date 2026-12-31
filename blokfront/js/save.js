@@ -5,7 +5,7 @@ const base = {
   name: 'Player', xp: 0, level: 1, coins: 100, outfits: ['rekruut'], gunskins: ['staal'], outfit: 'rekruut', gunskin: 'staal', weapon: 'wesp', gear: 'flash', v: 1, layout: {}, att: {}, ret: { s: 'ring', c: '#ff1f1f' },
   stats: { matches: 0, wins: 0, kills: 0, deaths: 0, heads: 0 },
   last: { map: 'arena', mode: 'tdm', bots: 'normal', time: 5, mission: 1 }, raid: 1,
-  set: { sens: 1, touch: 1, adsSens: .7, fov: 66, quality: 'auto', depth: true, cam: true, volume: .7, ambient: .5, invert: false, adsToggle: false, assist: true, autofire: false, fps: false, cross: '#ffffff', weather: true, full: true, size: 1, alpha: 1, res: 1, gShadow: 'auto', gAA: 'auto', gPost: 'auto', gFx: 'auto', gView: 'auto', gTex: 'auto', cap: '0' },
+  set: { sens: 1, touch: 1, adsSens: .7, fov: 66, quality: 'auto', depth: true, cam: true, volume: .7, ambient: .5, invert: false, adsToggle: false, assist: true, autofire: false, fps: false, talk: true, cross: '#ffffff', weather: true, full: true, size: 1, alpha: 1, res: 1, gShadow: 'auto', gAA: 'auto', gPost: 'auto', gFx: 'auto', gView: 'auto', gTex: 'auto', cap: '0' },
 };
 const clone = o => JSON.parse(JSON.stringify(o));
 function load() {
