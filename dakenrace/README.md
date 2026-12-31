@@ -1,0 +1,30 @@
+# Dakenrace
+
+Een retro rengame in 16-bit pixelstijl. Je bent Noor, de snelste koerier van de stad, en je rent over de daken om pakketjes te bezorgen voordat Vos je te snel af is.
+
+## Spelen
+
+Open `index.html` in een browser. Er is internet nodig voor Three.js en het lettertype.
+
+| Actie | Telefoon | Toetsenbord |
+|---|---|---|
+| Springen | Veeg omhoog | Pijl omhoog, W of spatie |
+| Glijden | Veeg omlaag | Pijl omlaag of S |
+| Van dak wisselen | Veeg opzij | Pijl links/rechts of A/D |
+| Pauze | Knop rechtsboven | P of Escape |
+
+## Feedback
+
+Op de Claude-pagina van het spel wordt feedback opgeslagen voor de maker. Buiten Claude wordt de tekst gekopieerd, zodat de speler hem zelf kan sturen.
+
+## Aanpassen
+
+- `src/src.html`: de code van het spel
+- `src/spr.py`: maakt de sprites (`src/spr.json`), nodig: numpy, scipy en Pillow
+- `src/build.py`: voegt alles samen tot `index.html`
+
+```
+cd src
+python3 spr.py     # alleen als je de figuren verandert
+python3 build.py
+```
