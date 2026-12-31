@@ -32,10 +32,10 @@
   var d = document, box = d.getElementById('intro'), v = d.getElementById('introV'), snd = d.getElementById('introS'), over = false;
   function end() { if (over) return; over = true; box.classList.add('off'); d.body.classList.remove('intro'); var g = v.volume, t = setInterval(function () { g -= .1; if (g <= 0) { clearInterval(t); v.pause(); v.removeAttribute('src'); v.load(); box.hidden = true; } else try { v.volume = g; } catch (e) { } }, 60); dispatchEvent(new Event('introend')); }
   function quiet() { v.muted = true; snd.hidden = false; v.play().catch(end); }
-  v.src = 'vid/intro_' + (innerHeight > innerWidth ? 'p' : 'l') + '.mp4'; box.hidden = false; d.body.classList.add('intro'); v.addEventListener('ended', end); v.addEventListener('error', end); var p = v.play(); if (p) p.catch(quiet);
+  v.src = 'vid/film_' + (innerHeight > innerWidth ? 'p' : 'l') + '.mp4'; box.hidden = false; d.body.classList.add('intro'); v.addEventListener('ended', end); v.addEventListener('error', end); var p = v.play(); if (p) p.catch(quiet);
   box.addEventListener('click', function (e) { if (e.target.id === 'introX') return end(); if (v.muted) { v.muted = false; snd.hidden = true; v.currentTime = 0; v.play().catch(quiet); } });
   addEventListener('keydown', function (e) { if (!over && (e.code === 'Escape' || e.code === 'Enter' || e.code === 'Space')) { e.preventDefault(); e.stopPropagation(); end(); } }, true);
-  setTimeout(function () { if (!v.videoWidth) end(); }, 9000);
+  setTimeout(function () { if (!v.videoWidth) end(); }, 9000); var seen = -1, still = 0, w = setInterval(function () { if (over) return clearInterval(w); still = v.currentTime === seen ? still + 1 : 0; seen = v.currentTime; if (still > 14) end(); }, 500); // a connection too slow for the film never blocks the game
 })();
 </script>
 
@@ -57,7 +57,7 @@
       <button id="mSettings" class="mi">SETTINGS</button>
     </nav>
   </div>
-  <footer><div><b id="mCar"></b><span id="mCls"></span></div><div><span id="mPlace"></span> <span id="mVer">Version 13</span></div></footer>
+  <footer><div><b id="mCar"></b><span id="mCls"></span></div><div><span id="mPlace"></span> <span id="mVer">Version 14</span></div></footer>
 </section>
 
 <section id="hud" class="screen">
@@ -132,7 +132,7 @@
     <div class="f"><span>Play sideways on an upright phone</span><div class="seg" id="sR"><button data-v="1">On</button><button data-v="0">Off</button></div></div>
     <h2>Keyboard</h2><div id="keys"></div><button id="keyReset" class="link">Restore default keys</button>
     <h2>Credits</h2>
-    <p class="cr">Aera One is adapted from “Car Concept” by Eric Chadwick and Unity Fan (Khronos glTF Sample Assets, CC BY 4.0). Bronson 440 is adapted from the CC0 Muscle Car by tevy.dev. Nattfall S4 is based on “2021 BMW M3 Competition” by supercarmodels on Sketchfab (CC BY 4.0), changed: repainted, badges and plates removed, own cockpit. The other cars, the roads and the world were made for this game. Trees, grass and rocks use textures from EZ-Tree by Daniel Greenheck (MIT). Engine and nature recordings come from Freesound via ESC-50: lonemonk, Corsica_S, dobroide and Ali@k (CC BY), Walter_Odington, Danjocross, jakobhandersen and ianjuby (CC0). Built with three.js. Picture enlargement after AMD FidelityFX Super Resolution 1.0 (MIT).</p>
+    <p class="cr">Aera One is adapted from “Car Concept” by Eric Chadwick and Unity Fan (Khronos glTF Sample Assets, CC BY 4.0). Bronson 440 is adapted from the CC0 Muscle Car by tevy.dev. Nattfall S4 is based on “2021 BMW M3 Competition” by supercarmodels on Sketchfab (CC BY 4.0), changed: repainted, badges and plates removed, own cockpit. The other cars, the roads and the world were made for this game. Trees, grass and rocks use textures from EZ-Tree by Daniel Greenheck (MIT). Engine and nature recordings come from Freesound via ESC-50: lonemonk, Corsica_S, dobroide and Ali@k (CC BY), Walter_Odington, Danjocross, jakobhandersen and ianjuby (CC0). Built with three.js. Picture enlargement after AMD FidelityFX Super Resolution 1.0 (MIT). Intro film sharpened with Real-ESRGAN (BSD-3).</p>
   </div>
 </section>
 
