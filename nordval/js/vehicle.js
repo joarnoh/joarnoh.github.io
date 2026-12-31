@@ -27,7 +27,7 @@ export class Vehicle {
   /** the detailed cabin is built while loading, so switching to it never stutters; parts the driver cannot see are switched off meanwhile */
   cabin() { if (!this.cab && this.spec.cabin) { this.cab = new Cockpit(this.info, this.spec, this.mats); this.tilt.add(this.cab.root); } }
   inside(on) {
-    if (on) this.cabin(); const c = this.cab; if (!c) return; c.root.visible = on; this.body.updateMatrix(); c.doors(this.body, on); this.steer.parent.visible = !on; const H = new Set(['liner', 'dash', 'gap', 'alu', 'screen', 'gauge', 'black', 'cage', 'tail', 'taillens', 'tailglass', 'badge_r', 'plate_t', 'plate_r', 'chrome', 'headbowl', 'lens', 'drl', 'lampglass', 'badge_f', 'grille']); for (const o of this.body.children) if (H.has(o.name) || (this.spec.cutX && o.name === 'trim')) o.visible = !on; for (const h of this.hubs) h.traverse(o => { if (o.isMesh && !o.castShadow) o.visible = !on; });
+    if (on) this.cabin(); const c = this.cab; if (!c) return; c.root.visible = on; this.body.updateMatrix(); c.doors(this.body, on); this.steer.parent.visible = !on; const H = new Set(['cabin', 'liner', 'dash', 'gap', 'alu', 'screen', 'gauge', 'black', 'cage', 'tail', 'taillens', 'tailglass', 'badge_r', 'plate_t', 'plate_r', 'chrome', 'headbowl', 'lens', 'drl', 'lampglass', 'badge_f', 'grille']); for (const o of this.body.children) if (H.has(o.name) || (this.spec.cutX && o.name === 'trim')) o.visible = !on; for (const h of this.hubs) h.traverse(o => { if (o.isMesh && !o.castShadow) o.visible = !on; });
   }
   paint(hex) { this.mats.paint.color.set(hex); }
   instruments() {

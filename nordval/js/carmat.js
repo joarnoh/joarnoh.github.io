@@ -33,6 +33,12 @@ const textTex = (txt, o) => tex(canvas(o.w || 512, o.h || 64, (g, w, h) => {
 // Real glass: the pane tints what is behind it and the reflection is added on top, so highlights stay bright while the cabin stays visible.
 const pane = m => { m.onBeforeCompile = s => { sunlit(s); wetShell(s, true); s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', `vec3 oL=clamp(outgoingLight,vec3(0.),vec3(40.)); float rA=clamp(max(oL.r,max(oL.g,oL.b)),0.,1.); float gA=1.-(1.-diffuseColor.a)*(1.-rA*.8); gl_FragColor=vec4(oL/max(gA,.02),gA);`); }; m.customProgramCacheKey = () => 'pane'; return m; };
 
+/** what you see through the windows, in the colours of that car's own cockpit: dashboard and doors, seats, metal, lining */
+function cabinMaterials(c = {}, M) {
+  const lin = (a, k, d) => new T.Color().setRGB(...(a || d).map(x => Math.max(x * k, .010))); const m = { cabA: M({ color: lin(c.up, .72, [.04, .04, .042]), roughness: .62 }), cabB: M({ color: lin(c.low, 1.05, [.05, .045, .042]), roughness: .55 }), cabC: M({ color: lin(null, 1, [.16, .165, .17]), metalness: .6, roughness: .42 }), cabD: M({ color: lin(null, 1, [.014, .014, .015]), roughness: .95 }) };
+  for (const k in m) { m[k].envMapIntensity = k === 'cabD' ? .25 : .42; if (k !== 'cabD') m[k].side = T.DoubleSide; } return m;
+}
+
 /** Material library for one car. o: {color, name, plate, metal, rimColor, caliper, tail:'red'} */
 export function carMaterials(o = {}) {
   const S = sharedTextures(), P = p => new T.MeshPhysicalMaterial(p), M = p => new T.MeshStandardMaterial(p);
@@ -54,6 +60,7 @@ export function carMaterials(o = {}) {
     screen: M({ color: 0x050607, roughness: .15, emissive: 0xffffff, emissiveIntensity: .7 }), gauge: M({ color: 0x030303, roughness: .3, emissive: 0xffffff, emissiveIntensity: .9 }),
     tyre: M({ color: 0x1a1a1b, roughness: .92, bumpMap: S.tread, bumpScale: 2.5 }), rim: P({ color: o.rimColor ?? 0x17181a, metalness: o.rimMatte ? .55 : .85, roughness: o.rimMatte ? .50 : .3, clearcoat: o.rimMatte ? .18 : .7, clearcoatRoughness: o.rimMatte ? .35 : .1 }), sidewall: M({ map: S.side, bumpMap: S.sideB, bumpScale: 1.5, roughness: .78 }), disc: M({ map: S.disc, metalness: .9, roughness: .35 }), caliper: P({ color: o.caliper ?? 0xc3b21b, roughness: .35, clearcoat: .8 }),
     rimlip: M({ color: 0xc9ccce, metalness: 1, roughness: .24 }),
+    ...cabinMaterials(o.cab, M),
     stripe: P({ color: 0xe8e6df, roughness: .32, clearcoat: 1, clearcoatRoughness: .04 }), glasssolid: P({ color: 0x050607, roughness: .04, clearcoat: 1 }),
     reflect: P({ color: 0x8e0b10, roughness: .18, clearcoat: 1, emissive: 0x30000a, emissiveIntensity: .6 }), roofcarbon: P({ map: S.carbon, roughness: .42, metalness: 0, clearcoat: 1, clearcoatRoughness: .05, envMapIntensity: .75 }),
     accent: P({ color: o.accent ?? 0xb3121c, roughness: .35, clearcoat: .8 })
@@ -80,7 +87,7 @@ export function dressCar(gltf, o = {}) {
   const src = gltf.scene, X0 = gltf.scene.userData.axF !== undefined ? gltf.scene.userData : gltf.parser.json.scenes[0].extras, low = o.low || 0, X = low ? { ...X0, eye: [X0.eye[0], X0.eye[1] - low, X0.eye[2]], steer: [X0.steer[0], X0.steer[1] - low, X0.steer[2]] } : X0, mats = o.mats || carMaterials(o), root = new T.Group(), part = {};
   src.traverse(n => { if (n.isMesh) { const k = n.parent && n.parent !== src && n.parent.name ? n.parent.name : n.name; const node = ['wheel', 'caliper', 'steer', 'body'].find(q => n.name.startsWith(q) || (n.parent && n.parent.name.startsWith(q))) || k; (part[node] ||= []).push(n); } });
   const grp = (list, sh = true) => { const g = new T.Group(); for (const n of list || []) { const mm = mats[n.material.name] || mats.trim; const me = new T.Mesh(n.geometry, mm); me.position.copy(n.position); me.quaternion.copy(n.quaternion); me.scale.copy(n.scale); if (n.parent && n.parent !== src && !n.parent.isScene) { me.applyMatrix4(n.parent.matrix); } me.castShadow = sh && !mm.transparent && !NOSH.has(mm.name); me.receiveShadow = !mm.transparent; if (mm.transparent) me.renderOrder = 2; me.name = mm.name; g.add(me); } return g; };
-  const body = grp(part.body); body.position.y = -low; root.add(body);
+  const body = grp(part.body); body.position.y = -low; root.add(body); if (part.cabin) { const c = grp(part.cabin, false); c.name = 'cabin'; body.add(c); }
   const wheels = [], hubs = [];
   for (let i = 0; i < 4; i++) { // FL FR RL RR ; +X is left when facing +Z
     const f = i < 2, l = i % 2 === 0, hub = new T.Group(), spin = grp(part.wheel), cal = grp(part.caliper);

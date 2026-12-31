@@ -11,8 +11,8 @@
 - Bronson 440 is based on ["'67 Mustang (High poly)"](https://sketchfab.com/3d-models/67-mustang-high-poly-4223fcc87baa4ac58be2910a5367d7d0) by [Nick Broad](https://sketchfab.com/nickbroad), licensed under [CC BY 4.0](http://creativecommons.org/licenses/by/4.0/).
 - Aera One is based on ["MERCEDES PROJECT ONE"](https://sketchfab.com/3d-models/mercedes-project-one-1733a70259f44fe7947fe306e5149df6) by [S3DCreation](https://sketchfab.com/S3DCreation), licensed under [CC BY 4.0](http://creativecommons.org/licenses/by/4.0/).
 - Colossus ESV is based on ["Toyota_land_cruiser"](https://sketchfab.com/3d-models/toyota-land-cruiser-5d9786f638b24c8ead09bb158dc8812d) by [Jean-llace cars™](https://sketchfab.com/JeanWallace10), licensed under [CC BY 4.0](http://creativecommons.org/licenses/by/4.0/).
-  Changed on all seven: repainted, badges, lettering and plates removed, interior and engine removed, materials and mesh density adapted, own plate and cockpit added. Names in the game are fictional. Not affiliated with or endorsed by any car maker.
-- Nattfall S4 is based on ["2021 BMW M3 Competition"](https://sketchfab.com/3d-models/2021-bmw-m3-competition-a9027a26b7ee4da4b564d939b6c27559) by [supercarmodels](https://sketchfab.com/supercarmodels), licensed under [CC BY 4.0](http://creativecommons.org/licenses/by/4.0/). Changed: repainted, badges, tyre lettering and plates removed, interior and engine removed, materials and mesh density adapted, own plate and cockpit added. The intro film shows the same model. Not affiliated with or endorsed by BMW.
+  Changed on all seven: repainted, badges, lettering and plates removed, engine and hidden interior parts removed, materials and mesh density adapted, own plate and cockpit added. Names in the game are fictional. Not affiliated with or endorsed by any car maker.
+- Nattfall S4 is based on ["2021 BMW M3 Competition"](https://sketchfab.com/3d-models/2021-bmw-m3-competition-a9027a26b7ee4da4b564d939b6c27559) by [supercarmodels](https://sketchfab.com/supercarmodels), licensed under [CC BY 4.0](http://creativecommons.org/licenses/by/4.0/). Changed: repainted, badges, tyre lettering and plates removed, engine and hidden interior parts removed, materials and mesh density adapted, own plate and cockpit added. The intro film shows the same model. Not affiliated with or endorsed by BMW.
 - Vantor RS is an original design made for this game.
 
 **Trees, plants, rocks and ground textures**
@@ -31,3 +31,4 @@
 - Jost and Saira, SIL Open Font License 1.1.
 - Picture enlargement (`js/post.js`) after AMD FidelityFX Super Resolution 1.0, Copyright (c) 2021 Advanced Micro Devices, Inc., MIT.
 - Intro film enlarged and sharpened with [Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN) by Xintao Wang et al., BSD-3-Clause.
+- The seats seen through the windows of Raijin, Strada and Nattfall, and the rest of the Raijin interior and the Strada steering wheel, come from the "2017 Aston Martin DB11" model by [Hari31](https://sketchfab.com/Hari31) listed above ([CC BY 4.0](http://creativecommons.org/licenses/by/4.0/)). Changed: moved, scaled, recoloured, fewer polygons.
