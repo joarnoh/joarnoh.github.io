@@ -80,10 +80,13 @@ def person(C,ph=0,mode='run',cape=0,boots=0):
     elif mode=='jump':
         leg=[[(62,74,-10),(-12,58,-60)],[(74,88,-5),(8,92,-70)],[(44,30,10),(-4,46,-40)]][ph];arms=[[(-40,60),(70,60)],[(-60,30),(80,30)],[(-70,20),(30,40)]][ph];lean=[14,16,8][ph]
     elif mode=='slide': leg=[(84,8,70),(100,100,20)];lean=-42;arms=[(-58,8),(70,40)]
+    elif mode=='board': leg=[(46,74,0),(30,62,0)];arms=[(-30,30),(48,34)];lean=20
+    elif mode=='hang': leg=[(22,52,-30),(-8,40,-50)];arms=[(166,6),(166,6)];lean=4
     pel=A(0,0,0);l1,l2=.42,.42;feet=[]
     def dirv(a):return A(0,-np.cos(R(a)),np.sin(R(a)))
     for i,(h,k,f) in enumerate(leg):
         sx=-.095 if i==0 else .095;hp=pel+A(sx,0,0)+A(0,0,(.03 if i else -.03)*np.sin(R(yaw)));kk=hp+dirv(h)*l1;an=kk+dirv(h-k)*l2;an[0]*=.75
+        if mode=='board':kk[0]*=1.5;an[0]=(-.17 if i==0 else .17)
         toe=an+A(0,np.sin(R(f)),np.cos(R(f)))*.17-A(0,.035,0)*np.cos(R(f));heel=an-A(0,np.sin(R(f)),np.cos(R(f)))*.05-A(0,.045,0)*max(np.cos(R(f)),.2);
         if mode=='slide':
             sx2=-.5 if i==0 else -.16;kk[0]+=sx2*.55;an[0]+=sx2;toe[0]+=sx2;heel[0]+=sx2
@@ -91,6 +94,8 @@ def person(C,ph=0,mode='run',cape=0,boots=0):
     low=min(min(f[3][1],f[4][1]) for f in feet)-.04
     if mode=='slide':low=-.3
     if mode=='jump':low=-.86
+    if mode=='board':low-=.15
+    if mode=='hang':low=-.9
     if mode=='run':
         q=ph%.5
         if q>.35: low-=.10*np.sin(np.pi*(q-.35)/.15)
@@ -109,7 +114,7 @@ def person(C,ph=0,mode='run',cape=0,boots=0):
     for i,(sa,ea) in enumerate(arms):
         sg=-1 if i==0 else 1;sh=nk-up*.055+r*sg*.165
         el=sh+dirv(sa)*.27+r*sg*.05;ha=el+dirv(sa+ea)*.24-r*sg*.03
-        if mode!='run':el+=r*sg*.1+A(0,.03,0);ha+=r*sg*.2
+        if mode not in('run','hang'):el+=r*sg*.1+A(0,.03,0);ha+=r*sg*.2
         s.cap(sh,el,.064,.05,C['jk'],.04);s.cap(el,ha,.05,.038,C['jk'],.03);s.cap(ha,ha+(ha-el)*.12,.036,.03,SK,.012);s.ell(ha+(ha-el)*.3,(.036,.043,.036),SK,.012)
     hl=lean*.35;hu=A(0,np.cos(R(hl)),np.sin(R(hl)));hd=nk+hu*.185+A(0,0,.02)
     s.cap(nk,nk+hu*.1,.05,.048,SK,.02);s.ell(hd,(.082,.11,.098),SK,.02)
@@ -125,7 +130,7 @@ def person(C,ph=0,mode='run',cape=0,boots=0):
     s.box(bg,(.125,.16,.062),.045,C['bag'],.01,lambda P,c,y=bg[1],x=bg[0]:(setattr(bagf,'y',y),setattr(bagf,'x',x),bagf(P,c))[2],rot('x',lean))
     if cape:
         cc=(150,34,84,.12);n=6;pv=nk+bk*.07
-        fl={'run':.62+.16*np.sin(4*np.pi*ph),'jump':[.25,.9,1.5][ph] if mode=='jump' else 0,'slide':.5}[mode]
+        fl={'run':.62+.16*np.sin(4*np.pi*ph),'jump':[.25,.9,1.5][ph] if mode=='jump' else 0,'slide':.5,'board':.8,'hang':.7}[mode]
         for j in range(n):
             t=(j+1)/n;v=A(.04*np.sin(6*t+2*np.pi*ph),-1+fl*.8+.25*np.sin(5*t-4*np.pi*ph),-.5-fl);v/=np.linalg.norm(v);q2=pv+v*.095
             if q2[1]<.06:q2[1]=.06
@@ -192,14 +197,38 @@ def heart():
     c=(226,40,70);s=S()
     for x in(-1,1):s.cap((x*.075,.26,0),(0,.1,0),.092,.035,c,.03)
     return s.ell((-.09,.29,-.08),(.022,.03,.015),(255,220,225,0,.9),.004)
-OBJ=dict(cat=(cat,44,44,64,.3,0),pig0=(lambda:pig(0),30,26,60,.17,0),pig1=(lambda:pig(1),34,38,60,.22,0),pig2=(lambda:pig(2),34,38,60,.13,0),puppy=(puppy,24,20,56,.13,4),cake=(cake,24,20,56,.12,12),ball=(balloons,34,72,52,.6,4),roll=(roll,24,24,50,.19,14),cookie=(cookie,22,22,50,.2,4),bolt=(bolt,24,28,56,.2,0),heart=(heart,20,18,56,.2,0))
+def mag():
+    s=S();c=(214,40,58,.03);w=(236,236,240)
+    P=[(np.cos(t)*.13,.17-np.sin(t)*.13,0) for t in np.linspace(0,np.pi,9)]
+    for a,b in zip(P,P[1:]):s.cap(a,b,.055,.055,c,.02)
+    for x in(-.13,.13):s.cap((x,.17,0),(x,.27,0),.055,.055,c,.01).box((x,.33,0),(.055,.05,.055),.015,w,.002)
+    return s
+def star():
+    s=S();c=(255,204,40,0,.3)
+    for k in range(5):
+        a=np.pi/2+k*2*np.pi/5;s.cap((0,.21,0),(np.cos(a)*.17,.21+np.sin(a)*.17,0),.085,.02,c,.05)
+    return s.ell((-.04,.26,-.075),(.02,.028,.012),(255,252,230,0,.9),.004)
+def drone():
+    g=(70,78,96,.03);s=S().box((0,.2,0),(.15,.065,.16),.05,(236,232,222),.02).box((0,.2,-.15),(.09,.03,.02),.01,(226,96,30),.004)
+    for x in(-1,1):
+        for z in(-1,1):s.cap((x*.1,.22,z*.08),(x*.36,.27,z*.2),.02,.018,g,.02).cap((x*.36,.25,z*.2),(x*.36,.31,z*.2),.026,.022,g,.01).ell((x*.36,.325,z*.2),(.15,.008,.15),(168,190,210),.002)
+    s.cap((-.13,.02,0),(.13,.02,0),.018,.018,(226,96,30),.004)
+    for x in(-.12,.12):s.cap((x,.02,0),(x,.16,0),.013,.013,g,.004)
+    return s.ell((.06,.2,-.165),(.014,.014,.01),(120,255,140,0,1),.002)
+def board():
+    s=S().box((0,.1,0),(.3,.018,.11),.016,(226,64,110,.03),.004,lambda P,c:np.where((np.abs(np.abs(P[:,0])-.12)<.03)[:,None],A(1,.8,.25),c))
+    for x in(-1,1):
+        s.cap((x*.27,.105,0),(x*.35,.15,0),.03,.022,(226,64,110),.02)
+        for z in(-1,1):s.cap((x*.2,.04,z*.06),(x*.2,.04,z*.1),.04,.04,(244,240,226),.004)
+    return s
+OBJ=dict(mag=(mag,24,24,52,.2,0),star=(star,24,24,52,.21,0),drone=(drone,50,26,48,.18,14),board=(board,34,14,46,.09,10),cat=(cat,44,44,64,.3,0),pig0=(lambda:pig(0),30,26,60,.17,0),pig1=(lambda:pig(1),34,38,60,.22,0),pig2=(lambda:pig(2),34,38,60,.13,0),puppy=(puppy,24,20,56,.13,4),cake=(cake,24,20,56,.12,12),ball=(balloons,34,72,52,.6,4),roll=(roll,24,24,50,.19,14),cookie=(cookie,22,22,50,.2,4),bolt=(bolt,24,28,56,.2,0),heart=(heart,20,18,56,.2,0))
 def objjob(k):f,W,H,p,cy,e=OBJ[k];return render(f(),W,H,p,cy,e)
 def png(a,pal):
     im=Image.fromarray(a);al=im.getchannel('A').point(lambda v:255 if v>127 else 0);q=im.convert('RGB').quantize(pal,method=Image.Quantize.MEDIANCUT,dither=0).convert('RGB');q.putalpha(al);q=q.quantize(pal+1,method=Image.Quantize.FASTOCTREE,dither=0) if 0 else q
     b=io.BytesIO();q.save(b,'PNG',optimize=True);return q,'data:image/png;base64,'+base64.b64encode(b.getvalue()).decode()
 if __name__=='__main__':
     out={};NR=12
-    fr=[(i/NR,'run') for i in range(NR)]+[(i,'jump') for i in range(3)]+[(0,'slide')]
+    fr=[(i/NR,'run') for i in range(NR)]+[(i,'jump') for i in range(3)]+[(0,'slide'),(0,'board'),(0,'hang')]
     jobs=[(NOOR,p,m,c,b) for c in(0,1) for b in(0,1) for p,m in fr]+[(VOS,p,m,0,0) for p,m in fr]
     with Pool() as P:
         r=P.map(bodyjob,jobs);o=P.map(objjob,list(OBJ))

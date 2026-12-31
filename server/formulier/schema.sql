@@ -338,9 +338,10 @@ grant execute on function public.jh_feedback_lezen(), public.jh_feedback_verwijd
 /* ───── Ranglijst van Dakenrace: per speler en wereld alleen de beste score ───── */
 create table if not exists jh.dakenrace_scores (
   speler uuid not null,
-  wereld smallint not null check (wereld between 0 and 2),
+  wereld smallint not null check (wereld between 0 and 3), -- 3 is Eindeloos
+  constraint dakenrace_scores_score_check check (score between 1 and case when wereld = 3 then 5000000 else 19999 end),
   naam text not null check (naam ~ '^[A-Za-z0-9À-ÖØ-öø-ÿ _-]{2,12}$'),
-  score int not null check (score between 1 and 9999),
+  score int not null,
   gemaakt timestamptz not null default now(),
   behaald timestamptz not null default now(),
   primary key (speler, wereld)
@@ -364,7 +365,8 @@ create or replace function public.dakenrace_score_sturen(p_speler uuid, p_wereld
 language plpgsql security definer set search_path = '' as $$
 declare v_naam text := regexp_replace(btrim(coalesce(p_naam, '')), '\s+', ' ', 'g');
 begin
-  if p_speler is null or p_wereld is null or p_wereld not between 0 and 2 or p_score is null or p_score not between 1 and 9999 then
+  if p_speler is null or p_wereld is null or p_wereld not between 0 and 3 or p_score is null
+     or p_score not between 1 and (case when p_wereld = 3 then 5000000 else 19999 end) then
     raise exception 'Ongeldige score.' using errcode = '22023';
   end if;
   if v_naam !~ '^[A-Za-z0-9À-ÖØ-öø-ÿ _-]{2,12}$'

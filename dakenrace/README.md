@@ -11,15 +11,20 @@ Open `index.html` in een browser. Het lettertype komt van internet, Three.js (MI
 | Springen | Veeg omhoog | Pijl omhoog, W of spatie |
 | Glijden | Veeg omlaag | Pijl omlaag of S |
 | Van dak wisselen | Veeg opzij | Pijl links/rechts of A/D |
+| Skateboard | Dubbeltik of knop linksonder | B of Enter |
 | Pauze | Knop rechtsboven | P of Escape |
 
 ## Feedback
 
 Feedback van de website komt in Supabase (`jh.spel_feedback`) en is te lezen in het postvak van JH Studio. Lukt versturen niet, dan wordt de tekst gekopieerd.
 
+## Eindeloos
+
+Je rent door tot je hartjes op zijn. Om de 650 meter kom je in een andere wereld. Missies verhogen je vermenigvuldiger, die alleen in Eindeloos telt.
+
 ## Ranglijst
 
-Per wereld telt je beste score: 1 punt per meter, 10 per klosje, 100 per bliksem, 500 voor bezorgen en 250 per hartje dat je dan nog hebt. De scores staan in Supabase (`jh.dakenrace_scores`, zie `server/formulier/schema.sql`).
+Per wereld en in Eindeloos telt je beste score. In de drie werelden: 1 punt per meter, 10 per klosje, 100 per bliksem, 500 voor bezorgen en 250 per hartje dat je dan nog hebt. De scores staan in Supabase (`jh.dakenrace_scores`, zie `server/formulier/schema.sql`).
 
 ## Aanpassen
 
