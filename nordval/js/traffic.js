@@ -1,6 +1,6 @@
 // Other road users and parked cars.
 import * as T from 'three';
-import { mergedCar, simpleCarMat } from './vehicle.js';
+import { mergedCar, simpleCarMat, carLod } from './vehicle.js';
 import { clamp, damp, rng, lerp } from './util.js';
 import { VEHICLES } from './vehicles.js';
 import { body, inertia, rock } from './crash.js';
@@ -42,5 +42,7 @@ if (!c.gr) { c.gr = 1; c.gt = 0; } c.gt += dt; const out = (c.ux * q.nx + c.uz *
       const a = clamp(tgt - c.v, -8, 2.2); c.v = Math.max(0, c.v + a * dt); c.mat.userData.brake.value = damp(c.mat.userData.brake.value, a < -.9 ? 1 : 0, 12, dt); c.s += c.v * c.dir * dt; const L = c.r.n * c.r.step; if (c.r.closed) c.s = (c.s + L) % L; else if (c.s < 40 || c.s > L - 44) { c.on = false; c.g.visible = false; continue; } this.pose(c, dt); }
     for (const q of this.parked) { q.g.visible = Math.hypot(q.x - p.x, q.z - p.z) < 420; if (q.dyn && (q.vx || q.vz || q.w || q.rest < 3)) { this.loose(q, dt, p, acc, fx); q.so.x = q.x; q.so.z = q.z; q.so.ux = q.ux; q.so.uz = q.uz; } }
   }
+  /** how far each car is from the eye decides how finely it is drawn */
+  lod(cam) { for (const c of this.cars) if (c.on) carLod(c, Math.hypot(c.x - cam.x, c.z - cam.z)); for (const c of this.parked) if (c.g.visible) carLod(c, Math.hypot(c.x - cam.x, c.z - cam.z)); }
   clear(p, r = 90) { for (const c of this.cars) if (c.on && Math.hypot(c.x - p.x, c.z - p.z) < r) { c.on = false; c.g.visible = false; } }
 }

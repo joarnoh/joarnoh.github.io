@@ -7,7 +7,7 @@ import { Forest } from './vegetation.js';
 import { Sky } from './sky.js';
 import { WORLD } from './landform.js';
 import { tick } from './util.js';
-import { sunMap, sunlit, SUN } from './relief.js';
+import { sunMap, sunlit, SUN, STILL } from './relief.js';
 import { N } from './terrain.js';
 
 export const PLACES = [
@@ -49,7 +49,7 @@ export class World {
     const g = new T.PlaneGeometry(WORLD * 2, 1900, 1, 1); g.rotateX(-Math.PI / 2); const w = this.waterMesh = new T.Mesh(g, m); w.position.set(0, 0, 250); this.scene.add(w);
   }
   /** hide small things that are too far away to see */
-  cull(cam) { const D = this.q.treeFar; for (const m of this.st.group.children) { const g = m.geometry; if (!g) continue; if (m.cc === undefined) { if (!g.boundingSphere) g.computeBoundingSphere(); m.updateMatrix(); m.cc = g.boundingSphere.center.clone().applyMatrix4(m.matrix); m.cr = g.boundingSphere.radius; } m.visible = m.cc.distanceTo(cam) - m.cr < Math.min(D * 1.5, Math.max(280, m.cr * (m.cr > 60 ? 40 : 55))); } }
+  cull(cam) { const D = this.q.treeFar; for (const m of this.st.group.children) { const g = m.geometry; if (!g) continue; if (m.cc === undefined) { if (!g.boundingSphere) g.computeBoundingSphere(); m.updateMatrix(); m.cc = g.boundingSphere.center.clone().applyMatrix4(m.matrix); m.cr = g.boundingSphere.radius; } const d = m.cc.distanceTo(cam) - m.cr, v = d < Math.min(D * 1.5, Math.max(280, m.cr * (m.cr > 60 ? 40 : 55))); if (v !== m.visible) { m.visible = v; if (d < 330) STILL.dirty = true; } } }
   update(cam, time) { const lc = this.lc ||= new T.Vector3(1e9, 0, 0); if (time - (this.ct ?? -9) > .35 || time < this.ct || lc.distanceToSquared(cam) > 3600) { this.ct = time; lc.copy(cam); this.cull(cam); } this.terrain.update(cam); this.forest.update(cam, time); this.grass?.update(cam, time); this.fl?.update(cam, time); this.uW.value = time; }
 }
 const _g = 0;

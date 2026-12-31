@@ -23,3 +23,4 @@
 
 **Fonts**
 - Jost and Saira, SIL Open Font License 1.1.
+- Picture enlargement (`js/post.js`) after AMD FidelityFX Super Resolution 1.0, Copyright (c) 2021 Advanced Micro Devices, Inc., MIT.

@@ -1,6 +1,7 @@
 // Sky dome, sun, fog, weather presets and the reflection environment.
 import * as T from 'three';
 import { lerp, damp } from './util.js';
+import { STILL } from './relief.js';
 
 // Height-aware exponential fog for every material in the scene.
 T.ShaderChunk.fog_pars_vertex = '#ifdef USE_FOG\n varying float vFogDepth; varying float vFogY;\n#endif';
@@ -46,11 +47,21 @@ export class Sky {
     scene.fog = new T.FogExp2(0xffffff, .001); this.sun = new T.DirectionalLight(0xffffff, 1); this.sun.castShadow = true; scene.add(this.sun, this.sun.target); this.hemi = new T.HemisphereLight(0xffffff, 0x445533, 1); scene.add(this.hemi);
     this.pm = new T.PMREMGenerator(renderer);
   }
-  shadows(size, ext) { const s = this.sun.shadow; this.ext = ext; this.sun.castShadow = size > 0; if (!size) return; s.mapSize.set(size, size); s.map?.dispose(); s.map = null; Object.assign(s.camera, { left: -ext, right: ext, top: ext, bottom: -ext, near: 1, far: 420 }); s.camera.updateProjectionMatrix(); s.bias = -.0006; s.normalBias = .05; s.radius = 2.5; }
+  /** Shadows of everything that stands still are drawn once and kept; each frame only the cars are drawn on top of that. */
+  still(moving) {
+    const sm = this.r.shadowMap, draw = sm.render, sun = this.sun, sh = sun.shadow, fixed = new T.Object3D(), mov = new T.Object3D(), at = new T.Vector3(1e9, 0, 0), dir = new T.Vector3();
+    const copy = this.copy = new T.Mesh(new T.PlaneGeometry(2, 2), new T.MeshBasicMaterial({ side: T.DoubleSide })); copy.castShadow = true; copy.frustumCulled = false; const cm = copy.customDepthMaterial = new T.ShaderMaterial({ depthFunc: T.AlwaysDepth, uniforms: { t: { value: null } }, vertexShader: 'void main(){ gl_Position=vec4(position.xy,0.,1.); }', fragmentShader: '#include <packing>\nuniform sampler2D t; void main(){ vec4 c=texelFetch(t,ivec2(gl_FragCoord.xy),0); gl_FragColor=c; gl_FragDepth=min(unpackRGBAToDepth(c),1.); }' });
+    sm.render = (lights, scene, camera) => {
+      if (lights.length !== 1 || lights[0] !== sun || this.noCache) return draw.call(sm, lights, scene, camera); const list = moving();
+      if (STILL.dirty || !this.kept || !at.equals(sun.position) || !dir.equals(this.u.uDir.value)) { STILL.dirty = false; STILL.n++; at.copy(sun.position); dir.copy(this.u.uDir.value); fixed.children = scene.children.filter(o => !list.includes(o)); const m = sh.map; sh.map = this.kept; draw.call(sm, lights, fixed, camera); this.kept = sh.map; sh.map = m; }
+      cm.uniforms.t.value = this.kept.texture; mov.children = [copy, ...list]; draw.call(sm, lights, mov, camera); fixed.children = mov.children = [];
+    };
+  }
+  shadows(size, ext) { const s = this.sun.shadow; this.ext = ext; this.sun.castShadow = size > 0; this.kept?.dispose(); this.kept = null; STILL.dirty = true; if (!size) return; s.mapSize.set(size, size); s.map?.dispose(); s.map = null; Object.assign(s.camera, { left: -ext, right: ext, top: ext, bottom: -ext, near: 1, far: 420 }); s.camera.updateProjectionMatrix(); s.bias = -.0006; s.normalBias = .05; s.radius = 2.5; }
   set(name) {
     const w = this.w = WEATHER[name] || WEATHER.mist; this.name = name; const u = this.u; u.uZen.value.copy(w.zen); u.uHor.value.copy(w.hor); u.uFog.value.copy(w.fog); u.uCloud.value.copy(w.cloud); u.uSun.value.copy(w.sun); u.uCover.value = w.cover; u.uDisc.value = w.disc; u.uGlow.value.copy(w.sun).multiplyScalar(w.sunI); u.uNight.value = w.night; u.uStorm.value = w.storm ? 1 : 0; u.uFlash.value = 0; const e = w.el * Math.PI / 180, a = w.az * Math.PI / 180; u.uDir.value.set(Math.cos(e) * Math.sin(a), Math.sin(e), Math.cos(e) * Math.cos(a));
     this.scene.fog.color.copy(w.fog); this.scene.fog.density = w.dens; this.sun.color.copy(w.sun); this.sun.intensity = w.sunI; this.hemi.color.copy(w.zen).lerp(w.hor, .5).lerp(C(1, 1, 1), .15); this.hemi.groundColor.setRGB(w.fog.r * .34, w.fog.g * .36, w.fog.b * .26); this.hemi.intensity = w.amb * 1.35; this.tex.uWet.value = w.wet;
     const o = this.env; this.env = this.pm.fromScene(this.envScene, .0, .1, 100); this.scene.environment = this.env.texture; this.scene.environmentIntensity = w.night > .6 ? 1.1 : 1.0; o?.dispose();
   }
-  update(p, time) { this.u.uTime.value = time; const d = this.u.uDir.value, s = this.ext * 2 / (this.sun.shadow.mapSize.x || 1024); const X = this.sx ||= new T.Vector3(), Y = this.sy ||= new T.Vector3(); X.set(0, 1, 0).cross(d).normalize(); Y.copy(d).cross(X); const a = Math.round(X.dot(p) / s) * s, b = Math.round(Y.dot(p) / s) * s, c = d.dot(p); /* snap in the light's own grid: shadows stay put while driving */ this.sun.target.position.set(0, 0, 0).addScaledVector(X, a).addScaledVector(Y, b).addScaledVector(d, c); this.sun.position.copy(this.sun.target.position).addScaledVector(d, 200); this.sun.target.updateMatrixWorld(); }
+  update(p, time) { this.u.uTime.value = time; const d = this.u.uDir.value, s = this.ext * 2 / (this.sun.shadow.mapSize.x || 1024); const X = this.sx ||= new T.Vector3(), Y = this.sy ||= new T.Vector3(); X.set(0, 1, 0).cross(d).normalize(); Y.copy(d).cross(X); const gd = this.gd ||= new T.Vector3(), g = this.cell ||= new T.Vector3(1e9, 0, 0), G = Math.max(1, Math.round(4.5 / s)) * s, D = 6, x = X.dot(p), y = Y.dot(p), z = d.dot(p); if (Math.abs(x - g.x) > G * .6 || Math.abs(y - g.y) > G * .6 || Math.abs(z - g.z) > D * .6 || !d.equals(gd)) { gd.copy(d); g.set(Math.round(x / G) * G, Math.round(y / G) * G, Math.round(z / D) * D); } const a = g.x, b = g.y, c = g.z; /* moves in whole steps of the light's own grid: shadows stay put while driving */ this.sun.target.position.set(0, 0, 0).addScaledVector(X, a).addScaledVector(Y, b).addScaledVector(d, c); this.sun.position.copy(this.sun.target.position).addScaledVector(d, 200); this.sun.target.updateMatrixWorld(); }
 }

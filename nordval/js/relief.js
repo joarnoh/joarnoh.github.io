@@ -21,6 +21,8 @@ export function reliefTexture() {
 // r: sun past the mountains, g: sun past every single tree, b: how much open sky a spot sees
 export const M = 1536; const data = new Uint8Array(M * M * 4).fill(255), map = new T.DataTexture(data, M, M, T.RGBAFormat, T.UnsignedByteType); map.magFilter = map.minFilter = T.LinearFilter; map.needsUpdate = true;
 export const SUN = { tSunM: { value: map }, uSunK: { value: -1 }, uSunW: { value: 1 / 6144 }, uSunE: { value: 42 }, uEnvU: { value: new T.Color() }, uEnvD: { value: new T.Color() } };
+/** set when something that stands still was added, moved or taken away near the camera: its stored shadow is then drawn again */
+export const STILL = { dirty: true, n: 0 };
 let sky = null, skyFor = null;
 /** open sky: tree cover and hollows shut out the light from above. Depends on the land only, so it is made once per forest */
 function openSky(terrain, N, forest, cs, k, W) {
