@@ -1,5 +1,6 @@
 // The player's own forearms: bare skin with muscle, tendons, veins and hair below a rolled sleeve, or a long sleeve with real creases.
 import * as THREE from '../lib/three.module.min.js';
+import { mirrored } from './guns.js';
 import { rgb } from './geom.js';
 import { normalFrom, wrap } from './textures.js';
 
@@ -91,5 +92,5 @@ const M = {};
 export const armMats = () => Object.values(M).flatMap(q => [q.c, q.k, ...Object.values(q.s)]);
 export function foreMats(wool, skin) {
   const cl = wool.uuid; if (!M[cl]) { const nm = wool.normalMap.clone(); nm.repeat.set(7, 5); nm.needsUpdate = true; M[cl] = { c: new THREE.MeshStandardMaterial({ vertexColors: true, map: printMap(), roughness: .96, normalMap: nm, normalScale: new THREE.Vector2(.42, .42) }), k: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .62 }), s: {} }; }
-  const Q = M[cl], S = Q.s[skin] ||= new THREE.MeshStandardMaterial({ vertexColors: true, color: skin, ...skinMaps(), roughness: .56, normalScale: new THREE.Vector2(.9, .9), emissive: new THREE.Color(skin).multiply(new THREE.Color('#ff5a3c')), emissiveIntensity: .02 }); return [Q.c, S, Q.k];
+  const Q = M[cl], S = Q.s[skin] ||= new THREE.MeshStandardMaterial({ vertexColors: true, color: skin, ...skinMaps(), roughness: .56, normalScale: new THREE.Vector2(.9, .9), emissive: new THREE.Color(skin).multiply(new THREE.Color('#ff5a3c')), emissiveIntensity: .02 }); for (const m of [Q.c, S, Q.k]) if (!m.userData.env) { m.userData.env = 1; m.onBeforeCompile = mirrored; m.customProgramCacheKey = () => 'arm'; } return [Q.c, S, Q.k];
 }

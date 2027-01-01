@@ -11,6 +11,7 @@ export class Showcase {
     const key = this.key = new THREE.DirectionalLight('#fff3e0', 3.6), rim = new THREE.DirectionalLight('#cfe3ff', 2.4); key.position.set(-.9, 1.4, 1.2); rim.position.set(1.2, .5, -1.4); s.add(key, rim, key.target);
     Object.assign(key.shadow.camera, { left: -.6, right: .6, top: .6, bottom: -.6, near: .1, far: 4 }); key.shadow.mapSize.set(1024, 1024); key.shadow.bias = -.0012; key.shadow.normalBias = .0015; key.castShadow = true;
   }
+  relight() { this.scene.environment = environment(this.gl); }
   set(id, skin, sight, laser, att = {}, lite = false) { paintGun(att.camo); const k = [id, skin, sight, laser, JSON.stringify(att), lite].join(); if (this.k === k) { shade(this.G); return; } this.k = k; this.pivot.clear(); const m = gunMesh(id, skin, sight, laser, att, lite); this.G = m.userData.G; shade(this.G); const b = new THREE.Box3().setFromObject(m), c = b.getCenter(new THREE.Vector3()); m.position.sub(c); this.len = b.max.z - b.min.z; this.tall = b.max.y - b.min.y; this.pivot.add(m); }
   aim(yaw, pitch, fit) { this.pivot.rotation.set(0, yaw, 0); const d = Math.max(this.len / fit, this.tall) * .5 / Math.tan(.2094) / Math.min(1, this.cam.aspect) * 1.18; this.cam.position.set(0, Math.sin(pitch) * d, Math.cos(pitch) * d); this.cam.lookAt(0, 0, 0); for (const m of gunMats()) m.envMapIntensity = 1; }
   // loop wijst naar links, zoals op een voorbeeldfoto

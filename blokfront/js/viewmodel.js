@@ -3,7 +3,7 @@ import * as THREE from '../lib/three.module.min.js';
 import { canvasTex } from './geom.js';
 import { OUTFITS, WEAPONS } from './config.js';
 import { gearGeo, gearMat } from './gear.js';
-import { gunGeo, gunMats, cloth, allMats, environment, reticle, shade, wetGun, fixedMats, plainMats, paintGun, beltAt, PITCH, LINKS, beltLen } from './guns.js';
+import { gunGeo, gunMats, cloth, allMats, environment, reticle, shade, wetGun, fixedMats, plainMats, paintGun, beltAt, PITCH, LINKS, beltLen, faceWorld } from './guns.js';
 import { tune, pickOf, SLOTS } from './parts.js';
 import { armMats } from './arms.js';
 import { Hand, OPEN, grasp, solidOf, lerpPose } from './hands.js';
@@ -25,13 +25,14 @@ const clip = new THREE.CylinderGeometry(.0056, .0056, .012, 10, 1, true, 0, 4.4)
 const RIGHT = [[0, 'R', 0, O3, 0], [.05, 'R', 0, O3, 0], [.20, 'K', 'bolt', [.012, 0, .012], .5], [.24, 'K', 'bolt', O3, 0], [.78, 'K', 'bolt', O3, 0], [.82, 'K', 'bolt', [.012, -.005, .012], .5], [1, 'R', 0, O3, 0]];
 const span = (t, a, b) => ease(clamp((t - a) / (b - a)));
 
+const l7 = new THREE.Vector3();
 export class ViewModel {
   constructor(gl) {
     this.scene = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(50, 1, .01, 10);
     this.hemi = new THREE.HemisphereLight('#dcecff', '#b8a894', 2.6); this.sun = new THREE.DirectionalLight('#fff0d6', 2.6); this.sun.position.set(-.6, 1.4, .8);
     this.fill = new THREE.DirectionalLight('#dfeaff', 1.5); this.fill.position.set(-.7, .5, 1.2); this.scene.add(this.hemi, this.sun, this.sun.target, this.fill);
     this.g = new THREE.Group(); this.g.rotation.order = 'YXZ'; this.scene.add(this.g);
-    const M = gunMats(); this.scene.environment = environment(gl);
+    const M = gunMats(); this.scene.environment = environment(gl); this.look = new THREE.Quaternion(); this.scene.onBeforeRender = () => faceWorld(this.look); this.scene.onAfterRender = () => faceWorld(null);
     Object.assign(this.sun.shadow.camera, { left: -.55, right: .55, top: .55, bottom: -.55, near: .1, far: 3 }); this.sun.shadow.mapSize.set(1024, 1024); this.sun.shadow.bias = -.0012; this.sun.shadow.normalBias = .0015; this.sun.castShadow = true; this.sun.target.position.set(.05, -.15, -.4);
     this.body = new THREE.Mesh(undefined, M); this.mag = new THREE.Mesh(undefined, M); this.bolt = new THREE.Mesh(undefined, M); this.cover = new THREE.Mesh(undefined, M); this.cover.visible = false; this.lid = new THREE.Mesh(undefined, M); this.lid.visible = false; this.mag.add(this.lid); this.print = new THREE.Mesh(...label(512, 256, .112, .056, g => { g.fillStyle = '#c3c86a'; g.font = '700 58px "Arial Narrow",Arial,sans-serif'; g.fillText('100 CARTRIDGES', 14, 62); g.fillText('7.62 MM LINKED', 14, 128); g.font = '600 38px "Arial Narrow",Arial,sans-serif'; g.fillText('BALL 4  TRACER 1', 14, 184); g.fillText('LOT BY 12 30 26', 14, 232); })); this.print.visible = false; this.print.receiveShadow = true; this.mag.add(this.print); this.tip = new THREE.Vector3(); this.sel = new THREE.Mesh(undefined, M); this.sel.visible = false; // feed cover of the machine gun
     this.bmat = fixedMats(null); this.bl = new THREE.InstancedMesh(shell, this.bmat, BELT); this.bt = new THREE.InstancedMesh(new THREE.LatheGeometry([[.0034, .0150], [.0031, .0205], [.0021, .0262], [0, .0318]].map(p => new THREE.Vector2(p[0] * 1.1, p[1] * 1.1)), 12).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#b3261a', roughness: .5 }), BELT); for (const m of [this.bl, this.bt]) { m.visible = false; m.castShadow = m.receiveShadow = true; this.mag.add(m); }
@@ -154,6 +155,14 @@ const fit = this.fit?.(id) || {}, G = this.G = gunGeo(id, skin, fit.sight, fit.l
   }
 
   // s: {ads, sprint, slide, crouch, speed, ground, dx, dy, reload(0..1 of -1), lit}
+  // the light of the map falls on the weapon from where the sun really stands, and its sky and ground are what the metal reflects
+  meet(q, world, eye) {
+    this.look.copy(q); this.scene.environment = world.dome.env || environment(); const d = (this.sd ||= new THREE.Vector3()).copy(world.sunDir).applyQuaternion((this.iq ||= new THREE.Quaternion()).copy(q).invert());
+    d.z += .35; d.x -= .12; if (d.z < .1) d.z = .1; d.y = Math.max(d.y, .45); this.sun.position.copy(this.sun.target.position).addScaledVector(d.normalize(), 1.6); this.sun.color.copy(world.sun.color);
+    // the nearest lamp that can see you shines on the weapon as well
+    if ((this.mt = (this.mt || 0) + 1) % 8 === 1) { let b = 0, L = null; for (const l of world.map.lamps) { const d = Math.hypot(l[0] - eye.x, l[1] - eye.y, l[2] - eye.z), k = d < l[5] ? l[4] * (1 - d / l[5]) ** 1.5 : 0; if (k > b && world.sees(eye, l7.set(l[0], l[1] - .12, l[2]))) { b = k; L = l; } } this.lk = Math.min(1.6, b); if (L) { this.ld = (this.ld || new THREE.Vector3()).set(L[0] - eye.x, L[1] - eye.y, L[2] - eye.z).normalize(); this.lc = (this.lc || new THREE.Color()).set(L[3]); } }
+    const k = this.ls = (this.ls || 0) + (this.lk - (this.ls || 0)) * .12, w = Math.min(1, k * 1.6), F = this.fill; F.color.set('#dfeaff'); F.position.set(-.7, .5, 1.2); if (k > .02 && this.ld) { F.color.lerp(this.lc, w); l7.copy(this.ld).applyQuaternion(this.iq); l7.z += .3; F.position.lerp(l7.multiplyScalar(1.4), w); F.intensity += k * (world.map.dark ? 2.6 : 1.2); }
+  }
   update(s, dt) {
     if (!this.def) return; wetGun(s.rain ? s.rain * (s.lit2 ?? 1) : 0);
     const w = this.w, busy = s.reload >= 0; this.age = (this.age || 0) + dt; this.startle = Math.max(0, (this.startle || 0) - dt * 2.6); if (this.regrip > 0) this.regrip = Math.max(0, this.regrip - dt / .55); this.nextGrip = (this.nextGrip ?? 7) - dt; if (this.nextGrip < 0) { this.nextGrip = 8 + Math.random() * 9; if (!busy && !s.ads && !(this.cyc > 0) && !s.use) this.regrip = 1; }
@@ -218,7 +227,7 @@ const fit = this.fit?.(id) || {}, G = this.G = gunGeo(id, skin, fit.sight, fit.l
     this.glow.intensity = fk * this.flS * 1.9; if (this.glow.intensity) { this.glow.position.set(...this.def.muzzle); this.glow.position.x -= .05; this.glow.position.y += .085; this.glow.position.z += .03; this.glow.position.applyQuaternion(this.g.quaternion).add(this.g.position); }
     for (const m of this.smoke) if (m.visible) { m.t += dt; const k = m.t / m.l; if (k >= 1) { m.visible = false; continue; } m.position.addScaledVector(m.v, dt); m.v.multiplyScalar(1 - dt * 3); m.v.y += dt * .1; m.scale.setScalar(.035 + k * .13); m.material.color.setScalar(((this.dull || 1) < .3 ? .16 : (this.dull || 1) < 1 ? .62 : .8) + this.glow.intensity * .25); m.material.opacity = .24 * (1 - k) ** 1.5; }
     const vis = this.def.holo ? clamp((this.ads - .55) * 2.4) : 0; this.ret.visible = vis > 0 && !busy; this.ret.material.opacity = vis; this.ret.position.set(0, 0, -.3);
-    this.lit = damp(this.lit, s.lit ? 1 : .22, 7, dt); const dull = this.dull || 1; this.sun.intensity = 3.4 * this.lit * dull; this.hemi.intensity = (.35 + .35 * this.lit) * (dull < .3 ? .55 : 1); this.fill.intensity = (.5 + this.lit) * (dull < .3 ? .45 : 1); for (const m of [...allMats(), ...armMats()]) m.envMapIntensity = (.5 + .6 * this.lit) * (dull < .3 ? .30 : dull < 1 ? .72 : 1);
+    this.lit = damp(this.lit, s.lit ? 1 : .22, 7, dt); const dull = this.dull || 1; this.sun.intensity = 3.4 * this.lit * dull; this.hemi.intensity = (.35 + .35 * this.lit) * (dull < .3 ? .55 : 1); this.fill.intensity = (.5 + this.lit) * (dull < .3 ? .45 : 1); const ev = (.45 + .75 * this.lit) * (dull < .3 ? 2.1 : 1); for (const m of allMats()) m.envMapIntensity = ev * 1.15; for (const m of armMats()) m.envMapIntensity = ev * 1.5;
     this.hide = !!this.def.zoom && this.ads > .82; this.g.visible = !this.hide; this.g.updateMatrixWorld(true); shade(this.G, this.g.matrixWorld);
     for (const c of this.shells) if (c.visible) { c.t += dt; c.v.y -= 5.6 * dt; c.position.addScaledVector(c.v, dt); c.rotation.x += c.w.x * dt; c.rotation.y += c.w.y * dt; c.rotation.z += c.w.z * dt; if (c.t > .8) c.visible = false; }
   }

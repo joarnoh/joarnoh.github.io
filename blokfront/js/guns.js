@@ -1,5 +1,6 @@
 // Wapenmodellen: afgeronde profielen met fysieke materialen. Oorsprong = bovenkant greep, f = naar voren.
 import * as THREE from '../lib/three.module.min.js';
+import { gunPh } from './photos.js';
 import { extras, loop, charm, charmAt, frontOf, torchAt, pickOf, gone, CAMO } from './parts.js';
 import { material, canvasTex } from './geom.js';
 import { Solid, skin, smin, cap } from './solid.js';
@@ -350,6 +351,17 @@ const DEF = {
 };
 
 /* ---- materialen ---- */
+// Reflections come from the real surroundings: they slide over the metal while you turn. uER turns what a weapon in your hands sees into the directions of the world.
+export const ER = { value: new THREE.Matrix3() }; const e4 = new THREE.Matrix4();
+export const faceWorld = q => { q ? ER.value.setFromMatrix4(e4.makeRotationFromQuaternion(q)) : ER.value.identity(); };
+export function mirrored(p) { p.uniforms.uER = ER; p.fragmentShader = 'uniform mat3 uER;\n' + p.fragmentShader.replace('#include <envmap_physical_pars_fragment>', THREE.ShaderChunk.envmap_physical_pars_fragment.replaceAll('inverseTransformDirection(', 'uER*inverseTransformDirection(').replace(/envMapColor\.rgb \* envMapIntensity/g, 'mix(vec3(dot(envMapColor.rgb,vec3(.25,.65,.10))),envMapColor.rgb,.58)*envMapIntensity').replace('return PI * mix(', 'return PI*(.72+.28*smoothstep(-.3,.6,worldNormal.y))*mix(').replace('\treturn mix(', '\treturn mix(.42,1.3,smoothstep(-.05,.75,reflectVec.y))*mix(')); }
+const dot1 = (...c) => { const t = new THREE.DataTexture(new Uint8Array(c), 1, 1); t.needsUpdate = true; return t; }, PH = { uPh: { value: dot1(128, 128, 0, 255) }, uWd: { value: dot1(90, 45, 25, 255) } };
+// scanned scratches, smears, brushed steel, plastic and walnut; called once, when the pictures are in
+export function gunPhotos(gl) {
+  if (!gunPh.ph || PH.done) return; PH.done = 1; const T = (i, c) => { const t = new THREE.Texture(i); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; if (c) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t; };
+  PH.uPh.value = T(gunPh.ph); if (gunPh.wd) PH.uWd.value = T(gunPh.wd, 1); if (gunPh.pn) { const n = T(gunPh.pn); n.repeat.set(2.1, 2.1); for (const m of all) if (m.userData.kind === 1) m.normalMap = n; }
+  if (gunPh.studio) { const w = 256, h = 128, F = new Uint16Array(w * h * 4), H = THREE.DataUtils.toHalfFloat, P = gunPh.studio; for (let i = 0; i < w * h; i++) { const e = 2 ** (P[i * 4 + 3] - 128) / 255 * .62, j = ((h - 1 - (i / w | 0)) * w + i % w) * 4; for (let k = 0; k < 3; k++) F[j + k] = H(P[i * 4 + k] * e); F[j + 3] = H(1); } const t = new THREE.DataTexture(F, w, h, THREE.RGBAFormat, THREE.HalfFloatType); t.mapping = THREE.EquirectangularReflectionMapping; t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; const G = new THREE.PMREMGenerator(gl), old = env; env = G.fromEquirectangular(t).texture; G.dispose(); t.dispose(); old?.dispose(); }
+}
 let mats, env;
 function grain(kind = 0) { // 0 blasted metal, 1 moulded plastic, 2 brushed steel: height to normals, plus roughness
   const n = 256, H = new Float32Array(n * n); let r = 5; const q = () => (r = r * 16807 % 2147483647) / 2147483647;
@@ -378,12 +390,12 @@ else{float a=abs(cf(p*.8)-.5),b=abs(cf(p*1.9+13.)-.5);float g=smoothstep(.030,.0
 const all = []; let lite = false; // on Low on a phone: one look into the contact shadow in place of three, and no beads of water
 export function liteGuns(on) { if (lite === on) return; lite = on; for (const m of all) { on ? m.defines.LITE = '' : delete m.defines.LITE; m.needsUpdate = true; } }
 function worn(m, kind, U = SH) {
-  all.push(m); if (lite) m.defines.LITE = '';
+  m.userData.kind = kind; all.push(m); if (lite) m.defines.LITE = '';
   // kind 0 painted metal, 1 plastic, 2 bare steel, 3 dark parts, 4 leather and cloth
   m.onBeforeCompile = p => {
-    speck(); if (U !== SH) U.uN.value = SH.uN.value; if (!U.uAO.value) U.uAO.value = empty(); Object.assign(p.uniforms, U); if (!U.uCm) Object.assign(p.uniforms, { uCm: { value: 0 }, uCs: { value: 1 }, uC1: SH.uC1, uC2: SH.uC2, uC3: SH.uC3, uC4: SH.uC4 }); const own = kind < 4, paint = kind < 2;
+    speck(); if (U !== SH) U.uN.value = SH.uN.value; if (!U.uAO.value) U.uAO.value = empty(); Object.assign(p.uniforms, U, { uPh: PH.uPh, uWd: PH.uWd }); mirrored(p); if (!U.uCm) Object.assign(p.uniforms, { uCm: { value: 0 }, uCs: { value: 1 }, uC1: SH.uC1, uC2: SH.uC2, uC3: SH.uC3, uC4: SH.uC4 }); const own = kind < 4, paint = kind < 2;
     p.vertexShader = p.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 gP,gN;${own ? 'attribute float worn;varying float gW;' : 'uniform mat4 uG;'}`).replace('#include <project_vertex>', `#include <project_vertex>\n${own ? 'gP=position;gN=normal;gW=worn;' : 'vec4 gq=uG*modelMatrix*vec4(transformed,1.);gP=gq.xyz;gN=mat3(uG)*mat3(modelMatrix)*objectNormal;'}`);
-    p.fragmentShader = p.fragmentShader.replace('#include <common>', `#include <common>\nprecision highp sampler3D;uniform sampler3D uAO;uniform sampler2D uN;uniform vec3 uLo,uIn;uniform float uK,uDrop;varying vec3 gP,gN;${own ? 'varying float gW;' : ''}${paint ? CM : ''}float gA;
+    p.fragmentShader = p.fragmentShader.replace('#include <common>', `#include <common>\nprecision highp sampler3D;uniform sampler3D uAO;uniform sampler2D uN,uPh,uWd;uniform vec3 uLo,uIn;uniform float uK,uDrop;varying vec3 gP,gN;${own ? 'varying float gW;' : ''}${paint ? CM : ''}float gA;
       float gO(vec3 n,float d,float l){vec3 q=(gP+n*d-uLo)*uIn;if(any(lessThan(q,vec3(0.)))||any(greaterThan(q,vec3(1.))))return 0.;return textureLod(uAO,q,l).r;}`)
     .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
       vec3 gn=normalize(gN);gA=1.;if(uK>0.){
@@ -394,17 +406,24 @@ float o=gO(gn,.0075,.6)*.9+gO(gn,.016,1.6)*1.0+gO(gn,.032,2.6)*.9;
 #endif
 gA=clamp(1.18-o*${own ? '1.15' : '1.55'},.12,1.);}
       ${own ? `vec3 gb=abs(gn);vec2 gu=gb.x>gb.y&&gb.x>gb.z?gP.zy:gb.y>gb.z?gP.xz:gP.xy;vec3 g1=texture2D(uN,gu*7.).rgb,g2=texture2D(uN,gu*31.+.37).rgb;
-      ${paint ? 'if(uCm>.5)diffuseColor.rgb=camo(gP*uCs)*(.82+.30*g2.r);' : ''}
-      float ed=${kind === 0 ? 'smoothstep(.70,1.04,gW*1.15+(g2.g-.5)*1.1+(g1.r-.5)*1.1)*step(.02,gW)' : kind === 3 ? '.55*smoothstep(.62,1.,gW*1.1+(g2.g-.5)*1.3+(g1.r-.5)*.9)*step(.02,gW)' : kind === 1 ? '.32*smoothstep(.35,.9,gW*1.2+(g2.g-.5)*.9)*step(.02,gW)' : '0.'};
-      ${kind === 0 || kind === 3 ? 'float sc=smoothstep(.80,.86,g2.g*.55+g1.b*.52)*.16;ed=max(ed,sc);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.29,.285,.28),ed);roughnessFactor=mix(roughnessFactor,.34+g2.g*.2,ed);' : kind === 1 ? 'diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*1.7+.02,ed);' : ''}
-      roughnessFactor=clamp(roughnessFactor*(.80+g1.r*.42),.08,1.);diffuseColor.rgb*=.86+g1.r*.28;
+      // the scanned surface: r smears and uneven sheen, g brushed steel along the barrel, b scratches
+      vec3 ph=texture2D(uPh,(gb.x>gb.y&&gb.x>gb.z?gP.zy:gb.y>gb.z?gP.zx:gP.xy)*${kind === 2 ? '6.4' : '4.9'}).rgb;
+      ${paint ? 'if(uCm>.5)diffuseColor.rgb=camo(gP*uCs)*(.88+.24*ph.r);' : ''}
+      float ed=${kind === 0 ? 'smoothstep(.60,1.02,gW*1.12+(ph.r-.5)*.9+(g1.r-.5)*.8+(g2.g-.5)*.45)*step(.02,gW)' : kind === 3 ? '.5*smoothstep(.60,1.02,gW*1.1+(ph.r-.5)*.9+(g1.r-.5)*.7+(g2.g-.5)*.4)*step(.02,gW)' : kind === 1 ? '.30*smoothstep(.35,.95,gW*1.2+(ph.r-.5)*.8+(g1.r-.5)*.5)*step(.02,gW)' : '0.'};
+      ${kind === 0 || kind === 3 ? `float pc=${kind === 0 ? 'step(.5,uCm)' : '0.'};ed=max(ed,ph.b*ph.b*smoothstep(.42,.75,g1.r)*.42);
+      // finish on steel: dark body, strong sheen; paint stays paint
+      diffuseColor.rgb=mix(diffuseColor.rgb*.80+${kind === 0 ? '.034' : '.020'},diffuseColor.rgb,pc);
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.40,.39,.37),ed);roughnessFactor=mix(${kind === 0 ? '.43' : '.47'},.58,pc)*(.62+.76*ph.r);roughnessFactor=mix(roughnessFactor,.30+ph.g*.16,ed);` : kind === 1 ? `float wd=step(diffuseColor.g*2.15,diffuseColor.r)*step(diffuseColor.r,.17)*(1.-step(.5,uCm));
+      if(wd>.5){vec3 wc=texture2D(uWd,gu.yx*vec2(5.2,2.4)).rgb;wc=mix(vec3(dot(wc,vec3(.4,.5,.1))),wc,.72)*vec3(1.18,1.14,.86);diffuseColor.rgb=mix(wc*1.25,diffuseColor.rgb*dot(wc,vec3(3.,8.,3.)),.35)*(.8+.4*g1.r);roughnessFactor=.34+.22*ph.r;}
+      else{diffuseColor.rgb=mix(diffuseColor.rgb*(.90+.2*ph.r),diffuseColor.rgb*1.7+.02,ed);roughnessFactor=.44+.34*ph.r-ph.b*.10;}` : 'roughnessFactor=.16+.30*ph.g;diffuseColor.rgb*=.86+.28*ph.g;roughnessFactor+=ph.b*.12;'}
+      roughnessFactor=clamp(roughnessFactor*(.90+g1.r*.20),.08,1.);diffuseColor.rgb*=.90+g1.r*.20;
       float du=clamp((.95-gA)*1.3,0.,1.)*(.35+g1.b*.8)*.34+max(gn.y,0.)*smoothstep(.45,.8,g1.r)*.07;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.115,.098,.076),du*(1.-uDrop*.7));roughnessFactor=mix(roughnessFactor,.95,du*(1.-uDrop*.8));
       #ifndef LITE
       if(uDrop>.02){float dr=0.;for(int k=0;k<2;k++){vec2 q=gu*(k==0?230.:120.)+float(k)*7.3,id=floor(q);float h=fract(sin(dot(id,vec2(12.99,78.23)))*43758.5),h2=fract(h*57.3);vec2 f=fract(q)-.5-(vec2(h,h2)-.5)*.5;dr=max(dr,step(h2,uDrop*.55)*(1.-smoothstep(.10+.16*h,.16+.18*h,length(f*vec2(1.,.8)))));}
         float up=.35+.65*smoothstep(-.3,.5,gn.y);dr*=up;roughnessFactor=mix(roughnessFactor*(1.-uDrop*.28*up),.06,dr);diffuseColor.rgb*=1.-uDrop*.18*up+dr*.35;}
       #endif
 ` : ''}`)
-    .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>\n${kind === 0 || kind === 3 ? 'metalnessFactor=mix(metalnessFactor*(1.-du),.95,ed*.9);' : ''}`)
+    .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>\n${kind === 0 || kind === 3 ? 'metalnessFactor=mix(mix(' + (kind === 0 ? '.82' : '.70') + ',.10,pc)*(1.-du),.97,ed*.9);' : ''}`)
     .replace('#include <aomap_fragment>', `reflectedLight.indirectDiffuse*=gA;reflectedLight.indirectSpecular*=gA*gA;reflectedLight.directDiffuse*=mix(1.,gA,.62);reflectedLight.directSpecular*=mix(1.,gA,.8);`);
   }; m.customProgramCacheKey = () => 'worn' + kind; return m;
 }
