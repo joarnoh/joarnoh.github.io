@@ -21,7 +21,7 @@ export async function loadTextures(progress, aniso) {
     g.fillStyle = '#222'; g.fillRect(0, 0, 1024, 1024); const F = '"Saira Semi Condensed","Arial Narrow",Arial,sans-serif'; g.textBaseline = 'middle';
     g.fillStyle = '#16181a'; g.fillRect(0, 0, 1024, 128); g.fillStyle = '#e9ebea'; g.font = `700 84px ${F}`; g.textAlign = 'center'; g.fillText('NORDVAL MOTOR HOUSE', 512, 68, 980);
     const dir = (row, bg, txt, sub) => { const y = row * 128; g.fillStyle = bg; g.fillRect(0, y, 1024, 128); g.strokeStyle = '#fff'; g.lineWidth = 6; g.strokeRect(9, y + 9, 1006, 110); g.fillStyle = '#fff'; g.textAlign = 'left'; g.font = `600 66px ${F}`; g.fillText(txt, 150, y + 68, 640); g.textAlign = 'right'; g.fillText(sub, 980, y + 68, 200); g.beginPath(); g.moveTo(40, y + 64); g.lineTo(82, y + 30); g.lineTo(82, y + 52); g.lineTo(122, y + 52); g.lineTo(122, y + 76); g.lineTo(82, y + 76); g.lineTo(82, y + 98); g.fill(); };
-    dir(1, '#1d5c38', 'Granskog Forest', '3,6'); dir(2, '#7a4a1e', 'Storfjell Pass', '5,4'); dir(3, '#1f4f86', 'Ring Highway', 'E6');
+    dir(1, '#1d5c38', 'Granskog Forest', '3,6'); dir(2, '#7a4a1e', 'Storfjell Pass', '5,4'); dir(3, '#1f4f86', 'Ring Highway', 'E6'); dir(5, '#1f4f86', 'Fjordvegen', '3,7'); dir(6, '#1f4f86', 'Kystvegen', '4,4'); dir(7, '#7a4a1e', 'Viddavegen', '5,4');
     for (const [x, s] of [[512, 1], [640, -1]]) { g.fillStyle = '#f0c419'; g.fillRect(x, 512, 128, 128); g.strokeStyle = '#111'; g.lineWidth = 24; g.lineJoin = 'miter'; g.beginPath(); if (s > 0) { g.moveTo(x + 46, 528); g.lineTo(x + 88, 576); g.lineTo(x + 46, 624); } else { g.moveTo(x + 82, 528); g.lineTo(x + 40, 576); g.lineTo(x + 82, 624); } g.stroke(); }
   }));
   out.turf = out.grass.clone(); out.turf.repeat.set(.34, .34); out.turf.needsUpdate = true;

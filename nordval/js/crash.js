@@ -50,7 +50,7 @@ export class Crash {
   constructor(world, traffic) { this.w = world; this.t = traffic; this.P = { x: 0, z: 0, vx: 0, vz: 0, w: 0, im: 0, ii: 0 }; this.S = { x: 0, z: 0, vx: 0, vz: 0, w: 0, im: 0, ii: 0 }; this.o = {}; this.A = { x: 0, z: 0, ux: 0, uz: 1, hw: 0, hd: 0 }; this.B = { x: 0, z: 0, ux: 0, uz: 1, hw: 0, hd: 0 }; this.L = []; this.q = {}; }
   wake(c) { if (c.dyn) return; c.dyn = true; c.w = 0; c.rest = 0; c.age = 0; c.wound = 0; c.yaw = c.yaw ?? Math.atan2(c.ux, c.uz); c.yaw = Math.atan2(c.ux, c.uz); }
   /** collect the bodies that can matter this frame */
-  begin(p, lead) { const L = this.L; L.length = 0; for (const c of this.t.cars) if (c.on && Math.abs(c.x - p.x) < 60 && Math.abs(c.z - p.z) < 60) { if (!c.dyn && lead) { c.x -= c.vx * lead; c.z -= c.vz * lead; } L.push(c); } for (const c of this.t.parked) if (Math.abs(c.x - p.x) < 45 && Math.abs(c.z - p.z) < 45 && Math.abs(c.y - p.y) < 3) L.push(c); }
+  begin(p, lead) { const L = this.L; L.length = 0; for (const c of this.t.cars) if (c.on && Math.abs(c.x - p.x) < 60 && Math.abs(c.z - p.z) < 60) { if (!c.dyn && lead) { c.x -= c.vx * lead; c.z -= c.vz * lead; } L.push(c); } for (const c of this.t.cops || []) { c.inL = c.on && Math.abs(c.x - p.x) < 60 && Math.abs(c.z - p.z) < 60; if (c.inL) L.push(c); } for (const c of this.t.parked) if (Math.abs(c.x - p.x) < 45 && Math.abs(c.z - p.z) < 45 && Math.abs(c.y - p.y) < 3) L.push(c); }
   hurt(c, dvx, dvz) { const dv = Math.hypot(dvx, dvz); this.wake(c); c.back = false; c.wound += dv; c.rest = 0; c.slip = Math.min(1, c.slip + dv / 7); jolt(c, dvx, dvz, c.ux, c.uz); }
   step(dt, p) {
     const L = this.L, o = this.o, P = this.P, A = this.A, B = this.B, mu = .92 * (1 - .22 * (this.w.tex?.uWet.value || 0));

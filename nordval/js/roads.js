@@ -1,6 +1,6 @@
 // Road network: splines -> evenly spaced samples with height, banking, bridges, tunnels, and a fast lookup.
 import { clamp, lerp, smooth, noise } from './util.js';
-import { baseHeight, riverZ, riverW, WORLD } from './landform.js';
+import { baseHeight, shore, WORLD } from './landform.js';
 
 export const STEP = 4;
 const DEF = [
@@ -10,6 +10,10 @@ const DEF = [
   { id: 'pass', name: 'Storfjell Pass', type: 'road', half: 3.7, vs: 46, win: 26, grade: .09, clear: 5, from: 'valley', to: 'ring', pts: [[-420, -800], [-440, -960], [-560, -1100], [-520, -1230], [-330, -1240], [-200, -1160], [-60, -1190], [-40, -1300], [-190, -1360], [-370, -1380], [-420, -1480], [-300, -1550], [-120, -1500], [60, -1450], [160, -1520], [120, -1640], [-20, -1690], [-60, -1790], [70, -1850], [260, -1790], [430, -1690], [560, -1560], [700, -1600], [830, -1500], [760, -1370], [860, -1260], [1040, -1290], [1180, -1200], [1230, -1050], [1420, -990], [1640, -1070], [1860, -1010], [2092, -980]] },
   { id: 'east', name: 'Eastlink', type: 'road', half: 3.95, vs: 52, win: 46, grade: .06, clear: 6, from: 'valley', to: 'ring', pts: [[1235, -100], [1420, -140], [1620, -60], [1830, -110], [2074, -60]] },
   { id: 'west', name: 'Westlink', type: 'road', half: 3.95, vs: 52, win: 46, grade: .06, clear: 6, from: 'valley', to: 'ring', pts: [[-1360, -200], [-1520, -270], [-1720, -210], [-1950, -300], [-2215, -250]] },
+  { id: 'fjord', name: 'Fjordvegen', type: 'road', half: 3.95, vs: 50, win: 40, grade: .07, clear: 6, from: 'ring', to: 'ring', pts: [[1040, 2325], [1070, 2480], [1000, 2640], [860, 2760], [780, 2890], [620, 2965], [420, 2960], [220, 2938], [20, 2905], [-180, 2872], [-400, 2850], [-640, 2862], [-880, 2885], [-1130, 2870], [-1390, 2850], [-1620, 2810], [-1810, 2690], [-1850, 2500], [-1780, 2330], [-1700, 2180]] },
+  { id: 'coast', name: 'Kystvegen', type: 'road', half: 3.95, vs: 46, win: 34, grade: .07, clear: 7, from: 'ring', to: 'ring', pts: [[2050, 1720], [2200, 1830], [2400, 1840], [2590, 1740], [2660, 1540], [2640, 1340], [2710, 1140], [2740, 900], [2680, 660], [2700, 400], [2650, 120], [2700, -140], [2650, -420], [2730, -700], [2690, -980], [2600, -1230], [2640, -1480], [2500, -1700], [2260, -1810], [1970, -1760]] },
+  { id: 'south', name: 'Fjordbrua', type: 'road', half: 3.95, vs: 60, win: 44, grade: .075, clear: 17, from: 'fjord', to: 'ring', pts: [[780, 2890], [800, 2990], [790, 3130], [770, 3290], [690, 3440], [480, 3510], [210, 3520], [-90, 3485], [-380, 3480], [-690, 3450], [-980, 3440], [-1290, 3370], [-1600, 3300], [-1900, 3290], [-2210, 3230], [-2480, 3180], [-2640, 3000], [-2620, 2780], [-2710, 2500], [-2600, 2230], [-2660, 1960], [-2540, 1700], [-2380, 1560], [-2170, 1560]] },
+  { id: 'vidda', name: 'Viddavegen', type: 'road', half: 3.7, vs: 40, win: 24, grade: .095, clear: 5, from: 'ring', to: 'ring', pts: [[-2215, -330], [-2350, -410], [-2400, -240], [-2390, -40], [-2490, 60], [-2590, -40], [-2560, -230], [-2590, -420], [-2510, -590], [-2540, -780], [-2690, -850], [-2830, -760], [-2960, -900], [-2990, -1170], [-3160, -1330], [-3130, -1560], [-2950, -1720], [-3010, -1960], [-3190, -2130], [-3120, -2380], [-2900, -2480], [-2740, -2650], [-2560, -2520], [-2420, -2620], [-2470, -2800], [-2330, -2920], [-2160, -2840], [-2010, -2560], [-1830, -2610], [-1690, -2480], [-1560, -2330], [-1480, -2120]] },
 ];
 
 // centripetal Catmull-Rom: no overshoot when control points are unevenly spaced
@@ -40,7 +44,7 @@ export class Roads {
     const blur = (src, w) => { const o = new Float32Array(n), m = Math.max(1, Math.round(w / R.step)); let s = 0, c = 0; for (let j = -m; j <= m; j++) { s += src[I(j)]; } c = 2 * m + 1; for (let i = 0; i < n; i++) { o[i] = s / c; s += src[I(i + m + 1)] - src[I(i - m)]; } return o; };
     let h = blur(blur(r.g, d.win), d.win * .6);
     if (d.cap) for (let i = 0; i < n; i++) if (h[i] > d.cap) h[i] = d.cap + (h[i] - d.cap) * .06;
-    const wet = new Uint8Array(n); for (let i = 0; i < n; i++) { const dz = Math.abs(r.z[i] - riverZ(r.x[i])), w = riverW(r.x[i]); if (dz < w + 14) wet[i] = 1; }
+    const wet = new Uint8Array(n); for (let i = 0; i < n; i++) { if (shore(r.x[i], r.z[i]) < 14) wet[i] = 1; }
     const fix = joins.map(j => [j.end ? n - 1 : 0, j.road.y[j.q]]), G = d.grade * R.step;
     for (let i = 0; i < n; i++) if (wet[i]) h[i] = Math.max(h[i], d.clear);
     for (let it = 0; it < 6; it++) {
@@ -52,6 +56,7 @@ export class Roads {
       if (it < 5) h = blur(h, 22);
     }
     h = blur(blur(h, d.vs), d.vs * .6);
+    for (let i = 0; i < n; i++) if (!wet[i] && shore(r.x[i], r.z[i]) < 90) h[i] = Math.max(h[i], 5);
     for (const [i, y] of fix) { const d1 = i ? -1 : 1; for (let q = 0; q < 6; q++) h[i + d1 * q] = y; const g2 = G * .9; for (let q = 6; q < n; q++) { const j = i + d1 * q, p = h[j - d1], c = clamp(h[j], p - g2, p + g2); if (c === h[j]) break; h[j] = c; } }
     if (!d.closed) { const o = blur(h, 14); for (let i = 0; i < n; i++) h[i] = lerp(h[i], o[i], smooth(5, 10, Math.min(i, n - 1 - i))); }
     r.y = h; const kb = blur(r.k, 16);

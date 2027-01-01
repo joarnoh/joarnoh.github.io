@@ -7,8 +7,9 @@ import { loadCar } from './assets.js';
 import { damp, clamp } from './util.js';
 import { rock } from './crash.js';
 import { Cockpit, rearSeat } from './cockpit.js';
+import { GLOW } from './glow.js';
 
-const flameMat = () => new T.ShaderMaterial({ transparent: true, depthWrite: true, blending: T.AdditiveBlending, side: T.FrontSide, uniforms: { t: { value: 0 }, p: { value: 0 }, o: { value: 0 } }, vertexShader: 'varying vec2 vU; varying vec3 vN,vV; void main(){ vU=uv; vec4 m=modelViewMatrix*vec4(position,1.); vN=normalMatrix*normal; vV=-m.xyz; gl_Position=projectionMatrix*m; }', fragmentShader: `varying vec2 vU; varying vec3 vN,vV; uniform float t,p,o; float h(vec2 q){ return fract(sin(dot(q,vec2(12.9,78.2)))*43758.5); } float n(vec2 q){ vec2 i=floor(q),f=fract(q); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); }
+const flameMat = () => new T.ShaderMaterial({ transparent: true, depthWrite: true, ...GLOW, side: T.FrontSide, uniforms: { t: { value: 0 }, p: { value: 0 }, o: { value: 0 } }, vertexShader: 'varying vec2 vU; varying vec3 vN,vV; void main(){ vU=uv; vec4 m=modelViewMatrix*vec4(position,1.); vN=normalMatrix*normal; vV=-m.xyz; gl_Position=projectionMatrix*m; }', fragmentShader: `varying vec2 vU; varying vec3 vN,vV; uniform float t,p,o; float h(vec2 q){ return fract(sin(dot(q,vec2(12.9,78.2)))*43758.5); } float n(vec2 q){ vec2 i=floor(q),f=fract(q); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); }
  void main(){ float y=vU.y; float e=pow(abs(dot(normalize(vN),normalize(vV))),1.1); float k=n(vec2(vU.x*8.,y*5.-t*26.))*.6+n(vec2(vU.x*16.,y*12.-t*44.))*.4; float a=e*smoothstep(1.,.15,y+k*.45)*p; if(a<.05) discard; vec3 c=mix(vec3(.75,.88,1.)*7.,vec3(.10,.30,1.)*7.,smoothstep(.0,.35,y)); c=mix(c,vec3(.40,.14,1.)*4.,smoothstep(.45,1.,y)); c=mix(c,mix(vec3(6.,2.4,.7),vec3(3.6,.70,.08),smoothstep(0.,.6,y)),o); float d=.5+.5*cos(y*38.); c*=.75+.5*d*smoothstep(.6,.1,y); gl_FragColor=vec4(c*a,a); }` });
 
 const GHOST = new T.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
