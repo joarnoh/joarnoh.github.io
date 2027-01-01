@@ -77,7 +77,7 @@ export function carMaterials(o = {}) {
   m.glassr = m.glasss; m.blackgloss2 = m.blackgloss3 = m.blackgloss4 = m.blackgloss; m.plate_r = m.trim;
   m.badge_r = M({ map: textTex((o.name || 'VANTOR').toUpperCase(), { size: 50, ls: '14px', weight: 700 }), transparent: true, metalness: .9, roughness: .25, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
   m.badge_f = M({ map: tex(canvas(128, 128, g => { g.translate(64, 64); g.fillStyle = '#e8eaec'; g.beginPath(); g.moveTo(-46, -30); g.lineTo(-18, -30); g.lineTo(0, 14); g.lineTo(18, -30); g.lineTo(46, -30); g.lineTo(10, 44); g.lineTo(-10, 44); g.fill(); })), transparent: true, metalness: 1, roughness: .2, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
-  m.plate_t = M({ map: textTex(o.plate || 'NV·204·K', { bg: '#0d0e0f', fg: '#e6e7e4', h: 120, size: 92, weight: 600, ls: '6px', frame: '#3a3c3e' }), roughness: .5 });
+  m.plate_t = M({ map: textTex(o.plate || 'NV·204·K', { bg: (o.plateC || ['#0d0e0f'])[0], fg: o.plateC?.[1] || '#e6e7e4', h: 120, size: 92, weight: 600, ls: '6px', frame: o.plateC?.[2] || '#3a3c3e' }), roughness: .5 });
   for (const k of ['trim', 'vent', 'grille', 'headbowl', 'black']) m[k].side = T.DoubleSide; // closes the cabin and wheel wells when seen from inside
   for (const k in m) m[k].name = k;
   return m;
