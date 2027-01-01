@@ -6,13 +6,14 @@ import { dressCar, carMaterials } from './carmat.js';
 import { loadCar } from './assets.js';
 import { damp, clamp } from './util.js';
 import { rock } from './crash.js';
-import { Cockpit } from './cockpit.js';
+import { Cockpit, rearSeat } from './cockpit.js';
 
 const flameMat = () => new T.ShaderMaterial({ transparent: true, depthWrite: true, blending: T.AdditiveBlending, side: T.FrontSide, uniforms: { t: { value: 0 }, p: { value: 0 }, o: { value: 0 } }, vertexShader: 'varying vec2 vU; varying vec3 vN,vV; void main(){ vU=uv; vec4 m=modelViewMatrix*vec4(position,1.); vN=normalMatrix*normal; vV=-m.xyz; gl_Position=projectionMatrix*m; }', fragmentShader: `varying vec2 vU; varying vec3 vN,vV; uniform float t,p,o; float h(vec2 q){ return fract(sin(dot(q,vec2(12.9,78.2)))*43758.5); } float n(vec2 q){ vec2 i=floor(q),f=fract(q); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); }
  void main(){ float y=vU.y; float e=pow(abs(dot(normalize(vN),normalize(vV))),1.1); float k=n(vec2(vU.x*8.,y*5.-t*26.))*.6+n(vec2(vU.x*16.,y*12.-t*44.))*.4; float a=e*smoothstep(1.,.15,y+k*.45)*p; if(a<.05) discard; vec3 c=mix(vec3(.75,.88,1.)*7.,vec3(.10,.30,1.)*7.,smoothstep(.0,.35,y)); c=mix(c,vec3(.40,.14,1.)*4.,smoothstep(.45,1.,y)); c=mix(c,mix(vec3(6.,2.4,.7),vec3(3.6,.70,.08),smoothstep(0.,.6,y)),o); float d=.5+.5*cos(y*38.); c*=.75+.5*d*smoothstep(.6,.1,y); gl_FragColor=vec4(c*a,a); }` });
 
+const GHOST = new T.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
 export class Vehicle {
-  constructor(spec, gltf, color) { this.spec = spec; const o = { ...spec, color: color ?? spec.colors[0] }; const c = dressCar(gltf, o); Object.assign(this, { root: c.root, body: c.body, hubs: c.hubs, wheels: c.wheels, steer: c.steer, mats: c.mats, info: c.info }); this.instruments(); this.flames(); this.brakeL = 0;
+  constructor(spec, gltf, color) { this.spec = spec; const o = { ...spec, color: color ?? spec.colors[0] }; const c = dressCar(gltf, o); Object.assign(this, { root: c.root, body: c.body, hubs: c.hubs, wheels: c.wheels, steer: c.steer, mats: c.mats, info: c.info }); if (spec.bench) this.body.add(rearSeat(spec.bench, this.mats, this.body.position.y)); this.instruments(); this.flames(); this.brakeL = 0;
     // body tilts around the car centre; wheels stay on the road
     this.tilt = new T.Group(); this.tilt.rotation.order = 'YXZ'; this.root.add(this.tilt); this.tilt.add(this.body, c.steer.parent, ...this.fl); this.spinA = [0, 0, 0, 0]; this.contact(); }
   // Baked ground shadow: dense under the floor and at the tyre patches, fading out softly around the body.
@@ -27,7 +28,20 @@ export class Vehicle {
   /** the detailed cabin is built while loading, so switching to it never stutters; parts the driver cannot see are switched off meanwhile */
   cabin() { if (!this.cab && this.spec.cabin) { this.cab = new Cockpit(this.info, this.spec, this.mats); this.tilt.add(this.cab.root); } }
   inside(on) {
-    if (on) this.cabin(); const c = this.cab; if (!c) return; c.root.visible = on; this.body.updateMatrix(); c.doors(this.body, on); this.steer.parent.visible = !on; const H = new Set(['cabin', 'liner', 'dash', 'gap', 'alu', 'screen', 'gauge', 'black', 'cage', 'tail', 'taillens', 'tailglass', 'badge_r', 'plate_t', 'plate_r', 'chrome', 'headbowl', 'lens', 'drl', 'lampglass', 'badge_f', 'grille']); for (const o of this.body.children) if (H.has(o.name) || (this.spec.cutX && o.name === 'trim')) o.visible = !on; for (const h of this.hubs) h.traverse(o => { if (o.isMesh && !o.castShadow) o.visible = !on; });
+    if (on) this.cabin(); const c = this.cab; if (!c) return; c.root.visible = on; this.steer.parent.visible = !on; this.outside(); for (const [o, f] of this.seen) { o.material = on ? GHOST : o.userData.std; if (f) f.visible = on; } for (const o of this.gone) o.visible = !on; for (const h of this.hubs) h.traverse(o => { if (o.isMesh && !o.castShadow) o.visible = !on; });
+  }
+  /** Of the bodywork the driver sees the bonnet and the shoulders below the windows, nothing else: those faces get a mesh of their own, so no stray edge, pillar or lamp
+      sticks into the view. The complete body stays as an invisible shadow caster, which keeps the cabin in the shade of its own roof. */
+  outside() {
+    if (this.seen) return; this.seen = []; this.gone = []; const [ez, ey] = this.info.eye, { xd, W } = this.cab.k, by = ey - .122, M = new T.Matrix4(), a = new T.Vector3(); this.body.updateMatrix();
+    const NO = new Set(['liner', 'dash', 'gap', 'alu', 'screen', 'gauge', 'black', 'cage', 'tail', 'taillens', 'tailglass', 'badge_r', 'plate_t', 'plate_r', 'chrome', 'headbowl', 'lens', 'drl', 'lampglass', 'badge_f', 'grille', 'mirror']);
+    for (const o of this.body.children) {
+      if (!o.isMesh) { if (o.name === 'cabin' || o.name === 'bench') this.gone.push(o); continue; } if (NO.has(o.name) && !o.castShadow || o.name.startsWith('glass')) { this.gone.push(o); continue; }
+      o.userData.std = o.material; let f = null; const p = o.geometry.attributes.position, ix = o.geometry.index; if (!NO.has(o.name) && ix) {
+        o.updateMatrix(); M.multiplyMatrices(this.body.matrix, o.matrix); const k = new Uint8Array(p.count); for (let i = 0; i < p.count; i++) { a.fromBufferAttribute(p, i).applyMatrix4(M); k[i] = a.z > xd - .02 ? a.y < (a.z > xd + .2 ? ey : ey - .09) : a.y < by - .075 && Math.abs(a.x) < this.info.halfw - .01 && (Math.abs(a.x) > W + .04 || a.z < ez - 1.3); } const I = []; for (let i = 0; i < ix.count; i += 3) { const u = ix.getX(i), v = ix.getX(i + 1), w = ix.getX(i + 2); if (k[u] && k[v] && k[w]) I.push(u, v, w); }
+        if (I.length) { const g = new T.BufferGeometry(); for (const n in o.geometry.attributes) g.setAttribute(n, o.geometry.attributes[n]); g.setIndex(I); g.boundingSphere = o.geometry.boundingSphere; f = new T.Mesh(g, o.material); f.position.copy(o.position); f.quaternion.copy(o.quaternion); f.scale.copy(o.scale); f.receiveShadow = o.receiveShadow; f.name = o.name + '_in'; f.visible = false; } }
+      this.seen.push([o, f]);
+    } for (const [, f] of this.seen) if (f) this.body.add(f);
   }
   paint(hex) { this.mats.paint.color.set(hex); }
   instruments() {
@@ -44,7 +58,7 @@ export class Vehicle {
     const b = p.boost, pop = this.pop = Math.max(0, (this.pop || 0) - dt * 7); const k = Math.max(b, pop * .5); this.fm.uniforms.t.value = time; this.fm.uniforms.p.value = k; this.fm.uniforms.o.value = b > .05 ? 0 : 1; /* blue under nitro, orange when it backfires */ for (const f of this.fl) { f.visible = k > .02; const w = 1 + .25 * Math.sin(time * 70 + f.position.x * 9); f.scale.set(1 + b * .5, 1 + b * .5, (b * (1.25 + .3 * w) + pop * .4)); }
   }
   lights(on) { this.mats.lens.emissiveIntensity = on ? 9 : .25; this.mats.drl.emissiveIntensity = on ? 5 : 2.4; }
-  dispose() { this.cab?.dispose(); this.shM.map.dispose(); this.shM.dispose(); this.root.removeFromParent(); this.root.traverse(o => { if (o.isMesh) o.geometry = null; }); for (const k in this.mats) this.mats[k].dispose(); }
+  dispose() { this.cab?.dispose(); this.gg.t.dispose(); this.gs.t.dispose(); for (const [, q] of this.seen || []) q?.geometry.dispose(); this.body.children.find(c => c.name === 'bench')?.children.forEach(c => c.geometry.dispose()); this.shM.map.dispose(); this.shM.dispose(); this.root.removeFromParent(); this.root.traverse(o => { if (o.isMesh) o.geometry = null; }); for (const k in this.mats) this.mats[k].dispose(); }
 }
 
 /** One-mesh version of a car for parking lots and traffic. */
